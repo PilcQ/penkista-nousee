@@ -16,9 +16,10 @@
 
   <!-- Kirjastot CDN:stä. Versiot on lukittu, jotta päivitys ei riko sovellusta yllättäen. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+  <script defer src="feeling.js?v=3"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -33,7 +34,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä ja app.js-rivillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -135,6 +136,14 @@
             <div id="sets-panel" class="mt-4" hidden>
               <button type="button" id="add-set" class="btn-secondary"><i data-lucide="plus"></i>Lisää sarja</button>
               <ol id="draft-sets" class="mt-2" aria-label="Tämän treenin sarjat"></ol>
+            </div>
+
+            <!-- Vapaaehtoinen fiilis ja muistiinpano. app.js täyttää vaihtoehdot. -->
+            <div class="mt-5">
+              <p id="feelings-title" class="font-semibold">Miltä tuntui? <span class="font-normal text-muted">Vapaaehtoinen</span></p>
+              <div id="feelings" class="feelings mt-2" role="group" aria-labelledby="feelings-title"></div>
+              <label for="note" class="sr-only">Muistiinpano, vapaaehtoinen</label>
+              <input id="note" type="text" autocomplete="off" enterkeyhint="done" placeholder="Muistiinpano, esim. nukuin huonosti" class="text-input mt-3">
             </div>
 
             <button type="submit" id="save" class="btn-primary mt-4"></button>

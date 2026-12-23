@@ -11,6 +11,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
+- Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Hall of Fame ja Kaverit ovat vielä demo, jossa on esimerkkikäyttäjiä.
 
 ## Julkaisu GitHub Pagesiin
@@ -35,6 +36,7 @@ iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lis
 | `index.html` | Sivun rakenne, Tailwind-luokat ja CDN-kirjastot |
 | `style.css` | Komponenttien tyylit |
 | `app.js` | Laskenta, tallennus ja näkymät |
+| `feeling.js` | Treenifiilikset ja muistiinpanon käsittely, testit: `node --test` |
 
 Kirjastot: Tailwind CSS, Chart.js, Lucide ja Inter (Google Fonts). Paikallinen kokeilu: avaa `index.html` selaimessa.
 
