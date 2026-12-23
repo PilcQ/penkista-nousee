@@ -14,7 +14,9 @@
   const EMAIL_SIGN_IN = false;
   const EMAIL_KEY = 'penkista-nousee:sahkoposti';   // { email, sentAt }: säilyy, kun käyttäjä hakee koodin sähköpostista
   const EMAIL_CODE_MS = 60 * 60 * 1000;
-  const CODE_POLL_MS = 4000;
+  // Kuinka usein kavereiden tiedot haetaan, kun sovellus on näkyvissä. Taustalla ei haeta mitään.
+  const POLL_MS = { code: 3000, active: 5000, idle: 120000 };   // koodi näytöllä, käytössä, koskematta 2 minuuttiin
+  const IDLE_AFTER_MS = 2 * 60 * 1000;
   const INVITE_KEY = 'penkista-nousee:kutsu';   // { token, accepted }: säilyy Googlen kirjautumissivun yli
   const SENT_KEY = 'penkista-nousee:lahetetty'; // tältä laitteelta viimeksi lähetetyt tulokset
 
@@ -34,7 +36,10 @@
   let everyone = null;  // kaikkien käyttäjien vahvistetut nostot
   let invite = null;    // oma kutsulinkki: { token, expires_at }
   let friendCode = null;   // näytöllä oleva kaverikoodi: { code, expires_at }
-  let codeTimer = 0;
+  let busy = 0;         // kesken olevat painikkeiden toiminnot
+  let loads = 0;        // viimeisimmän haun järjestysnumero: vanhentunut vastaus hylätään
+  let polledAt = 0;
+  let touchedAt = Date.now();
   let incoming = null;  // avattu kutsu: { token, accepted, nickname }, nickname on null, jos linkki ei ole voimassa
 
   /* ---------- Apufunktiot ---------- */
@@ -67,12 +72,15 @@
   /** Suorittaa painikkeen toiminnon: estää tuplapainallukset ja kertoo virheestä. */
   async function run(button, action) {
     if (button) button.disabled = true;
+    busy += 1;
+    loads += 1;
     try {
       await action();
     } catch (error) {
       console.error(error);
       showToast('Yhteys palvelimeen ei onnistunut. Yritä uudelleen.');
     } finally {
+      busy -= 1;
       if (button) button.disabled = false;
     }
   }
@@ -223,9 +231,12 @@
   }
 
   function renderFriends() {
-    const typed = $('#friend-code')?.value ?? '';   // kesken oleva koodi säilyy, kun lista päivittyy
+    // Kesken oleva koodi ja näppäimistö säilyvät, kun lista päivittyy.
+    const typed = $('#friend-code')?.value ?? '';
+    const typing = document.activeElement?.id === 'friend-code';
     $('#social').innerHTML = incomingHtml() || friendsHtml();
     if ($('#friend-code')) $('#friend-code').value = typed;
+    if (typing) $('#friend-code')?.focus({ preventScroll: true });
     drawIcons($('#social'));
     setSocial({ friends, everyone, confirmed: profile?.confirmed_lift ?? null });
   }
@@ -300,11 +311,14 @@
 
   /* ---------- Tiedot palvelimelta ---------- */
 
+  const byLift = (list) => list.sort((a, b) => (b.lift ?? 0) - (a.lift ?? 0) || a.id.localeCompare(b.id));
+
   async function loadFriends() {
     if (!profile) return;
+    loads += 1;
     const [list, links, best] = await Promise.all([call('penkki_friends'), call('penkki_invite'), call('penkki_hall_of_fame')]);
     everyone = best;
-    friends = list.sort((a, b) => (b.lift ?? 0) - (a.lift ?? 0));
+    friends = byLift(list);
     invite = links[0];
   }
 
@@ -312,6 +326,43 @@
   async function refresh() {
     const [mine] = await Promise.all([call('penkki_my_profile'), loadFriends()]);
     if (profile && mine[0]) profile = mine[0];
+  }
+
+  /** Hakee uudet kaverit, tulokset ja vahvistukset, ja piirtää näkymän vain, jos jokin muuttui.
+      Kaikkien käyttäjien lista haetaan muutoksen jälkeen tai pyydettäessä. */
+  async function poll(withEveryone = false) {
+    const load = ++loads;
+    polledAt = Date.now();
+    try {
+      const [[mine], list] = await Promise.all([call('penkki_my_profile'), call('penkki_friends')]);
+      if (load !== loads || !mine) return;
+      const changed = JSON.stringify([mine, byLift(list)]) !== JSON.stringify([profile, friends]);
+      if (!changed && !withEveryone) return;
+      const best = await call('penkki_hall_of_fame');
+      if (load !== loads) return;
+      if (!changed && JSON.stringify(best) === JSON.stringify(everyone)) return;
+
+      const known = new Set(friends.map((f) => f.id));
+      const added = list.find((f) => !known.has(f.id));
+      const confirmed = (mine.confirmed_lift ?? 0) > (profile.confirmed_lift ?? 0);
+      profile = mine;
+      friends = list;
+      everyone = best;
+      if (added) hideCode();
+      renderFriends();
+      if (added) showToast(`${added.nickname ?? HIDDEN_NAME} on nyt kaverisi.`);
+      else if (confirmed) showToast(`Kaveri vahvisti nostosi ${formatPlain(mine.confirmed_lift)} kg.`);
+    } catch (error) {
+      console.error('Kavereiden päivitys epäonnistui, yritetään seuraavalla kerralla', error);
+    }
+  }
+
+  /** Käynnistää haun, kun edellisestä on kulunut tarpeeksi. Ajetaan sekunnin välein. */
+  function pollIfDue() {
+    if (document.hidden || !profile || busy > 0) return;
+    if (friendCode && new Date(friendCode.expires_at) < new Date()) { hideCode(); renderFriends(); }
+    const wait = friendCode ? POLL_MS.code : Date.now() - touchedAt < IDLE_AFTER_MS ? POLL_MS.active : POLL_MS.idle;
+    if (Date.now() - polledAt >= wait) poll();
   }
 
   async function loadUser(sessionUser) {
@@ -519,25 +570,12 @@
   /* Kaverikoodi näytöllä: lista päivittyy itsestään, kun kaveri on kirjoittanut koodin. */
   function hideCode() {
     friendCode = null;
-    clearInterval(codeTimer);
   }
 
   async function showCode() {
     await loadFriends();   // tuore lista, jotta uusi kaveri erottuu
     [friendCode] = await call('penkki_code');
     renderFriends();
-    clearInterval(codeTimer);
-    codeTimer = setInterval(async () => {
-      if (new Date(friendCode.expires_at) < new Date()) { hideCode(); renderFriends(); return; }
-      if (document.hidden) return;
-      const known = new Set(friends.map((f) => f.id));
-      try { await loadFriends(); } catch { return; }   // yritetään seuraavalla kierroksella
-      const added = friends.find((f) => !known.has(f.id));
-      if (!added) return;
-      hideCode();
-      renderFriends();
-      showToast(`${added.nickname ?? HIDDEN_NAME} on nyt kaverisi.`);
-    }, CODE_POLL_MS);
   }
 
   async function addByCode(form) {
@@ -657,10 +695,26 @@
       const friend = friends.find((f) => f.id === button.dataset.id);
       const name = friend.nickname ?? HIDDEN_NAME;
       if (!await confirmDialog(`Nostiko ${name} ${formatPlain(friend.lift)} kg?`, 'Vahvista vain nosto, jonka olet nähnyt. Vahvistusta ei voi perua.', 'Vahvista')) return;
-      const result = await call('penkki_confirm_lift', { p_id: friend.id, p_kg: friend.lift });
+      // Merkki vaihtuu heti. Jos palvelin ei hyväksy vahvistusta, vanha merkki palaa.
+      const show = (kg) => {
+        friends = friends.map((f) => (f.id === friend.id ? { ...f, confirmed_lift: kg } : f));
+        renderFriends();
+      };
+      show(friend.lift);
+      let result;
+      try {
+        result = await call('penkki_confirm_lift', { p_id: friend.id, p_kg: friend.lift });
+      } catch (error) {
+        show(friend.confirmed_lift);
+        throw error;
+      }
+      if (result === 'ok') showToast('Nosto vahvistettu.');
       await loadFriends();
       renderFriends();
-      showToast(result === 'ok' ? 'Nosto vahvistettu.' : 'Tulos ehti muuttua. Tarkista uusi tulos.');
+      if (result === 'ok') return;
+      const now = friends.find((f) => f.id === friend.id);
+      showToast(now?.lift === friend.lift && now.confirmed_lift === now.lift ? 'Toinen kaveri ehti jo vahvistaa noston.'
+        : 'Tulos ehti muuttua. Tarkista uusi tulos.');
     },
     'remove-friend': async (button) => {
       const friend = friends.find((f) => f.id === button.dataset.id);
@@ -695,11 +749,17 @@
         if (button) run(button, () => FORMS[e.target.dataset.form](e.target));
       });
     }
-    // Sovellukseen palatessa haetaan kavereiden uudet tulokset. Profiililomaketta ei piirretä kesken muokkauksen.
+    // Sovellukseen palatessa haetaan heti, muuten säännöllisesti. Profiililomaketta ei piirretä kesken muokkauksen.
+    const touched = () => { touchedAt = Date.now(); };
+    document.addEventListener('pointerdown', touched, { passive: true });
+    document.addEventListener('keydown', touched);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden || !profile) return;
-      refresh().then(renderFriends, (error) => console.error('Kavereiden päivitys epäonnistui', error));
+      if (document.hidden) return;
+      touched();
+      if (profile && busy === 0) poll(true);
     });
+    polledAt = Date.now();
+    setInterval(pollIfDue, 1000);
   }
 
   /** Muiden laitteiden muutokset haetaan sovellukseen palatessa ja verkkoyhteyden palautuessa. */
