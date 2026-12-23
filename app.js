@@ -793,6 +793,31 @@ function renderHallOfFame() {
 
 /* ---------- Vertailu muihin nostajiin ---------- */
 
+function renderPopulation(max) {
+  const age = ageThisYear();
+  const known = state.sex !== null && state.bodyWeight !== null && age !== null;
+  $('#population-card').hidden = !known;
+  if (!known) return;
+
+  const group = populationGroup(age);
+  const youth = age < 18;
+  const people = youth ? { male: 'pojista', female: 'tytöistä' }[state.sex] : { male: 'miehistä', female: 'naisista' }[state.sex];
+  const share = max === null ? null : populationShare({ sex: state.sex, age, ratio: max / state.bodyWeight });
+  $('#population-result').hidden = share === null;
+  $('#population-note').hidden = group === null;
+  $('#population-summary').textContent = group === null
+    ? `Suomalaisista ${youth ? people : `yli 64-vuotiaista ${people}`} ei ole riittävästi mitattuja tuloksia, joten arviota ei voi laskea.`
+    : share === null ? 'Tallenna ensimmäinen nostosi, niin näet arvion.'
+    : `Nostat omaan painoosi nähden arviolta enemmän kuin näin moni samanikäisistä suomalaisista ${people}:`;
+  if (share === null) return;
+
+  // Alle 1 ja yli 99 prosentin tarkkuuteen arvio ei riitä.
+  const clamp = (n) => Math.min(99, Math.max(1, Math.round(n)));
+  const [low, mid, high] = [share.low, share.mid, share.high].map(clamp);
+  $('#population-value').textContent = mid === 99 ? 'yli 99 %' : mid === 1 ? 'alle 1 %' : `noin ${mid} %`;
+  $('#population-range').textContent = low === high ? '' : `Oletuksista riippuen ${low}–${high} %`;
+}
+
 function renderLevels(max) {
   const levels = levelLimits();
   $('#levels-card').hidden = state.sex === null || state.bodyWeight === null || ageThisYear() === null;
@@ -821,6 +846,7 @@ function renderComparison() {
   const norm = normLimits();
   const { best } = getRecord();
   renderLevels(best ? sessionMax(best) : null);
+  renderPopulation(best ? sessionMax(best) : null);
   const summary = $('#compare-summary');
   $('#compare-details').hidden = norm === null;
   if (norm === null) {

@@ -26,8 +26,9 @@
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <script defer src="trend.js?v=5"></script>
+  <script defer src="population.js?v=8"></script>
   <script defer src="sync.js?v=6"></script>
-  <script defer src="app.js?v=7"></script>
+  <script defer src="app.js?v=8"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -315,6 +316,16 @@
           </span>
           <i data-lucide="chevron-right"></i>
         </button>
+
+        <section id="population-card" class="card" aria-labelledby="population-title" hidden>
+          <h2 id="population-title" class="card-title">Vertailu suomalaisiin</h2>
+          <p id="population-summary" class="mt-1"></p>
+          <div id="population-result" class="mt-2" hidden>
+            <p id="population-value" class="text-4xl font-extrabold tracking-tight"></p>
+            <p id="population-range" class="mt-1 text-sm text-muted"></p>
+          </div>
+          <p id="population-note" class="mt-3 text-sm text-muted" hidden>Tämä on laskennallinen arvio, ei mittaus. Se yhdistää tutkimusten penkkitulokset ja sen, että <a href="https://tuotostietokanta.kihunet.fi/tuotokset/download/?file=2025_mki_aikuisvest_sel83_84202.pdf" target="_blank" rel="noopener" class="font-semibold text-accent-dark underline">vajaa neljännes suomalaisista käy kuntosalilla</a>. Koko maailmasta tietoa on liian vähän.</p>
+        </section>
 
         <section id="levels-card" class="card" aria-labelledby="levels-title" hidden>
           <h2 id="levels-title" class="card-title">Vertailu muihin nostajiin</h2>
