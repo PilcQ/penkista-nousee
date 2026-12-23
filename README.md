@@ -17,6 +17,9 @@ Kuvassa on esimerkkitietoja.
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
 - Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
 - Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä edellisen treenin jälkeen, tai kaksi, jos teit ennätyksen, nostit vähintään 20 % tavallista enemmän kiloja, fiilis oli Väsynyt tai Ei kulkenut, teit myös muita rinta- tai olkapääliikkeitä tai 7 päivään tulisi muuten yli 3 treeniä. Säännöt ja lähteet ovat `rest.js`-tiedostossa.
+- Viikkoputki 🔥: peräkkäiset kalenteriviikot, joilla on vähintään yksi treeni. Lepopäivät eivät katkaise putkea, ja kesken olevalla viikolla on aikaa sunnuntaihin.
+- Merkit: 40, 60, 80 ja 100 kg, oma paino, kehitys, viikkoputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös teoreettisella maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Rajat ovat `badges.js`-tiedostossa.
+- Varmistajamuistutus lomakkeella, kun paino on vähintään 90 % nykyisestä maksimista. Nuorella on sen tilalla muistutus aikuisesta valvojasta.
 - Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
 - Nykyinen maksimi: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [1RM-arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
 - Tavoite-ennuste: suunta viimeisten 12 viikon ajalta ja arvio, milloin 1RM-tavoite täyttyy. Ennustetta ei anneta, jos suunta on tasainen, laskeva tai epäselvä.
@@ -74,6 +77,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `population.js` | Suomalaisvertailun arvio, oletukset ja lähteet tiedoston alussa |
 | `unusual.js` | Milloin tulos on epätavallisen kova tai mahdoton, rajat ja lähteet tiedoston alussa |
 | `rest.js` | Lepopäivät ennen seuraavaa penkkipäivää, säädettävät arvot tiedoston alussa |
+| `badges.js` | Viikkoputki, merkit ja varmistajamuistutuksen raja |
 | `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
