@@ -465,6 +465,7 @@ function renderHistory() {
   const more = $('#history-more');
   more.hidden = sessions.length <= HISTORY_PREVIEW;
   more.textContent = showAllHistory ? 'Näytä vähemmän' : `Näytä kaikki (${sessions.length})`;
+  window.renderInstall?.();   // kortti sovelluksen tallentamiseen tulee ensimmäisen treenin jälkeen (install.js)
 }
 
 /* ---------- Kehityskäyrä ---------- */
@@ -828,7 +829,6 @@ function renderAll() {
   renderProfile();
   renderComparison();
   resetDate();
-  window.renderInstall?.();   // kortti sovelluksen tallentamiseen (install.js)
   window.syncMaxes?.();   // omat maksimit kavereille (social.js)
 }
 

@@ -21,7 +21,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
-- Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje.
+- Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
 - DEMO-kaverit näyttävät mallia, kunnes käyttäjä saa ensimmäisen oikean kaverin.
 
 ## Julkaisu GitHub Pagesiin
@@ -37,7 +37,7 @@ Jokainen muutos `main`-haaraan päivittää sivun automaattisesti. Build-vaihett
 
 Treenit ovat vain sen selaimen `localStorage`-muistissa, jossa ne on kirjattu. Ne eivät siirry laitteiden välillä.
 
-iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lisää sovellus Koti-valikkoon (**Jaa → Lisää Koti-valikkoon**) ennen ensimmäistä kirjausta ja käytä sitä sieltä. Tallennetulla sovelluksella on iPhonessa oma muisti, joten Safarissa kirjatut treenit siirretään siihen varmuuskopiolla. Lataa lisäksi varmuuskopio Profiili-välilehdeltä silloin tällöin.
+iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lisää sovellus Koti-valikkoon (**Jaa → Lisää Koti-valikkoon**) ennen ensimmäistä kirjausta ja käytä sitä sieltä. Lataa lisäksi varmuuskopio Profiili-välilehdeltä silloin tällöin.
 
 ## Tiedostot
 
@@ -47,11 +47,11 @@ iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lis
 | `social.js` | Tilit, kutsulinkit ja kaverit |
 | `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
-| `install.js` | Sovelluksen tallennus aloitusnäytölle, testit: `node --test` |
-| `manifest.webmanifest`, `icons/` | Tallennetun sovelluksen nimi, värit ja kuvakkeet |
 | `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
+| `install.js` | Sovelluksen tallennus aloitusnäytölle, testit: `node --test` |
+| `manifest.webmanifest`, `icons/` | Tallennetun sovelluksen nimi, värit ja kuvakkeet |
 | `feeling.js` | Treenifiilikset ja muistiinpanon käsittely, testit: `node --test` |
 
 Kirjastot: Tailwind CSS, Chart.js, Lucide ja Inter (Google Fonts). Paikallinen kokeilu: avaa `index.html` selaimessa.

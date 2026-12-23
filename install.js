@@ -58,6 +58,7 @@ if (typeof window !== 'undefined') {
       $('#install-android').hidden = platform !== 'android';
       // iPhonessa tallennetulla sovelluksella on oma muistinsa, joten selaimen treenit eivät näy siinä.
       $('#install-move').hidden = platform !== 'ios' || state.sessions.length === 0;
+      $('#install-move-account').hidden = typeof window.syncAccount !== 'function';   // tilin synkronointi (social.js)
       $('#install-dialog').showModal();
       return;
     }

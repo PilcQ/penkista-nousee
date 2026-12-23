@@ -26,8 +26,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <script defer src="trend.js?v=5"></script>
-  <script defer src="app.js?v=6"></script>
-  <script defer src="install.js?v=6"></script>
+  <script defer src="app.js?v=5"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -391,7 +390,7 @@
       <p class="mt-3 text-sm text-muted">Jos valintaa ei löydy, avaa sivu Chromessa.</p>
     </div>
     <div id="install-move" class="mt-4 rounded-xl bg-canvas p-3" hidden>
-      <p class="text-sm"><strong>Siirrä myös treenisi.</strong> Tallennettu sovellus alkaa tyhjästä. Lataa varmuuskopio nyt ja palauta se uudessa sovelluksessa: Profiili → Omat tiedot.</p>
+      <p class="text-sm"><strong>Siirrä myös treenisi.</strong> Tallennettu sovellus alkaa tyhjästä. <span id="install-move-account" hidden>Kirjaudu tilillesi täällä ja uudessa sovelluksessa, niin treenit tulevat mukaan. Ilman tiliä:</span> Lataa varmuuskopio nyt ja palauta se uudessa sovelluksessa: Profiili → Omat tiedot.</p>
       <button type="button" id="install-backup" class="btn-secondary mt-3"><i data-lucide="download"></i>Lataa varmuuskopio</button>
     </div>
     <form method="dialog" class="mt-5"><button class="btn-primary">Selvä</button></form>
@@ -412,6 +411,8 @@
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
   <script defer src="social.js?v=5"></script>
 
+  <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
+  <script defer src="install.js?v=6"></script>
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>
 </html>
