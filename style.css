@@ -29,6 +29,12 @@
   --bar: var(--accent);     /* treenitiheyden pylväät */
   --toast: #111827;
   --backdrop: rgba(17, 24, 39, .5);
+  --plate-red: #C62828;
+  --plate-blue: #1D5FBF;
+  --plate-yellow: #F2C230;
+  --plate-green: #1E7D3C;
+  --plate-white: #F3F4F6;
+  --plate-steel: #5B6472;
   --confetti-1: var(--accent);
   --confetti-2: var(--gold);
   --confetti-3: #16A34A;
@@ -326,6 +332,47 @@ input[type="range"]::-moz-range-thumb {
 .badges .locked .badge-icon { filter: grayscale(1); opacity: .55; }
 .badge-name { font-size: .875rem; font-weight: 700; line-height: 1.2; }
 .badge-info { color: var(--muted); font-size: .75rem; }
+
+/* Levyt, lämmittely ja lepoajastin (guide.js). Levyjen värit ovat kilpalevyjen värit. */
+.plates-link { display: flex; align-items: center; gap: .25rem; min-height: 44px; color: var(--accent-dark); font-size: .875rem; font-weight: 600; }
+.plates-link svg { width: 18px; height: 18px; }
+.bar-metal { fill: var(--field-line); }
+.plate { stroke: rgba(0, 0, 0, .35); fill: var(--plate-steel); }
+.plate-25 { fill: var(--plate-red); }
+.plate-20 { fill: var(--plate-blue); }
+.plate-15 { fill: var(--plate-yellow); }
+.plate-10 { fill: var(--plate-green); }
+.plate-5 { fill: var(--plate-white); }
+.plate-text { fill: #fff; font-size: 14px; font-weight: 800; }
+.plate-text-1-25 { font-size: 12px; }
+.plate-text-15, .plate-text-5 { fill: #111827; }
+.guide-step { display: flex; align-items: center; gap: .5rem; white-space: nowrap; width: 100%; min-height: 48px; padding: 0 .75rem; border: 2px solid transparent; border-radius: 12px; }
+.guide-step strong { min-width: 4.25rem; text-align: right; }
+.guide-step[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+.guide-main { font-weight: 700; }
+.bars { grid-template-columns: 1.5fr 1fr 1fr; }
+.bars span { font-size: .875rem; }
+.rest-timer {
+  position: fixed;
+  z-index: 20;
+  right: 1rem;
+  bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  max-width: 26rem;
+  min-height: 60px;
+  margin: 0 auto;
+  padding: .375rem .5rem .375rem 1.125rem;
+  border-radius: 16px;
+  background: var(--toast);
+  color: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .3);
+}
+.rest-timer strong { font-size: 1.625rem; font-weight: 800; }
+.rest-timer.done strong { margin-right: auto; font-size: 1.125rem; }
+.rest-timer button { min-height: 44px; padding: 0 .875rem; border-radius: 10px; background: rgba(255, 255, 255, .14); font-weight: 700; }
 
 /* Uuden merkin juhla */
 .celebrate { max-height: calc(100dvh - 2rem); overflow: hidden auto; text-align: center; }

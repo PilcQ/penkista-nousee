@@ -35,7 +35,9 @@
   <script defer src="unusual.js?v=13"></script>
   <script defer src="challenge.js?v=14"></script>
   <script defer src="sync.js?v=9"></script>
-  <script defer src="app.js?v=16"></script>
+  <script defer src="workout.js?v=17"></script>
+  <script defer src="app.js?v=17"></script>
+  <script defer src="guide.js?v=17"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -51,7 +53,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
   <link rel="stylesheet" href="themes.css?v=16">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -151,6 +153,7 @@
             <h2 id="next-day-title" class="text-sm font-medium text-muted">Seuraava hyvä penkkipäivä</h2>
             <p id="next-day-value" class="text-xl font-extrabold tracking-tight first-letter:uppercase"></p>
             <p id="next-day-text" class="mt-1 text-sm"></p>
+            <button type="button" id="suggest-open" class="badge-link mt-3 w-full text-left" hidden><span id="suggest-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></button>
             <p class="mt-2 text-sm text-muted">Ehdotus tuntee vain tänne kirjatut treenit. Muu rinta- ja olkapäätreeni lisää levon tarvetta.</p>
           </section>
 
@@ -178,6 +181,7 @@
               </div>
               <input id="weight-range" type="range" min="20" max="250" step="2.5" aria-label="Paino, liukusäädin">
               <div class="range-ends"><span>20</span><span>250</span></div>
+              <button type="button" id="plates-open" class="plates-link">Levyt ja lämmittely<i data-lucide="chevron-right"></i></button>
             </div>
 
             <div class="mt-4" data-stepper="reps">
@@ -202,6 +206,7 @@
             <div id="sets-panel" class="mt-4" hidden>
               <button type="button" id="add-set" class="btn-secondary"><i data-lucide="plus"></i>Lisää sarja</button>
               <ol id="draft-sets" class="mt-2" aria-label="Tämän treenin sarjat"></ol>
+              <label class="check mt-2"><input id="timer-on" type="checkbox"><span>Lepoajastin <span class="row-sub block">Käynnistyy, kun lisäät sarjan</span></span></label>
             </div>
 
             <!-- Vapaaehtoinen fiilis ja muistiinpano. app.js täyttää vaihtoehdot. -->
@@ -438,6 +443,32 @@
     <a href="#kaverit"><i data-lucide="users"></i>Kaverit<span id="request-count" class="count" hidden></span></a>
     <a href="#profiili"><i data-lucide="user"></i>Profiili</a>
   </nav>
+
+  <!-- Lepoajastin (guide.js). Näkyy vain, kun se on valittu käyttöön ja sarja on juuri lisätty. -->
+  <div id="rest-timer" class="rest-timer" role="timer" aria-label="Lepoajastin" hidden>
+    <span id="rest-label" class="text-sm">Lepo</span><strong id="rest-time"></strong>
+    <button type="button" id="rest-more" class="ml-auto">+30 s</button><button type="button" id="rest-skip"></button>
+  </div>
+
+  <!-- Treeniehdotus, lämmittely ja levyt. guide.js täyttää. -->
+  <dialog id="guide-dialog" class="dialog edit-dialog" tabindex="-1" aria-labelledby="guide-title">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="guide-title" class="card-title"></h2>
+      <button type="button" id="guide-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
+    </div>
+    <p id="guide-why" class="text-sm text-muted"></p>
+    <div id="guide-bar" class="mt-3"></div>
+    <p id="guide-plates" class="mt-2 text-center" aria-live="polite"></p>
+    <ol id="guide-steps" class="mt-4 grid gap-1" aria-label="Sarjat järjestyksessä"></ol>
+    <p id="guide-note" class="youth-note mt-3"></p>
+    <button type="button" id="guide-use" class="btn-primary mt-4">Vie lomakkeelle</button>
+    <fieldset class="segmented bars mt-4">
+      <legend class="sr-only">Tangon paino</legend>
+      <label><input type="radio" name="bar" value="20"><span>Tanko 20 kg</span></label>
+      <label><input type="radio" name="bar" value="15"><span>15 kg</span></label>
+      <label><input type="radio" name="bar" value="10"><span>10 kg</span></label>
+    </fieldset>
+  </dialog>
 
   <!-- Ilmoitus: tallennus, ennätys, poiston kumoaminen -->
   <div id="toast" class="toast" role="status" aria-live="polite"><span id="toast-text"></span><button type="button" id="toast-undo" hidden>Kumoa</button></div>
