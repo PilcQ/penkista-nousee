@@ -18,6 +18,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan. Tiedot ovat vapaaehtoisia eivätkä muuta 1RM-laskentaa. Luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
 - Vertailu mitattuihin nostajiin aloittelijasta huippuun (16–64-vuotiaat): [Isenmann ym. 2026](https://doi.org/10.1038/s41598-026-60646-z), CC BY 4.0, luvut kerrottu omalla painolla.
 - Ei treenaavien keskitaso (18–40-vuotiaat) on laskettu viiden pienen tutkimuksen aloitusmittauksista: [1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6413571), [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11170668/), [3](https://pmc.ncbi.nlm.nih.gov/articles/PMC9107721/), [4](https://www.mdpi.com/2411-5142/3/4/50), [5](https://www.sciencedirect.com/science/article/abs/pii/S1360859214002058).
+- Kirjautuneen käyttäjän treenit ja omat tiedot synkronoituvat kaikille hänen laitteilleen.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
@@ -34,9 +35,15 @@ Jokainen muutos `main`-haaraan päivittää sivun automaattisesti. Build-vaihett
 
 ## Tietojen säilyminen
 
-Treenit ovat vain sen selaimen `localStorage`-muistissa, jossa ne on kirjattu. Ne eivät siirry laitteiden välillä.
+Ilman kirjautumista treenit ovat vain sen selaimen `localStorage`-muistissa, jossa ne on kirjattu.
 
-iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lisää sovellus Koti-valikkoon (**Jaa → Lisää Koti-valikkoon**) ennen ensimmäistä kirjausta ja käytä sitä sieltä. Lataa lisäksi varmuuskopio Profiili-välilehdeltä silloin tällöin.
+Kirjautuneena treenit, fiilikset, muistiinpanot, nimi, tavoite, sukupuoli, syntymävuosi ja paino tallentuvat myös tilille. Laite lähettää omat muutoksensa heti ja hakee muiden laitteiden muutokset, kun sovellus avataan tai siihen palataan. Ilman verkkoa kirjatut treenit lähtevät myöhemmin.
+
+- Treenit yhdistetään tunnisteen mukaan. Poisto voittaa aina, joten poistettu treeni ei palaa toiselta laitteelta.
+- Omista tiedoista jokaisen kentän uusin muutos voittaa. Tyhjä kenttä ei korvaa toisella laitteella täytettyä.
+- Laitteella ennestään olevat treenit liitetään tiliin vasta, kun käyttäjä vahvistaa ne omikseen. Uloskirjautuminen piilottaa tilin treenit, joten saman selaimen käyttäjien treenit eivät sekoitu.
+
+Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lisää sovellus Koti-valikkoon (**Jaa → Lisää Koti-valikkoon**) ennen ensimmäistä kirjausta ja käytä sitä sieltä. Lataa lisäksi varmuuskopio Profiili-välilehdeltä silloin tällöin.
 
 ## Tiedostot
 
@@ -46,6 +53,7 @@ iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lis
 | `social.js` | Tilit, kutsulinkit ja kaverit |
 | `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
+| `sync.js` | Treenien ja omien tietojen yhdistäminen laitteen ja tilin välillä |
 | `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
@@ -55,7 +63,7 @@ Kirjastot: Tailwind CSS, Chart.js, Lucide ja Inter (Google Fonts). Paikallinen k
 
 ## Tilit ja kaverit
 
-Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, teoreettiselle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit pysyvät laitteella.
+Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, teoreettiselle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen.
 
 Koodi on tiedostossa `social.js` ja tietokanta kansiossa `supabase/migrations`. Tietokantana on Supabase-projekti `sveitsi-rinteet-app`, jossa tällä sovelluksella on oma skeema `penkki`. Sovellus käyttää sitä vain `penkki_*`-funktioiden kautta.
 
@@ -75,7 +83,7 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaa `tests/penkki_confirmations.sql`. Testit peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaa `tests/penkki_confirmations.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Testit peruvat kaikki tekemänsä muutokset.
 
 ## Seuraavaksi
 

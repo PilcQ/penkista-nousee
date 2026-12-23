@@ -15,10 +15,10 @@ const NOTE_MAX = 100;   // merkkiä
 const findFeeling = (id) => FEELINGS.find((f) => f.id === id) ?? null;
 const cleanFeeling = (id) => findFeeling(id)?.id ?? null;
 
-/** Yhden rivin muistiinpano. Katkaisu ei jätä puolikasta emojia loppuun. */
+/** Yhden rivin muistiinpano. Merkit, joita tietokanta ei hyväksy, poistetaan. Katkaisu ei jätä puolikasta emojia loppuun. */
 function cleanNote(value) {
   if (typeof value !== 'string') return '';
-  return value.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
+  return value.replace(/[\0\p{Cs}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX).replace(/[\uD800-\uDBFF]$/, '').trimEnd();
 }
 
 /** Fiilis ja muistiinpano riveinä, joissa on enintään `width` merkkiä. Tyhjä lista, jos kumpaakaan ei ole. */

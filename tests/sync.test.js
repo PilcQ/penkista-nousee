@@ -1,0 +1,139 @@
+'use strict';
+// Aja: node --test
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { SYNC_BATCH, addSessions, removeSessions, setProfileFields, adoptState, releaseState, nextBatch, applySync } = require('../sync.js');
+
+const defaults = () => ({
+  name: '', goal: 100, sex: null, birthYear: null, bodyWeight: null, sessions: [],
+  owner: null, seq: 0, deleted: [], unsent: [], unsentProfile: {}, skipDevice: false,
+});
+const w = (...ids) => ids.map((id) => ({ id }));
+const ids = (state) => state.sessions.map((s) => s.id).sort();
+const clean = (raw) => ({ ...defaults(), ...raw, sessions: (raw.sessions ?? []).filter(Boolean) });
+const device = (sessions = [], own = {}) => adoptState({ ...defaults(), ...own, sessions: w(...sessions) }, 'antti', defaults());
+
+/** Palvelin, joka noudattaa samoja sääntöjä kuin migraatio penkki_workouts.sql. */
+function server() {
+  let seq = 0;
+  const rows = new Map();
+  const profile = {};
+  return ({ add, remove, profile: sent }, since) => {
+    if (add.length + remove.length + Object.keys(sent).length) seq += 1;
+    for (const s of add) if (!rows.has(s.id)) rows.set(s.id, { id: s.id, data: s, seq });
+    for (const id of remove) if (rows.get(id)?.data !== null) rows.set(id, { id, data: null, seq });
+    for (const [key, field] of Object.entries(sent)) if (!profile[key] || field.at > profile[key].at) profile[key] = field;
+    const acked = new Set([...add.map((s) => s.id), ...remove]);
+    return { seq, rows: [...rows.values()].filter((r) => r.seq > since || acked.has(r.id)), profile: { ...profile } };
+  };
+}
+function sync(state, call) {
+  const batch = nextBatch(state);
+  return applySync(state, batch, call(batch, state.seq), clean);
+}
+
+test('kahden laitteen treenit yhdistyvät eikä yhteinen monistu', () => {
+  const call = server();
+  let a = sync(device(['1', '2']), call);
+  const b = sync(device(['2', '3']), call);
+  a = sync(a, call);
+  assert.deepEqual(ids(a), ['1', '2', '3']);
+  assert.deepEqual(ids(b), ['1', '2', '3']);
+  assert.deepEqual(a.unsent, []);
+});
+
+test('poistettu treeni ei palaa toiselta laitteelta', () => {
+  const call = server();
+  let a = sync(device(['1', '2']), call);
+  let b = sync(device(['1']), call);
+  a = sync(removeSessions(a, ['1']), call);
+  b = sync(b, call);
+  assert.deepEqual(ids(b), ['2']);
+  assert.deepEqual(ids(sync(a, call)), ['2']);
+});
+
+test('poiston kumoaminen palauttaa treenin molemmille laitteille', () => {
+  const call = server();
+  let a = sync(device(['1']), call);
+  let b = sync(device(), call);
+  a = sync(removeSessions(a, ['1']), call);
+  a = sync(addSessions(a, w('1')), call);
+  b = sync(b, call);
+  assert.deepEqual(ids(a), ['1~2']);
+  assert.deepEqual(ids(b), ['1~2']);
+  assert.deepEqual(ids(addSessions(a, w('1'))), ['1~2'], 'sama varmuuskopio kahdesti ei monista');
+  assert.deepEqual(ids(addSessions(removeSessions(a, ['1~2']), w('1'))), ['1~3']);
+});
+
+test('lähetyksen aikana tehdyt muutokset eivät katoa', () => {
+  const call = server();
+  let a = device(['1', '2']);
+  const batch = nextBatch(a);
+  const answer = call(batch, 0);
+  a = addSessions(removeSessions(a, ['1']), w('3'));
+  a = applySync(a, batch, answer, clean);
+  assert.deepEqual(ids(a), ['2', '3']);
+  assert.deepEqual([...a.unsent].sort(), ['1', '3']);
+  a = sync(a, call);
+  assert.deepEqual(a.unsent, []);
+  assert.deepEqual(ids(sync(device(), call)), ['2', '3']);
+});
+
+test('iso määrä lähtee erissä', () => {
+  const call = server();
+  let a = device(Array.from({ length: SYNC_BATCH + 5 }, (_, i) => `t${i}`));
+  a = sync(a, call);
+  assert.equal(a.unsent.length, 5);
+  a = sync(a, call);
+  assert.equal(a.unsent.length, 0);
+  assert.equal(sync(device(), call).sessions.length, SYNC_BATCH + 5);
+});
+
+test('kuittaamaton treeni jää odottamaan', () => {
+  const a = device(['1']);
+  const next = applySync(a, nextBatch(a), { seq: 1, rows: [], profile: {} }, clean);
+  assert.deepEqual(next.unsent, ['1']);
+  assert.deepEqual(ids(next), ['1']);
+});
+
+test('tyhjä tieto ei korvaa toisella laitteella täytettyä', () => {
+  for (const emptyFirst of [true, false]) {
+    const call = server();
+    let phone = device();
+    let computer = device([], { name: 'Jukka', bodyWeight: 80, goal: 120 });
+    if (emptyFirst) phone = sync(phone, call);
+    computer = sync(computer, call);
+    phone = sync(phone, call);
+    computer = sync(computer, call);
+    for (const s of [phone, computer]) assert.deepEqual([s.name, s.bodyWeight, s.goal], ['Jukka', 80, 120]);
+  }
+});
+
+test('uusin muutos voittaa, ja myös tarkoituksella tyhjennetty siirtyy', () => {
+  const call = server();
+  let a = sync(device([], { bodyWeight: 80, sex: 'male' }), call);
+  let b = sync(device(), call);
+  b = sync(setProfileFields(b, { bodyWeight: 82, sex: null, goal: 100 }, 50), call);
+  a = sync(a, call);
+  assert.equal(a.bodyWeight, 82);
+  assert.equal(a.sex, null);
+  assert.deepEqual(a.unsentProfile, {});
+});
+
+test('lähetyksen aikana muutettu tieto säilyy', () => {
+  const call = server();
+  let a = setProfileFields(device(), { bodyWeight: 80 }, 10);
+  const batch = nextBatch(a);
+  const answer = call(batch, 0);
+  a = applySync(setProfileFields(a, { bodyWeight: 81 }, 20), batch, answer, clean);
+  assert.equal(a.bodyWeight, 81);
+  assert.equal(sync(a, call).bodyWeight, 81);
+});
+
+test('ilman tiliä mitään ei merkitä lähetettäväksi', () => {
+  let s = addSessions(defaults(), w('1', '2'));
+  s = setProfileFields(removeSessions(s, ['1']), { name: 'Antti' }, 5);
+  assert.deepEqual([s.unsent, s.deleted, s.unsentProfile], [[], [], {}]);
+  assert.deepEqual(ids(s), ['2']);
+  assert.deepEqual(ids(releaseState(device(['1']))), ['1']);
+});
