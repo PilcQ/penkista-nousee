@@ -5,8 +5,10 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
+<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys ja viikkoputket">
+<img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 
-Kuvassa on esimerkkitietoja.
+Kuvissa on esimerkkitietoja.
 
 ## Ominaisuudet
 
@@ -19,6 +21,7 @@ Kuvassa on esimerkkitietoja.
 - Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä edellisen treenin jälkeen, tai kaksi, jos teit ennätyksen, nostit vähintään 20 % tavallista enemmän kiloja, fiilis oli Väsynyt tai Ei kulkenut, teit myös muita rinta- tai olkapääliikkeitä tai 7 päivään tulisi muuten yli 3 treeniä. Säännöt ja lähteet ovat `rest.js`-tiedostossa.
 - Viikkoputki 🔥: peräkkäiset kalenteriviikot, joilla on vähintään yksi treeni. Lepopäivät eivät katkaise putkea, ja kesken olevalla viikolla on aikaa sunnuntaihin.
 - Merkit: 40, 60, 80 ja 100 kg, oma paino, kehitys, viikkoputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös teoreettisella maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Rajat ovat `badges.js`-tiedostossa.
+- Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai teoreettinen maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
 - Varmistajamuistutus lomakkeella, kun paino on vähintään 90 % nykyisestä maksimista. Nuorella on sen tilalla muistutus aikuisesta valvojasta.
 - Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
 - Nykyinen maksimi: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [1RM-arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
@@ -36,6 +39,8 @@ Kuvassa on esimerkkitietoja.
 - "Onko tämä varmasti oikein?" epätavallisen kovasta tuloksesta tallennettaessa ja kaverin nostoa vahvistettaessa.
 - "Kova väite 🤔": jos teoreettinen maksimi ylittää raakapenkin maailmanennätyksen yli 10 prosentilla, tulos näkyy vain nostajalle itselleen. Muille näytetään paras mahdollinen tulos. Raja tarkentuu sukupuolen ja oman painon mukaan, jos ne on annettu, ja yleisraja on myös tietokannassa.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
+- Kuukauden kaverihaaste: eniten prosentteina kehittynyt voittaa. Teoreettista maksimia verrataan edellisten 3 kuukauden parhaaseen, ja kehitys on enintään 30 %. Myös edellisen kuukauden voittaja näkyy. Kehitys näkyy vain kavereille, jotka saavat nähdä teoreettisen maksimin.
+- Tsempit 🔥 💪 👏 kaverin raskaimmalle nostolle. Saaja näkee ne Kaverit-välilehdellä.
 - Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
 - Kolme ulkoasua: Kirkas (oletus), Neonyö ja Raakarauta. Valinta on Profiilissa ja koskee vain kyseistä laitetta.
 - Jokaisen välilehden lopussa linkit: [Kulppa Labs](https://www.kulppalabs.fi/), [PilcQ](https://github.com/PilcQ) ja [Buy Me a Coffee](https://buymeacoffee.com/pilcq).
@@ -78,6 +83,8 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `unusual.js` | Milloin tulos on epätavallisen kova tai mahdoton, rajat ja lähteet tiedoston alussa |
 | `rest.js` | Lepopäivät ennen seuraavaa penkkipäivää, säädettävät arvot tiedoston alussa |
 | `badges.js` | Viikkoputki, merkit ja varmistajamuistutuksen raja |
+| `card.js` | Jaettavan ennätyskortin piirto ja jakaminen |
+| `challenge.js` | Kuukauden kaverihaasteen laskenta, säädettävät arvot tiedoston alussa |
 | `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
