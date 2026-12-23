@@ -451,6 +451,7 @@ function renderHero() {
     ? `${repsLabel(heaviestSet(heavy.best.sets).reps)}, ${formatDate(heavy.best.date)}`
     : 'Suurin paino, jonka olet nostanut.';
   $('#lift-pr').hidden = !heavy.isNew || isImpossible(heavy.best);
+  $('#share-record').hidden = getSharedRecord().best === null;
 
   const current = currentMax(trendSets(), toIsoDate());
   const missing = TREND.minCurrentDays - current.days;
@@ -989,17 +990,19 @@ function renderAll() {
 /* ---------- Ilmoitukset ---------- */
 
 let toastTimer = 0;
-let undoAction = null;
+let toastAction = null;
 
-function showToast(text, { gold = false, undo = null } = {}) {
+/** Ilmoituksessa voi olla yksi painike: undo kumoaa, share avaa ennätyskortin. */
+function showToast(text, { gold = false, undo = null, share = null } = {}) {
   const toast = $('#toast');
   $('#toast-text').textContent = text;
-  $('#toast-undo').hidden = undo === null;
-  undoAction = undo;
+  $('#toast-undo').hidden = undo === null && share === null;
+  $('#toast-undo').textContent = share === null ? 'Kumoa' : 'Jaa';
+  toastAction = undo ?? share;
   toast.classList.toggle('gold', gold);
   toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), undo ? 7000 : 3500);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), toastAction ? 7000 : 3500);
 }
 
 /* ---------- Välilehdet ---------- */
@@ -1106,7 +1109,7 @@ async function saveLift(event) {
   // Lomakkeelta ei näe yläreunan lepomuistutusta, joten siitä kerrotaan myös tässä.
   const days = trainingDays();
   const restNote = date >= addDays(toIsoDate(), -1) && trainingStreak(days) >= REST_STREAK_DAYS ? '. Muista myös levätä!' : '';
-  showToast(impossible ? 'Tallennettu. Kova väite 🤔 Tulosta ei näytetä muille.' : isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord });
+  showToast(impossible ? 'Tallennettu. Kova väite 🤔 Tulosta ei näytetä muille.' : isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord, share: isRecord ? () => window.openRecordCard?.() : null });
   // Pääkortti on lomakkeen yläpuolella: näytetään uusi ennätys heti.
   if (isRecord && oldBest) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1398,7 +1401,7 @@ function bindEvents() {
     showToast('Kaikki treenit poistettu.');
   });
 
-  $('#toast-undo').addEventListener('click', () => { if (undoAction) undoAction(); });
+  $('#toast-undo').addEventListener('click', () => { if (toastAction) toastAction(); });
 
   // Toisessa välilehdessä tehdyt muutokset näkyviin.
   window.addEventListener('storage', (e) => {
