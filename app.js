@@ -4,11 +4,20 @@
    Tiedot ovat selaimen localStoragessa, palvelinta ei ole.
 
    Tietomalli:
-     session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }] } */
+     session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }],
+                 feeling: fiiliksen id tai null (feeling.js), note: 'muistiinpano' tai '' } */
 
 /* ---------- Asetukset ---------- */
 
 const STORAGE_KEY = 'penkista-nousee:v1';
+const FREQUENCY_DAYS = 28;   // treenitiheyden keskiarvo lasketaan näiltä päiviltä
+const FREQUENCY_WEEKS = 8;   // pylväinä näytettävät kalenteriviikot
+const BREAK_DAYS = 8;        // yli viikko edellisestä treenistä: kevyt muistutus
+const LONG_BREAK_DAYS = 21;  // voima alkaa heiketä noin 3 viikon jälkeen (https://pubmed.ncbi.nlm.nih.gov/23529287/)
+// Kolme treenipäivää peräkkäin: lepomuistutus. Penkin voima palautuu tutkimuksissa 1–2 päivässä ja
+// lihasarkuus 2–3 päivässä (https://pubmed.ncbi.nlm.nih.gov/20625191/, https://pubmed.ncbi.nlm.nih.gov/30779596/).
+const REST_STREAK_DAYS = 3;
+const MAX_WEEKLY_DAYS = 3;   // seuraavaa penkkipäivää ehdotettaessa tavoitellaan 2–3 treeniä viikossa
 const LIMITS = {
   weight: { min: 20, max: 250, step: 2.5 },
   reps: { min: 1, max: 20, step: 1 },
@@ -16,13 +25,19 @@ const LIMITS = {
 const HISTORY_PREVIEW = 5;
 const VIEWS = ['treenit', 'hall-of-fame', 'kaverit', 'profiili'];
 
-// Esimerkkidata, joka havainnollistaa vaiheen 2 kaverivahvistusta.
-const DEMO_HOF = [
-  { name: 'Antti', handle: '@antti', kg: 142.5, by: '@sanna' },
-  { name: 'Mikko', handle: '@mikko', kg: 127.5, by: '@antti' },
-  { name: 'Sanna', handle: '@sanna', kg: 82.5, by: '@mikko' },
+/* Vertailuluvut: penkkitulos jaettuna omalla painolla, kun 10, 25, 50, 75 ja 90 % kisanostajista jää alle.
+   Lähde: van den Hoek ym. 2024, 809 986 kisatulosta ilman varusteita (https://pubmed.ncbi.nlm.nih.gov/39060209/),
+   taulukkona https://fitnessnorms.com/strength/bench-press/. Kohdat 25 ja 75 ovat viereisten kymmenysten keskiarvoja. */
+const NORM_PERCENTILES = [10, 25, 50, 75, 90];
+const NORMS = [
+  { minAge: 12, label: '12–17-vuotiaat', male: [0.85, 1.04, 1.24, 1.45, 1.63], female: [0.56, 0.67, 0.81, 0.98, 1.14] },
+  { minAge: 18, label: '18–35-vuotiaat', male: [1.19, 1.36, 1.56, 1.76, 1.96], female: [0.67, 0.81, 0.96, 1.15, 1.35] },
+  { minAge: 36, label: '36–59-vuotiaat', male: [1.13, 1.31, 1.51, 1.72, 1.92], female: [0.62, 0.74, 0.90, 1.09, 1.28] },
+  { minAge: 60, label: '60–79-vuotiaat', male: [0.88, 1.05, 1.23, 1.43, 1.60], female: [0.49, 0.59, 0.72, 0.89, 1.04] },
+  { minAge: 80, label: '80 vuotta täyttäneet', male: [0.61, 0.77, 0.93, 1.16, 1.31], female: [0.41, 0.45, 0.55, 0.71, 0.92] },
 ];
-const DEMO_REQUEST = { name: 'Ville', handle: '@ville', weight: 105, reps: 5 };
+const SEX_LABELS = { male: 'miehet', female: 'naiset' };
+const YOUTH_LABELS = { male: 'pojat', female: 'tytöt' };
 
 /* ---------- Apufunktiot ---------- */
 
@@ -32,6 +47,8 @@ const kgFormat = new Intl.NumberFormat('fi-FI', { minimumFractionDigits: 1, maxi
 const plainFormat = new Intl.NumberFormat('fi-FI', { maximumFractionDigits: 1 });
 const formatKg = (n) => kgFormat.format(n);        // 118,5 / 120,0
 const formatPlain = (n) => plainFormat.format(n);  // 102,5 / 100
+const ratioFormat = new Intl.NumberFormat('fi-FI', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatRatio = (n) => ratioFormat.format(n);  // 1,25
 
 /** Muuntaa käyttäjän syöttämän tekstin HTML:ään turvalliseksi. */
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -74,6 +91,22 @@ const isIsoDate = (iso) =>
   typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) && toIsoDate(parseIsoDate(iso)) === iso;
 const formatDate = (iso) => parseIsoDate(iso).toLocaleDateString('fi-FI');
 
+/** Päivä, joka on annetun määrän päiviä myöhemmin (tai aiemmin, jos määrä on negatiivinen). */
+function addDays(iso, days) {
+  const date = parseIsoDate(iso);
+  date.setDate(date.getDate() + days);
+  return toIsoDate(date);
+}
+/** Kokonaiset päivät kahden päivän välillä. Pyöristys korjaa kesäajan vaihteen. */
+const daysBetween = (from, to) => Math.round((parseIsoDate(to) - parseIsoDate(from)) / 86400000);
+/** Viikon maanantai. */
+const mondayOf = (iso) => addDays(iso, -((parseIsoDate(iso).getDay() + 6) % 7));
+/** Viikkonumero (ISO 8601): viikko kuuluu vuoteen, johon sen torstai osuu. */
+function weekNumber(monday) {
+  const thursday = addDays(monday, 3);
+  return 1 + Math.floor(daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday) / 7);
+}
+
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** Piirtää Lucide-ikonit. Sovellus toimii ilman ikoneitakin, jos CDN ei vastaa. */
@@ -86,10 +119,12 @@ function drawIcons(root = document) {
 const defaultState = () => ({
   name: '',
   goal: 100,
+  sex: null,              // 'male' | 'female' | null
+  birthYear: null,        // ikä lasketaan tästä, joten se pysyy ajan tasalla
+  bodyWeight: null,       // kg
   sessions: [],
   draft: [],              // keskeneräisen treenin sarjat
   mode: 'best',
-  demoConfirmed: false,
 });
 
 const isValidSet = (s) =>
@@ -104,12 +139,18 @@ const isValidSession = (s) =>
 
 const isValidGoal = (n) => Number.isFinite(n) && n >= 20 && n <= 500;
 
+const isValidBirthYear = (y) => Number.isInteger(y) && y >= 1900 && y <= new Date().getFullYear() - 5;
+const isValidBodyWeight = (n) => Number.isFinite(n) && n >= 20 && n <= 300;
+
 /** Rakentaa ehjän tilan mistä tahansa JSON-datasta ja ohittaa vialliset rivit. */
 function normalizeState(raw) {
   const state = defaultState();
   if (raw === null || typeof raw !== 'object') return state;
   if (typeof raw.name === 'string') state.name = raw.name.trim().slice(0, 30);
   if (isValidGoal(raw.goal)) state.goal = raw.goal;
+  if (Object.hasOwn(SEX_LABELS, raw.sex)) state.sex = raw.sex;
+  if (isValidBirthYear(raw.birthYear)) state.birthYear = raw.birthYear;
+  if (isValidBodyWeight(raw.bodyWeight)) state.bodyWeight = raw.bodyWeight;
   if (Array.isArray(raw.sessions)) {
     state.sessions = raw.sessions.filter(isValidSession).map((s) => ({
       id: s.id,
@@ -117,11 +158,12 @@ function normalizeState(raw) {
       createdAt: Number.isFinite(s.createdAt) ? s.createdAt : 0,
       mode: s.mode === 'all' ? 'all' : 'best',
       sets: s.sets.map(({ weight, reps }) => ({ weight, reps })),
+      feeling: cleanFeeling(s.feeling),   // puuttuu ennen fiilistä tallennetuista treeneistä
+      note: cleanNote(s.note),
     }));
   }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
   if (raw.mode === 'all') state.mode = 'all';
-  state.demoConfirmed = raw.demoConfirmed === true;
   return state;
 }
 
@@ -156,10 +198,39 @@ let state = loadState();
 let showAllHistory = false;
 let dateTouched = false;    // true, kun käyttäjä on itse valinnut päivän
 const input = { weight: 60, reps: 5 };
+let feeling = null;         // lomakkeella valittu fiilis
 
 /** Treenit vanhimmasta uusimpaan. */
 const sortedSessions = () =>
   [...state.sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+
+/** Päivät, joina on treenattu, vanhimmasta uusimpaan. Saman päivän treenit ovat yksi käynti. */
+const trainingDays = () =>
+  [...new Set(state.sessions.map((s) => s.date))].filter((date) => date <= toIsoDate()).sort();
+
+/** Montako päivää peräkkäin on treenattu viimeisimpään treenipäivään asti. */
+function trainingStreak(days) {
+  let streak = 1;
+  while (streak < days.length && daysBetween(days[days.length - 1 - streak], days[days.length - 1]) === streak) streak += 1;
+  return streak;
+}
+
+/** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä. */
+function nextTrainingDay(days, today = toIsoDate()) {
+  const last = days[days.length - 1];
+  const earliest = addDays(last, 2);
+  const recent = days.filter((date) => daysBetween(date, earliest) < 7).length;
+  const restDays = recent >= MAX_WEEKLY_DAYS ? 2 : 1;
+  const date = addDays(last, restDays + 1);
+  return { date: date > today ? date : today, restDays };
+}
+
+/** Käynnit viikossa viimeisten 28 päivän ajalta. Alussa jaetaan vain kuluneilla viikoilla. */
+function trainingFrequency(days, today = toIsoDate()) {
+  const recent = days.filter((date) => daysBetween(date, today) < FREQUENCY_DAYS).length;
+  const weeksSinceStart = Math.ceil((daysBetween(days[0], today) + 1) / 7);
+  return recent / Math.min(FREQUENCY_DAYS / 7, weeksSinceStart);
+}
 
 /** Ennätystreeni valitulla mittarilla (sessionMax tai sessionWeight) ja tieto siitä, onko uusin treeni ennätys. */
 function getRecord(metric = sessionMax) {
@@ -172,8 +243,29 @@ function getRecord(metric = sessionMax) {
   return { best, isNew: best !== null && best === sessions[sessions.length - 1] };
 }
 
+/** Treenien parhaat sarjat nykyisen maksimin ja ennusteen laskentaan (trend.js). */
+const trendSets = () => state.sessions.map((session) => {
+  const best = bestSet(session.sets);
+  return { date: session.date, reps: best.reps, max: oneRepMax(best) };
+});
+
 /** Taso nousee 20 kg:n välein: alle 60 kg = 1, 60 = 2, 80 = 3, 100 = 4 ja niin edelleen. */
 const levelFor = (max) => 1 + Math.max(0, Math.floor((max - 40) / 20));
+
+/** Ikä, joka täyttyy tänä vuonna, tai null. */
+const ageThisYear = () => (state.birthYear === null ? null : new Date().getFullYear() - state.birthYear);
+
+/** Oman ikäryhmän rajat kiloina, tai null jos tietoja puuttuu tai ikäryhmälle ei ole vertailulukuja. */
+function normLimits() {
+  const age = ageThisYear();
+  if (state.sex === null || state.bodyWeight === null || age === null) return null;
+  const group = NORMS.findLast((g) => age >= g.minAge);
+  if (!group) return null;
+  return {
+    label: `${(age < 18 ? YOUTH_LABELS : SEX_LABELS)[state.sex]}, ${group.label}`,
+    limits: group[state.sex].map((ratio, i) => ({ percentile: NORM_PERCENTILES[i], kg: ratio * state.bodyWeight })),
+  };
+}
 
 const repsLabel = (reps) => `${reps} ${reps === 1 ? 'toisto' : 'toistoa'}`;
 const setLabel = ({ weight, reps }) => `${formatPlain(weight)} kg × ${repsLabel(reps)}`;
@@ -185,6 +277,51 @@ function renderHeader() {
   const name = state.name || 'Nostaja';
   $('#user-line').textContent = `${name} • Taso ${levelFor(best ? sessionMax(best) : 0)}`;
   $('#avatar').textContent = [...name][0].toLocaleUpperCase('fi');
+}
+
+/** Muistutus tauosta tai levosta, tai null. Tauko päättyy uuteen treeniin ja lepomuistutus yhteen lepopäivään. */
+function getReminder(days, today = toIsoDate()) {
+  if (days.length === 0) return null;
+  const sinceLast = daysBetween(days[days.length - 1], today);
+  if (sinceLast >= BREAK_DAYS) {
+    return {
+      title: `Edellisestä treenistä on ${sinceLast} päivää`,
+      text: sinceLast >= LONG_BREAK_DAYS
+        ? 'Voima alkaa yleensä heiketä noin kolmen viikon tauon jälkeen. Aloita tavallista kevyemmillä painoilla.'
+        : 'Yksikin treeni viikossa auttaa pitämään kehitystä yllä.',
+    };
+  }
+  const streak = trainingStreak(days);
+  if (sinceLast <= 1 && streak >= REST_STREAK_DAYS) {
+    return {
+      title: `Treenasit ${streak} päivänä peräkkäin`,
+      text: 'Muista levätäkin, niin tulokset pääsevät kasvamaan. Penkkitreenistä palautuminen vie yleensä 1–2 päivää, raskaasta treenistä joskus 3.',
+    };
+  }
+  return null;
+}
+
+function renderReminder() {
+  const reminder = getReminder(trainingDays());
+  $('#reminder').hidden = reminder === null;
+  if (reminder === null) return;
+  $('#reminder-title').textContent = reminder.title;
+  $('#reminder-text').textContent = reminder.text;
+}
+
+function renderNextDay() {
+  const days = trainingDays();
+  $('#next-day').hidden = days.length === 0;
+  if (days.length === 0) return;
+  const today = toIsoDate();
+  const { date, restDays } = nextTrainingDay(days, today);
+  const inDays = daysBetween(today, date);
+  const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
+  const shortDate = parseIsoDate(date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
+  $('#next-day-value').textContent = inDays === 0 ? 'Tänään' : inDays === 1 ? `Huomenna ${shortDate}` : `${dayName} ${shortDate}`;
+  $('#next-day-text').textContent = inDays === 0 ? 'Olet ehtinyt palautua edellisestä treenistä.'
+    : restDays === 1 ? 'Yksi lepopäivä väliin, niin voima ehtii palautua.'
+    : 'Treenejä on kertynyt tiheään, joten kaksi lepopäivää väliin.';
 }
 
 function renderHero() {
@@ -205,6 +342,13 @@ function renderHero() {
     ? `${repsLabel(heaviestSet(heavy.best.sets).reps)}, ${formatDate(heavy.best.date)}`
     : 'Suurin paino, jonka olet nostanut.';
   $('#lift-pr').hidden = !heavy.isNew;
+
+  const current = currentMax(trendSets(), toIsoDate());
+  const missing = TREND.minCurrentDays - current.days;
+  $('#current-value').textContent = current.value === null ? '–' : `${formatKg(current.value)} kg`;
+  $('#current-basis').textContent = current.value === null
+    ? `Tarvitaan vielä ${missing} ${missing === 1 ? 'treenipäivä' : 'treenipäivää'} 6 viikon sisällä.`
+    : `Viimeiset 6 viikkoa, ${current.days}\u00a0treenipäivää`;
   $('#ring').setAttribute('stroke-dasharray', `${Math.min(100, pct)} 100`);
   $('#ring').style.visibility = pct > 0 ? 'visible' : 'hidden';
   $('#ring-pct').textContent = `${pct} %`;
@@ -245,6 +389,22 @@ function renderForm() {
   drawIcons($('#draft-sets'));
 }
 
+function renderFeelings() {
+  $('#feelings').innerHTML = FEELINGS.map(({ id, emoji, label }) => `
+    <button type="button" data-feeling="${id}" aria-label="${label}">
+      <span class="emoji" aria-hidden="true">${emoji}</span><span>${label.replace('Super', 'Super&shy;')}</span>
+    </button>`).join('');
+  $('#note').maxLength = NOTE_MAX;
+  setFeeling(null);
+}
+
+function setFeeling(id) {
+  feeling = id;
+  document.querySelectorAll('[data-feeling]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.feeling === id));
+  });
+}
+
 function resetDate() {
   const today = toIsoDate();
   $('#date').max = today;
@@ -259,11 +419,13 @@ function renderHistory() {
   list.innerHTML = visible.map((session) => {
     // Kaikki sarjat -treenistä näytetään jokainen sarja, muuten vain paras.
     const sets = session.sets.map((s) => `${formatPlain(s.weight)} × ${s.reps}`).join(', ');
+    const felt = FEELINGS.find((f) => f.id === session.feeling);
     return `
     <li class="row">
       <div class="row-main">
-        <p class="font-semibold">${formatDate(session.date)}</p>
+        <p class="font-semibold">${formatDate(session.date)}${felt ? ` <span role="img" aria-label="${felt.label}" title="${felt.label}">${felt.emoji}</span>` : ''}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
+        ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
       <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
       <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
@@ -289,7 +451,43 @@ function chartPoints(metric) {
   return [...byDate].map(([date, value]) => ({ x: parseIsoDate(date).getTime(), y: Math.round(value * 10) / 10 }));
 }
 
+/** Päivän treenien fiilikset ja muistiinpanot kaavion selitteeseen. */
+const dayFeelings = (ms) =>
+  sortedSessions().filter((s) => s.date === toIsoDate(new Date(ms))).flatMap((s) => feelingLines(s));
+
 const formatChange = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${formatPlain(Math.abs(n))} kg`;
+
+/** Arvioitu ajankohta: lähellä viikkoina, kauempana kuukautena. */
+function goalTime(days) {
+  if (days > 365) return 'yli vuoden päästä';
+  const weeks = Math.max(1, Math.round(days / 7));
+  if (weeks <= 8) return weeks === 1 ? 'noin viikon päästä' : `noin ${weeks} viikon päästä`;
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return `arviolta ${date.toLocaleDateString('fi-FI', { month: 'long' })}ssa ${date.getFullYear()}`;
+}
+
+function forecastText({ status, perWeek, daysToGoal }) {
+  const goal = `${formatPlain(state.goal)} kg`;
+  if (status === 'reached') return `Tavoite ${goal} on täynnä. Voit asettaa uuden tavoitteen profiilissa.`;
+  if (status === 'too-few') return 'Ennuste tavoitteeseen tulee, kun olet treenannut neljällä eri viikolla ja viimeisten 6 viikon aikana vähintään kolmena päivänä.';
+  if (status === 'flat') return 'Nykyinen maksimisi on pysynyt suunnilleen samana, joten tavoitepäivää ei voi vielä arvioida.';
+  if (status === 'falling') return `Suunta on nyt laskeva, ${formatChange(perWeek)} viikossa. Tavoitepäivä tulee näkyviin, kun suunta kääntyy nousuun.`;
+  return `Suunta ${formatChange(perWeek)} viikossa. Tällä vauhdilla tavoite ${goal} täyttyy ${goalTime(daysToGoal)}. Kehitys yleensä hidastuu ajan myötä, joten arvio on suuntaa antava.`;
+}
+
+/** Ennusteviiva nykyisestä maksimista eteenpäin, enintään 12 viikkoa ja enintään historian mittainen. */
+function forecastPoints({ status, perWeek, daysToGoal }, firstTime) {
+  if (status !== 'rising') return [];
+  const start = parseIsoDate(toIsoDate());
+  const history = Math.round((start.getTime() - firstTime) / 86400000);
+  const days = Math.min(daysToGoal, 84, history);
+  const end = new Date(start);
+  end.setDate(end.getDate() + days);
+  const from = currentMax(trendSets(), toIsoDate()).value;
+  const to = days === daysToGoal ? state.goal : from + (perWeek * days) / 7;
+  return [{ x: start.getTime(), y: from }, { x: end.getTime(), y: to }];
+}
 
 function renderChart() {
   const points = chartPoints(sessionMax);
@@ -300,6 +498,10 @@ function renderChart() {
 
   box.hidden = points.length === 0 || !window.Chart;
   $('#chart-legend').hidden = box.hidden;
+  const forecast = goalForecast(trendSets(), state.goal, toIsoDate());
+  $('#forecast').hidden = points.length === 0;
+  $('#forecast').textContent = forecastText(forecast);
+  $('#legend-forecast').hidden = forecast.status !== 'rising';
   if (points.length === 0) {
     sub.textContent = 'Käyrä alkaa ensimmäisestä tallennetusta treenistä.';
     return;
@@ -318,11 +520,13 @@ function renderChart() {
     `Kehitys, ${points.length} treenipäivää. Teoreettinen 1RM: ensin ${formatKg(first.y)} kg, viimeksi ${formatKg(last.y)} kg. `
     + `Raskain nosto: ensin ${formatPlain(firstLift)} kg, viimeksi ${formatPlain(lastLift)} kg.`);
 
+  const ahead = forecastPoints(forecast, first.x);
+  const endX = ahead.length ? ahead[1].x : last.x;
   const DAY = 86400000;
   const pad = points.length === 1 ? DAY : 0;
   const shortDate = (ms) => new Date(ms).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
   const longDate = (ms) => new Date(ms).toLocaleDateString('fi-FI');
-  const spansYears = new Date(first.x).getFullYear() !== new Date(last.x).getFullYear();
+  const showYears = endX - first.x > 300 * DAY;   // lyhyellä jaksolla päivä ja kuukausi riittävät
 
   const line = (label, data, color) => ({
     label,
@@ -337,7 +541,7 @@ function renderChart() {
     pointBorderColor: '#fff',
     pointBorderWidth: 2,
   });
-  const allValues = [...points, ...lifts].map((p) => p.y);
+  const allValues = [...points, ...lifts, ...ahead].map((p) => p.y);
 
   if (chart) chart.destroy();
   Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
@@ -347,22 +551,25 @@ function renderChart() {
       datasets: [
         line('Teoreettinen 1RM', points, '#007AFF'),
         line('Raskain nosto', lifts, '#111827'),
+        { ...line('Ennuste', ahead, '#007AFF'), borderDash: [6, 5], pointRadius: 4, pointBackgroundColor: '#fff', pointBorderColor: '#007AFF' },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 400 },
-      interaction: { mode: 'index', intersect: false },
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },   // ennusteella on omat päivänsä
       plugins: {
         legend: { display: false },
         tooltip: {
           usePointStyle: true,
           backgroundColor: '#111827',
           padding: 10,
+          footerFont: { weight: 'normal' },
           callbacks: {
             title: ([item]) => longDate(item.parsed.x),
             label: (item) => ` ${item.dataset.label}: ${formatPlain(item.parsed.y)} kg`,
+            footer: ([item]) => (item ? dayFeelings(item.parsed.x) : []),
           },
         },
       },
@@ -370,12 +577,12 @@ function renderChart() {
         x: {
           type: 'linear',     // aika-akseli: välit vastaavat oikeita päiviä
           min: first.x - pad,
-          max: last.x + pad,
+          max: endX + pad,
           grid: { display: false },
           border: { color: '#E6E9ED' },
           // Enintään neljä päivämäärää tasavälein kokonaisille päiville.
           afterBuildTicks: (axis) => {
-            const days = Math.round((last.x - first.x) / DAY);
+            const days = Math.round((endX - first.x) / DAY);
             const steps = Math.min(3, days);
             const values = steps === 0 ? [first.x]
               : Array.from({ length: steps + 1 }, (_, i) => {
@@ -390,7 +597,7 @@ function renderChart() {
             align: points.length === 1 ? 'center' : 'inner',
             maxRotation: 0,
             color: '#5B6472',
-            callback: (value) => (spansYears
+            callback: (value) => (showYears
               ? new Date(value).toLocaleDateString('fi-FI', { month: 'numeric', year: 'numeric' })
               : shortDate(value)),
           },
@@ -407,57 +614,130 @@ function renderChart() {
   });
 }
 
-/* ---------- Hall of Fame ja kaverit (demo) ---------- */
+/* ---------- Treenitiheys ---------- */
 
-function hallOfFame() {
-  const list = [...DEMO_HOF];
-  if (state.demoConfirmed) {
-    list.push({ name: DEMO_REQUEST.name, handle: DEMO_REQUEST.handle, kg: oneRepMax(DEMO_REQUEST), by: 'sinä' });
-  }
-  return list.sort((a, b) => b.kg - a.kg);
+function renderFrequency() {
+  const days = trainingDays();
+  $('#frequency').hidden = days.length === 0;
+  if (days.length === 0) return;
+
+  $('#frequency-value').textContent = `${formatPlain(trainingFrequency(days))} × viikossa`;
+  const thisMonday = mondayOf(toIsoDate());
+  const weeks = Array.from({ length: FREQUENCY_WEEKS }, (_, i) => {
+    const monday = addDays(thisMonday, 7 * (i - FREQUENCY_WEEKS + 1));
+    const nextMonday = addDays(monday, 7);
+    return { number: weekNumber(monday), count: days.filter((date) => date >= monday && date < nextMonday).length };
+  });
+  $('#frequency-weeks').innerHTML = weeks.map(({ number, count }) => `
+    <li>
+      <span class="week-count" aria-hidden="true">${count}</span>
+      <span class="week-bar" style="height: ${count * 12 + 2}px" aria-hidden="true"></span>
+      <span class="week-number" aria-hidden="true">${number}</span>
+      <span class="sr-only">Viikko ${number}: ${count} ${count === 1 ? 'treenipäivä' : 'treenipäivää'}</span>
+    </li>`).join('');
 }
 
-const hofRow = (entry, i) => `
+/* ---------- Hall of Fame ---------- */
+
+// Esimerkkikaverit näyttävät uudelle käyttäjälle, miltä lista näyttää. Ne häviävät ensimmäisen oikean kaverin myötä.
+const DEMO_FRIENDS = [
+  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, demo: true },
+  { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, demo: true },
+  { nickname: 'Risto Reenaaja', lift: 60, confirmed_lift: null, demo: true },
+];
+const HIDDEN_NAME = 'Nimetön nostaja';
+
+// Tiedot palvelimelta. social.js päivittää ne kutsumalla setSocial-funktiota.
+let social = { friends: [], everyone: null, confirmed: null };   // everyone on null, kun ei ole kirjauduttu
+
+function setSocial(next) {
+  social = next;
+  renderHallOfFame();
+}
+
+const demoTag = '<span class="demo-tag">DEMO</span>';
+
+/** Onko raskain nosto vahvistettu. Kevyempi vahvistettu nosto kerrotaan erikseen. */
+function confirmationBadge(lift, confirmed) {
+  if (confirmed !== null && confirmed >= lift) return '<span class="badge">Vahvistettu ✓</span>';
+  return `<span class="badge badge-pending">Odottaa vahvistusta</span>${
+    confirmed !== null ? ` <span class="row-sub">Vahvistettu ${formatPlain(confirmed)} kg</span>` : ''}`;
+}
+
+const hofRow = ({ name, lift, status = '' }, i) => `
   <li class="row">
     <span class="medal medal-${i + 1}" aria-label="Sija ${i + 1}">${i + 1}</span>
     <div class="row-main">
-      <p class="font-semibold">${escapeHtml(entry.name)}</p>
-      <p><span class="badge">1RM Vahvistettu ✓</span></p>
-      <p class="row-sub mt-1">Vahvistaja: ${escapeHtml(entry.by)}</p>
+      <p class="font-semibold">${name}</p>
+      ${status ? `<p class="mt-1">${status}</p>` : ''}
     </div>
-    <span class="row-value text-lg">${formatKg(entry.kg)} kg</span>
+    <span class="row-value text-lg">${formatPlain(lift)} kg</span>
   </li>`;
 
-function renderSocial() {
-  const list = hallOfFame();
-  $('#hof-mini').innerHTML = list.slice(0, 3).map(hofRow).join('');
-  $('#hof-full').innerHTML = list.map(hofRow).join('');
+function renderHallOfFame() {
+  const own = getRecord(sessionWeight).best;
+  const demo = social.friends.length === 0;
+  const rows = (demo ? DEMO_FRIENDS : social.friends).filter((f) => f.lift !== null).map((f) => ({
+    name: `${escapeHtml(f.nickname ?? HIDDEN_NAME)}${f.demo ? ` ${demoTag}` : ''}`,
+    lift: f.lift,
+    status: confirmationBadge(f.lift, f.confirmed_lift),
+  }));
+  if (own) rows.push({ name: 'Sinä', lift: sessionWeight(own), status: confirmationBadge(sessionWeight(own), social.confirmed) });
+  rows.sort((a, b) => b.lift - a.lift);
+  const hint = demo ? `
+    <li class="row row-sub"><p>DEMO-kaverit ovat esimerkkejä. Ne häviävät, kun <a href="#kaverit" class="font-semibold text-accent-dark underline">lisäät ensimmäisen kaverin</a>.</p></li>` : '';
+  $('#hof-mini').innerHTML = rows.slice(0, 3).map(hofRow).join('') + hint;
+  $('#hof-full').innerHTML = rows.map(hofRow).join('') + hint;
+
+  $('#hof-everyone').innerHTML = social.everyone === null
+    ? '<li class="row row-sub"><p>Lista näkyy, kun olet <a href="#kaverit" class="font-semibold text-accent-dark underline">kirjautunut</a>.</p></li>'
+    : social.everyone.map((e) => ({ name: e.is_me ? 'Sinä' : escapeHtml(e.nickname ?? HIDDEN_NAME), lift: e.lift })).map(hofRow).join('')
+      || '<li class="row row-sub">Listalla ei ole vielä ketään. Ole ensimmäinen!</li>';
 
   const latest = sortedSessions().pop();
   $('#own-latest').innerHTML = latest ? `
     <p class="text-3xl font-extrabold tracking-tight">${formatKg(sessionMax(latest))} kg</p>
-    <p class="row-sub">${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>
-    <p class="mt-3"><span class="badge badge-pending">Odottaa kaverin vahvistusta</span></p>
-    <p class="row-sub mt-3">Kun kaverivahvistus tulee käyttöön, tulos nousee listalle kaverin hyväksynnän jälkeen.</p>`
+    <p class="row-sub">Teoreettinen 1RM: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>`
     : '<p class="row-sub">Et ole vielä tallentanut nostoja. <a href="#treenit" class="font-semibold text-accent-dark underline">Lisää ensimmäinen nosto</a></p>';
+}
 
-  const r = DEMO_REQUEST;
-  $('#friend-request').innerHTML = state.demoConfirmed
-    ? `<p class="font-semibold">Vahvistit tuloksen: ${r.name}, ${formatKg(oneRepMax(r))} kg.</p>
-       <p class="row-sub mt-1">Se näkyy nyt <a href="#hall-of-fame" class="font-semibold text-accent-dark underline">Hall of Famessa</a>.</p>
-       <button type="button" class="btn-secondary mt-4" data-demo="reset">Kokeile uudelleen</button>`
-    : `<div class="flex items-center justify-between gap-3">
-         <div><p class="font-semibold">${r.name} <span class="row-sub">${r.handle}</span></p>
-         <p class="row-sub">${setLabel(r)}</p></div>
-         <p class="row-value text-lg">${formatKg(oneRepMax(r))} kg</p>
-       </div>
-       <button type="button" class="btn-primary mt-4" data-demo="confirm">Vahvista tulos</button>`;
+/* ---------- Vertailu muihin nostajiin ---------- */
 
-  const friends = [...DEMO_HOF, DEMO_REQUEST];
-  $('#friends').innerHTML = friends.map((f) => `
+function renderComparison() {
+  const age = ageThisYear();
+  // Tänä vuonna 18 täyttävä voi olla vielä 17, joten huomautus näytetään hänellekin.
+  document.querySelectorAll('.youth-note').forEach((note) => { note.hidden = age === null || age > 18; });
+
+  const norm = normLimits();
+  const { best } = getRecord();
+  const summary = $('#compare-summary');
+  $('#compare-details').hidden = norm === null;
+  if (norm === null) {
+    summary.textContent = age !== null && age < NORMS[0].minAge
+      ? 'Alle 12-vuotiaille ei ole vertailulukuja.'
+      : 'Täytä yllä sukupuoli, syntymävuosi ja oma paino, niin näet, miten tuloksesi vertautuu kisanostajiin.';
+    return;
+  }
+
+  const max = best ? sessionMax(best) : 0;
+  const passed = norm.limits.filter((l) => max >= l.kg);
+  const next = norm.limits[passed.length];
+  const parts = [];
+  if (!best) parts.push('Tallenna ensimmäinen nostosi, niin näet, mihin tuloksesi sijoittuu.');
+  else {
+    parts.push(`Teoreettinen maksimisi on ${formatRatio(max / state.bodyWeight)} × oma painosi.`);
+    parts.push(passed.length > 0
+      ? `Se on enemmän kuin noin ${passed[passed.length - 1].percentile} prosentilla vertailuryhmästä.`
+      : 'Se jää vielä vertailun alimman rajan alle. Se on tavallista, koska mukana on vain kilpailijoita.');
+    if (next) parts.push(`Seuraavaan rajaan on ${formatKg(Math.ceil((next.kg - max) * 10) / 10)} kg.`);
+  }
+  summary.textContent = parts.join(' ');
+  $('#compare-group').textContent = `Vertailuryhmä: ${norm.label}`;
+  $('#compare-limits').innerHTML = [...norm.limits].reverse().map(({ percentile, kg }) => `
     <li class="row">
-      <span class="medal" aria-hidden="true">${f.name[0]}</span>
-      <p class="row-main font-semibold">${f.name} <span class="row-sub font-normal">${f.handle}</span></p>
+      <span class="row-main">Vahvempi kuin ${percentile} %</span>
+      ${best && max >= kg ? '<span class="badge">Ylitetty ✓</span>' : ''}
+      <span class="row-value">${formatKg(kg)} kg</span>
     </li>`).join('');
 }
 
@@ -466,13 +746,18 @@ function renderSocial() {
 function renderProfile() {
   $('#name').value = state.name;
   $('#goal').value = formatPlain(state.goal);
+  $('#sex').value = state.sex ?? '';
+  $('#birth-year').value = state.birthYear ?? '';
+  $('#body-weight').value = state.bodyWeight === null ? '' : formatPlain(state.bodyWeight);
   const { best } = getRecord();
   const max = best ? sessionMax(best) : 0;
   const heavy = getRecord(sessionWeight).best;
+  const current = currentMax(trendSets(), toIsoDate()).value;
   const level = levelFor(max);
   const stats = [
     ['Paras teoreettinen 1RM', best ? `${formatKg(max)} kg` : '–'],
     ['Raskain nosto', heavy ? `${formatPlain(sessionWeight(heavy))} kg` : '–'],
+    ['Nykyinen maksimi', current === null ? '–' : `${formatKg(current)} kg`],
     ['Treenejä', state.sessions.length],
     ['Taso', `${level} (seuraava: ${40 + level * 20} kg)`],
   ];
@@ -482,13 +767,17 @@ function renderProfile() {
 
 function renderAll() {
   renderHeader();
+  renderReminder();
+  renderNextDay();
   renderHero();
   renderInputs();
   renderForm();
   renderHistory();
   renderChart();
-  renderSocial();
+  renderFrequency();
+  renderHallOfFame();
   renderProfile();
+  renderComparison();
   resetDate();
   window.syncMaxes?.();   // omat maksimit kavereille (social.js)
 }
@@ -553,6 +842,8 @@ function saveLift(event) {
     createdAt: Date.now(),
     mode: state.mode,
     sets: all ? state.draft : [{ ...input }],
+    feeling,
+    note: cleanNote($('#note').value),
   };
   const oldBest = getRecord().best;
   const previous = state;
@@ -560,6 +851,8 @@ function saveLift(event) {
   if (!saveState()) { state = previous; return; }
 
   dateTouched = false;
+  setFeeling(null);
+  $('#note').value = '';
   renderAll();
   const max = sessionMax(session);
   // Ennätykset ilmoitetaan samoilla ehdoilla kuin pääkortin merkit.
@@ -571,7 +864,10 @@ function saveLift(event) {
   if (isRecordBy(sessionWeight)) records.push(`Nosto ${formatPlain(sessionWeight(session))} kg`);
   if (isRecordBy(sessionMax)) records.push(`1RM ${formatKg(max)} kg`);
   const isRecord = records.length > 0;
-  showToast(isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg`, { gold: isRecord });
+  // Lomakkeelta ei näe yläreunan lepomuistutusta, joten siitä kerrotaan myös tässä.
+  const days = trainingDays();
+  const restNote = date >= addDays(toIsoDate(), -1) && trainingStreak(days) >= REST_STREAK_DAYS ? '. Muista myös levätä!' : '';
+  showToast(isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord });
   // Pääkortti on lomakkeen yläpuolella: näytetään uusi ennätys heti.
   if (isRecord && oldBest) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -624,6 +920,9 @@ async function importData(file) {
     sessions: [...state.sessions, ...added],
     name: state.name || incoming.name,
     goal: isEmpty ? incoming.goal : state.goal,
+    sex: state.sex ?? incoming.sex,
+    birthYear: state.birthYear ?? incoming.birthYear,
+    bodyWeight: state.bodyWeight ?? incoming.bodyWeight,
   };
   if (!saveState()) { state = previous; return; }
   renderAll();
@@ -656,6 +955,17 @@ function bindEvents() {
     saveState();
     renderForm();
   });
+  $('#feelings').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-feeling]');
+    // Uusi napautus samaan poistaa valinnan.
+    if (button) setFeeling(button.dataset.feeling === feeling ? null : button.dataset.feeling);
+  });
+  // Näppäimistön Valmis-painike sulkee näppäimistön eikä tallenna treeniä vahingossa.
+  $('#note').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    e.target.blur();
+  });
   $('#draft-sets').addEventListener('click', (e) => {
     const button = e.target.closest('[data-remove-set]');
     if (!button) return;
@@ -670,14 +980,6 @@ function bindEvents() {
   });
   $('#history-more').addEventListener('click', () => { showAllHistory = !showAllHistory; renderHistory(); });
 
-  $('#friend-request').addEventListener('click', (e) => {
-    const button = e.target.closest('[data-demo]');
-    if (!button) return;
-    state.demoConfirmed = button.dataset.demo === 'confirm';
-    saveState();
-    renderSocial();
-  });
-
   $('#profile-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const goal = parseNumber($('#goal').value);
@@ -686,6 +988,23 @@ function bindEvents() {
       $('#goal').focus();
       return;
     }
+    // Vertailutiedot ovat vapaaehtoisia: tyhjä kenttä poistaa tiedon.
+    const readOptional = (selector) => ($(selector).value.trim() === '' ? null : parseNumber($(selector).value));
+    const birthYear = readOptional('#birth-year');
+    const bodyWeight = readOptional('#body-weight');
+    if (birthYear !== null && !isValidBirthYear(birthYear)) {
+      showToast('Tarkista syntymävuosi. Anna se neljällä numerolla.');
+      $('#birth-year').focus();
+      return;
+    }
+    if (bodyWeight !== null && !isValidBodyWeight(bodyWeight)) {
+      showToast('Anna oma paino väliltä 20–300 kg.');
+      $('#body-weight').focus();
+      return;
+    }
+    state.sex = $('#sex').value || null;
+    state.birthYear = birthYear;
+    state.bodyWeight = bodyWeight;
     state.name = $('#name').value.trim();
     state.goal = goal;
     if (saveState()) showToast('Profiili tallennettu.');
@@ -717,8 +1036,16 @@ function bindEvents() {
   window.addEventListener('storage', (e) => {
     if (e.key === STORAGE_KEY || e.key === null) { state = loadState(); renderAll(); }
   });
-  // Jos sovellus on ollut auki yön yli, vaihdetaan päivä tähän päivään.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) resetDate(); });
+  // Jos sovellus on ollut auki yön yli, vaihdetaan päivä tähän päivään ja päivitetään päivästä riippuvat tiedot.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    const dayChanged = $('#date').max !== toIsoDate();
+    resetDate();
+    renderReminder();
+    renderNextDay();
+    renderFrequency();
+    if (dayChanged) { renderHero(); renderChart(); }
+  });
 }
 
 /* ---------- Käynnistys ---------- */
@@ -727,6 +1054,7 @@ function bindEvents() {
 const lastSession = sortedSessions().pop();
 if (lastSession) Object.assign(input, bestSet(lastSession.sets));
 
+renderFeelings();
 bindEvents();
 renderAll();
 drawIcons();

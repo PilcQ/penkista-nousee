@@ -25,13 +25,13 @@
     { key: 'vis_max', label: 'Teoreettinen maksimi', initial: 'friends' },
     { key: 'vis_city', label: 'Kaupunki', initial: 'me' },
   ];
-  const HIDDEN_NAME = 'Nimetön nostaja';
 
   let db = null;
   let google = false;   // onko Google-kirjautuminen päällä Supabasessa
   let user = null;
   let profile = null;
   let friends = [];
+  let everyone = null;  // kaikkien käyttäjien vahvistetut nostot
   let invite = null;    // oma kutsulinkki: { token, expires_at }
   let friendCode = null;   // näytöllä oleva kaverikoodi: { code, expires_at }
   let codeTimer = 0;
@@ -150,17 +150,35 @@
     const name = f.nickname ?? HIDDEN_NAME;
     const results = [
       f.lift !== null ? `Penkkimaksimi ${formatPlain(f.lift)} kg` : '',
-      f.max !== null ? `Teoreettinen ${formatKg(f.max)} kg` : '',
+      (f.max ?? null) !== null ? `Teoreettinen ${formatKg(f.max)} kg` : '',
     ].filter(Boolean);
     return `<li class="row">
       <span class="medal" aria-hidden="true">${escapeHtml([...name][0].toLocaleUpperCase('fi'))}</span>
       <div class="row-main">
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
         <p class="row-sub">${results.join(' • ') || 'Ei jaettuja tuloksia'}</p>
+        ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift)}</p>` : ''}
+        ${!f.demo && f.lift !== null && f.confirmed_lift !== f.lift ? `<button type="button" class="btn-secondary mt-2" data-social="confirm" data-id="${escapeHtml(f.id)}">Vahvista ${formatPlain(f.lift)} kg</button>` : ''}
       </div>
-      <button type="button" class="icon-btn" data-social="remove-friend" data-id="${escapeHtml(f.id)}" aria-label="Poista kaveri ${escapeHtml(name)}"><i data-lucide="user-minus"></i></button>
+      ${f.demo ? demoTag : `<button type="button" class="icon-btn" data-social="remove-friend" data-id="${escapeHtml(f.id)}" aria-label="Poista kaveri ${escapeHtml(name)}"><i data-lucide="user-minus"></i></button>`}
     </li>`;
   };
+
+  /** Kutsulinkki QR-koodina. Ilman kirjastoa näytetään pelkkä kirjoitettava koodi. */
+  function qrHtml() {
+    if (!window.qrcode) return '';
+    const qr = qrcode(0, 'M');   // 0 = pienin koko, johon linkki mahtuu
+    qr.addData(inviteUrl());
+    qr.make();
+    return `<p class="mt-2 text-muted">Kaveri skannaa QR-koodin puhelimensa kameralla ja pääsee kutsuusi.</p>
+      <div class="mx-auto mt-3 max-w-60">${qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true, alt: 'Kutsulinkkisi QR-koodina' })}</div>`;
+  }
+
+  const demoFriendsHtml = () => `<section class="card">
+      <h2 class="card-title">Kaverit</h2>
+      <ul class="mt-2">${DEMO_FRIENDS.map(friendRow).join('')}</ul>
+      <p class="mt-3 text-sm text-muted">DEMO-kaverit ovat esimerkkejä. Ne häviävät, kun saat ensimmäisen oikean kaverin.</p>
+    </section>`;
 
   function friendsHtml() {
     if (!user) {
@@ -168,7 +186,7 @@
         <h1 class="card-title">Treenaa kavereiden kanssa</h1>
         <p class="mt-2 text-muted">Kirjaudu, niin voit kutsua kavereita linkillä ja nähdä toistenne tulokset. Päätät itse, mitä sinusta näkyy.</p>
         ${signInHtml()}
-      </section>${appShareHtml}`;
+      </section>${demoFriendsHtml()}${appShareHtml}`;
     }
     if (!profile) {
       return `<section class="card">
@@ -187,20 +205,20 @@
     </section>
     <section class="card">
       <h2 class="card-title">Kaveri vieressä?</h2>
-      ${friendCode ? `<p class="mt-2 text-muted">Kaveri kirjoittaa tämän koodin omassa sovelluksessaan tähän samaan kohtaan.</p>
+      ${friendCode ? `${qrHtml()}<p class="mt-3 text-muted">${window.qrcode ? 'Jos kaverilla on jo sovellus, hän voi myös kirjoittaa tämän koodin siellä samaan kohtaan:' : 'Kaveri kirjoittaa tämän koodin omassa sovelluksessaan samaan kohtaan:'}</p>
       <p class="mt-3 text-center text-4xl font-extrabold tracking-widest" aria-label="Kaverikoodisi ${[...friendCode.code].join(' ')}">${friendCode.code.slice(0, 3)} ${friendCode.code.slice(3)}</p>
       <p class="mt-2 text-center text-sm text-muted">Voimassa klo ${new Date(friendCode.expires_at).toLocaleTimeString('fi-FI', { hour: 'numeric', minute: '2-digit' })} asti</p>`
-    : `<p class="mt-2 text-muted">Näytä koodi kaverille tai kirjoita kaverin koodi.</p>
+    : `<p class="mt-2 text-muted">Näytä QR-koodi kaverille tai kirjoita kaverin koodi.</p>
       <button type="button" class="btn-secondary mt-4" data-social="show-code">Näytä koodini</button>`}
       <form class="mt-4 flex gap-2" data-form="friend-code" novalidate>
         <input id="friend-code" name="code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kaverin koodi" placeholder="Kaverin koodi" class="text-input min-w-0 flex-1">
         <button type="submit" class="btn-secondary" style="width: auto">Lisää</button>
       </form>
     </section>
-    <section class="card">
+    ${friends.length === 0 ? demoFriendsHtml() : `<section class="card">
       <h2 class="card-title">Kaverit</h2>
-      <ul class="mt-2">${friends.map(friendRow).join('') || '<li class="row row-sub">Kaverisi näkyvät tässä, kun he hyväksyvät kutsun.</li>'}</ul>
-    </section>`;
+      <ul class="mt-2">${friends.map(friendRow).join('')}</ul>
+    </section>`}`;
   }
 
   function renderFriends() {
@@ -208,6 +226,7 @@
     $('#social').innerHTML = incomingHtml() || friendsHtml();
     if ($('#friend-code')) $('#friend-code').value = typed;
     drawIcons($('#social'));
+    setSocial({ friends, everyone, confirmed: profile?.confirmed_lift ?? null });
   }
 
   function renderAccount() {
@@ -232,7 +251,7 @@
           <label for="${f.key}">${f.label}</label>
           <select id="${f.key}" class="date-input">${options(values[f.key])}</select>
         </div>`).join('')}
-        <p class="mt-3 text-sm text-muted">Kaikki tarkoittaa tulevaa kaverihakua. Haku ei ole vielä käytössä, joten nyt tieto näkyy vain kavereille. Kutsulinkkisi näyttää aina lempinimesi.</p>
+        <p class="mt-3 text-sm text-muted">Jos penkkimaksimisi näkyy kaikille, se pääsee kaikkien käyttäjien Hall of Fameen, kun kaveri on vahvistanut sen. Lempinimesi näkyy siellä vain, jos sekin näkyy kaikille. Muut tiedot näkyvät toistaiseksi vain kavereille. Kutsulinkkisi näyttää aina lempinimesi.</p>
         <button type="submit" class="btn-primary mt-4">${profile ? 'Tallenna näkyvyys' : 'Luo tili'}</button>
       </form>
       <p class="mt-3 text-sm text-muted">Palvelimelle tallentuvat kirjautumisesi tiedot, tämän lomakkeen tiedot sekä maksimisi, jos jaat ne. Treenit pysyvät tällä laitteella. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
@@ -246,15 +265,23 @@
 
   async function loadFriends() {
     if (!profile) return;
-    const [list, links] = await Promise.all([call('penkki_friends'), call('penkki_invite')]);
+    const [list, links, best] = await Promise.all([call('penkki_friends'), call('penkki_invite'), call('penkki_hall_of_fame')]);
+    everyone = best;
     friends = list.sort((a, b) => (b.lift ?? 0) - (a.lift ?? 0));
     invite = links[0];
+  }
+
+  /** Hakee kaverit ja tiedon siitä, onko oma nosto vahvistettu. */
+  async function refresh() {
+    const [mine] = await Promise.all([call('penkki_my_profile'), loadFriends()]);
+    if (profile && mine[0]) profile = mine[0];
   }
 
   async function loadUser(sessionUser) {
     user = sessionUser;
     profile = null;
     friends = [];
+    everyone = null;
     invite = null;
     hideCode();
     if (!user) return;
@@ -277,6 +304,8 @@
     try {
       await call('penkki_save_stats', { p_lift: next.lift, p_max: next.max });
       writeStored(SENT_KEY, next);
+      await refresh();   // pienentynyt nosto menettää vahvistuksen
+      renderFriends();
     } catch (error) {
       console.error('Tulosten lähetys epäonnistui, yritetään seuraavalla kerralla', error);
     }
@@ -472,6 +501,15 @@
       renderFriends();
       showToast('Uusi kutsulinkki on valmis.');
     },
+    confirm: async (button) => {
+      const friend = friends.find((f) => f.id === button.dataset.id);
+      const name = friend.nickname ?? HIDDEN_NAME;
+      if (!await confirmDialog(`Nostiko ${name} ${formatPlain(friend.lift)} kg?`, 'Vahvista vain nosto, jonka olet nähnyt. Vahvistusta ei voi perua.', 'Vahvista')) return;
+      const result = await call('penkki_confirm_lift', { p_id: friend.id, p_kg: friend.lift });
+      await loadFriends();
+      renderFriends();
+      showToast(result === 'ok' ? 'Nosto vahvistettu.' : 'Tulos ehti muuttua. Tarkista uusi tulos.');
+    },
     'remove-friend': async (button) => {
       const friend = friends.find((f) => f.id === button.dataset.id);
       const name = friend.nickname ?? HIDDEN_NAME;
@@ -507,7 +545,7 @@
     // Sovellukseen palatessa haetaan kavereiden uudet tulokset. Profiililomaketta ei piirretä kesken muokkauksen.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden || !profile) return;
-      loadFriends().then(renderFriends, (error) => console.error('Kavereiden päivitys epäonnistui', error));
+      refresh().then(renderFriends, (error) => console.error('Kavereiden päivitys epäonnistui', error));
     });
   }
 
@@ -533,13 +571,14 @@
 
   async function start() {
     const { invited, failed, signedIn } = readUrl();
-    if (!window.supabase) return;   // kirjasto ei latautunut: näkyviin jää demo
+    if (!window.supabase) throw new Error('Supabasen kirjasto ei latautunut');
     db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { flowType: 'pkce', storageKey: 'penkista-nousee:auth' },
     });
     const { data: { session } } = await db.auth.getSession();
-    google = await googleEnabled().catch(() => false);
-    if (!session && !google && !EMAIL_SIGN_IN) return;
+    if (session) google = await googleEnabled().catch(() => false);
+    else google = await googleEnabled();   // ilman istuntoa verkkovirhe näytetään käyttäjälle
+    if (!session && !google && !EMAIL_SIGN_IN) throw new Error('Mikään kirjautumistapa ei ole päällä');
 
     await loadUser(session?.user ?? null);
     const stored = readStored(INVITE_KEY);
@@ -548,8 +587,6 @@
       setIncoming({ token: stored.token, accepted: stored.accepted === true, nickname: info?.nickname ?? null });
     }
 
-    document.querySelectorAll('[data-demo-section]').forEach((section) => { section.hidden = true; });
-    $('#social').hidden = false;
     $('#account').hidden = false;
     renderFriends();
     renderAccount();
@@ -562,5 +599,9 @@
   }
 
   window.syncMaxes = sync;
-  start().catch((error) => console.error('Tilien käynnistys epäonnistui', error));
+  start().catch((error) => {
+    console.error('Tilien käynnistys epäonnistui', error);
+    const status = $('#social-status');   // puuttuu, jos kaverit ehdittiin jo näyttää
+    if (status) status.textContent = 'Kavereita ei voi juuri nyt näyttää. Tarkista verkkoyhteys ja avaa sovellus uudelleen. Treenien kirjaaminen toimii normaalisti.';
+  });
 }

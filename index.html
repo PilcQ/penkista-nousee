@@ -20,9 +20,11 @@
 
   <!-- Kirjastot CDN:stä. Versiot on lukittu, jotta päivitys ei riko sovellusta yllättäen. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+  <script defer src="feeling.js?v=4"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="trend.js?v=4"></script>
+  <script defer src="app.js?v=4"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -36,8 +38,8 @@
       --color-gold: #F59E0B;
     }
   </style>
-  <!-- Kasvata v-numeroa tässä ja app.js-rivillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -57,6 +59,15 @@
     <section class="view" data-view="treenit" aria-label="Treenit">
       <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div class="grid min-w-0 grid-cols-1 gap-4">
+
+          <!-- Muistutus pitkästä tauosta tai levosta -->
+          <aside id="reminder" class="card reminder" aria-labelledby="reminder-title" hidden>
+            <i data-lucide="calendar-clock"></i>
+            <div class="min-w-0">
+              <p id="reminder-title" class="font-bold"></p>
+              <p id="reminder-text" class="mt-1 text-sm"></p>
+            </div>
+          </aside>
 
           <!-- Teoreettinen 1RM -->
           <article class="rounded-2xl bg-ink p-5 text-white" aria-labelledby="hero-title">
@@ -92,7 +103,23 @@
               </div>
               <p id="lift-value" class="whitespace-nowrap text-3xl font-extrabold leading-none tracking-tight"></p>
             </div>
+
+            <!-- Viime viikkojen treeneistä laskettu taso -->
+            <div class="mt-4 flex items-end justify-between gap-3 border-t border-white/15 pt-4">
+              <div class="min-w-0">
+                <h2 class="text-sm font-medium text-white/70">Nykyinen maksimi</h2>
+                <p id="current-basis" class="text-sm text-white/70"></p>
+              </div>
+              <p id="current-value" class="whitespace-nowrap text-3xl font-extrabold leading-none tracking-tight"></p>
+            </div>
           </article>
+
+          <!-- Ehdotus seuraavaksi penkkipäiväksi -->
+          <section id="next-day" class="card" aria-labelledby="next-day-title" hidden>
+            <h2 id="next-day-title" class="text-sm font-medium text-muted">Seuraava hyvä penkkipäivä</h2>
+            <p id="next-day-value" class="text-xl font-extrabold tracking-tight first-letter:uppercase"></p>
+            <p id="next-day-text" class="mt-1 text-sm text-muted"></p>
+          </section>
 
           <!-- Lisää uusi nosto -->
           <form id="lift-form" class="card" novalidate aria-labelledby="form-title">
@@ -134,11 +161,20 @@
             </div>
 
             <p class="mt-4 text-sm text-muted">Tästä sarjasta laskettu 1RM: <strong id="estimate" class="text-ink"></strong><span id="estimate-note"></span></p>
+            <p class="youth-note mt-3" hidden>Älä kokeile maksimia yksin. Alle 18-vuotiaan maksiminostoon tarvitaan osaava aikuinen valvomaan.</p>
 
             <!-- Näkyy vain Kaikki sarjat -tilassa -->
             <div id="sets-panel" class="mt-4" hidden>
               <button type="button" id="add-set" class="btn-secondary"><i data-lucide="plus"></i>Lisää sarja</button>
               <ol id="draft-sets" class="mt-2" aria-label="Tämän treenin sarjat"></ol>
+            </div>
+
+            <!-- Vapaaehtoinen fiilis ja muistiinpano. app.js täyttää vaihtoehdot. -->
+            <div class="mt-5">
+              <p id="feelings-title" class="font-semibold">Miltä tuntui? <span class="font-normal text-muted">Vapaaehtoinen</span></p>
+              <div id="feelings" class="feelings mt-2" role="group" aria-labelledby="feelings-title"></div>
+              <label for="note" class="sr-only">Muistiinpano, vapaaehtoinen</label>
+              <input id="note" type="text" autocomplete="off" enterkeyhint="done" placeholder="Muistiinpano, esim. nukuin huonosti" class="text-input mt-3">
             </div>
 
             <button type="submit" id="save" class="btn-primary mt-4"></button>
@@ -148,10 +184,8 @@
         <div class="grid min-w-0 grid-cols-1 gap-4">
           <!-- Hall of Fame, tiivistelmä -->
           <section class="card" aria-labelledby="hof-mini-title">
-            <div class="flex items-center justify-between gap-3">
-              <h2 id="hof-mini-title" class="card-title">Hall of Fame • Kaverit</h2>
-              <span class="demo-tag">Demo</span>
-            </div>
+            <h2 id="hof-mini-title" class="card-title">Hall of Fame • Kaverit</h2>
+            <p class="mt-1 text-sm text-muted">Raskain nosto</p>
             <ol id="hof-mini" class="mt-2"></ol>
           </section>
 
@@ -162,8 +196,20 @@
             <ul id="chart-legend" class="mt-3 grid gap-1 text-sm">
               <li class="flex items-center gap-2"><span class="legend-line bg-accent"></span>Teoreettinen 1RM <strong id="change-max" class="ml-auto"></strong></li>
               <li class="flex items-center gap-2"><span class="legend-line bg-ink"></span>Raskain nosto <strong id="change-lift" class="ml-auto"></strong></li>
+              <li id="legend-forecast" class="flex items-center gap-2" hidden><span class="legend-line legend-dash"></span>Ennuste nykyisestä maksimista</li>
             </ul>
-            <div id="chart-box" class="relative mt-4 h-56"><canvas id="chart" role="img"></canvas></div>
+            <div id="chart-box" class="relative mt-4 h-56"><canvas id="chart" role="img" aria-describedby="forecast"></canvas></div>
+            <p id="forecast" class="mt-3 text-sm text-muted" hidden></p>
+          </section>
+
+          <!-- Treenitiheys: keskiarvo ja käynnit viikoittain -->
+          <section id="frequency" class="card" aria-labelledby="frequency-title" hidden>
+            <div class="flex items-baseline justify-between gap-3">
+              <h2 id="frequency-title" class="card-title">Treenitiheys</h2>
+              <strong id="frequency-value"></strong>
+            </div>
+            <p class="mt-1 text-sm text-muted">Keskiarvo viimeisiltä 4 viikolta. Pylväissä treenipäivät viikkonumeroittain.</p>
+            <ol id="frequency-weeks" class="weeks mt-3"></ol>
           </section>
 
           <!-- Treenihistoria -->
@@ -184,12 +230,14 @@
           <div id="own-latest" class="mt-3"></div>
         </section>
         <section class="card" aria-labelledby="hof-title">
-          <div class="flex items-center justify-between gap-3">
-            <h2 id="hof-title" class="card-title">Vahvistetut tulokset</h2>
-            <span class="demo-tag">Demo</span>
-          </div>
+          <h2 id="hof-title" class="card-title">Kaverit</h2>
+          <p class="mt-1 text-sm text-muted">Raskain nosto. Kaveri voi vahvistaa sen Kaverit-välilehdellä.</p>
           <ol id="hof-full" class="mt-2"></ol>
-          <p class="mt-3 text-sm text-muted">Listan nostajat ovat esimerkkejä. Oikeat kaverit tulevat mukaan, kun sovellukseen lisätään käyttäjätilit.</p>
+        </section>
+        <section class="card" aria-labelledby="hof-everyone-title">
+          <h2 id="hof-everyone-title" class="card-title">Kaikki käyttäjät</h2>
+          <p class="mt-1 text-sm text-muted">Vain kaverin vahvistamat nostot. Pääset listalle, kun valitset profiilissa penkkimaksimin näkyvyydeksi Kaikki.</p>
+          <ol id="hof-everyone" class="mt-2"></ol>
         </section>
       </div>
     </section>
@@ -197,23 +245,13 @@
     <!-- ============ KAVERIT ============ -->
     <section class="view" data-view="kaverit" aria-label="Kaverit" hidden>
       <div class="mx-auto grid max-w-2xl grid-cols-1 gap-4">
-        <!-- Kutsu, kirjautuminen ja oikeat kaverit. social.js täyttää, kun tilit ovat käytössä. -->
-        <div id="social" class="grid gap-4" hidden></div>
-        <section class="card" data-demo-section aria-labelledby="req-title">
-          <div class="flex items-center justify-between gap-3">
-            <h1 id="req-title" class="card-title">Odottaa vahvistustasi</h1>
-            <span class="demo-tag">Demo</span>
-          </div>
-          <div id="friend-request" class="mt-3"></div>
-        </section>
-        <section class="card" data-demo-section aria-labelledby="friends-title">
-          <div class="flex items-center justify-between gap-3">
-            <h2 id="friends-title" class="card-title">Kaverit</h2>
-            <span class="demo-tag">Demo</span>
-          </div>
-          <ul id="friends" class="mt-2"></ul>
-          <p class="mt-3 text-sm text-muted">Omien kavereiden lisääminen tulee vaiheessa 2.</p>
-        </section>
+        <!-- Kutsu, kirjautuminen ja kaverit. social.js täyttää. -->
+        <div id="social" class="grid gap-4">
+          <section class="card">
+            <h1 class="card-title">Kaverit</h1>
+            <p id="social-status" class="mt-2 text-muted">Ladataan…</p>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -228,8 +266,38 @@
           <label for="goal" class="mt-4 block font-semibold">1RM-tavoite <span class="font-normal text-muted">kg</span></label>
           <input id="goal" type="text" inputmode="decimal" autocomplete="off" aria-describedby="goal-help" class="text-input mt-1">
           <p id="goal-help" class="mt-1 text-sm text-muted">Pääkortin rengas näyttää, kuinka lähellä tavoitetta olet.</p>
+
+          <h2 class="mt-6 font-bold">Vertailua varten</h2>
+          <p class="text-sm text-muted">Vapaaehtoisia. Tiedot pysyvät tällä laitteella eivätkä muuta maksimin laskentaa.</p>
+          <label for="sex" class="mt-3 block font-semibold">Sukupuoli</label>
+          <select id="sex" class="text-input mt-1">
+            <option value="">Ei valittu</option>
+            <option value="female">Nainen tai tyttö</option>
+            <option value="male">Mies tai poika</option>
+          </select>
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <div>
+              <label for="birth-year" class="block font-semibold">Syntymävuosi</label>
+              <input id="birth-year" type="text" inputmode="numeric" maxlength="4" autocomplete="bday-year" class="text-input mt-1">
+            </div>
+            <div>
+              <label for="body-weight" class="block font-semibold">Oma paino <span class="font-normal text-muted">kg</span></label>
+              <input id="body-weight" type="text" inputmode="decimal" autocomplete="off" class="text-input mt-1">
+            </div>
+          </div>
           <button type="submit" class="btn-primary mt-4">Tallenna profiili</button>
         </form>
+
+        <section class="card" aria-labelledby="compare-title">
+          <h2 id="compare-title" class="card-title">Vertailu kisanostajiin</h2>
+          <p id="compare-summary" class="mt-1"></p>
+          <div id="compare-details" hidden>
+            <p id="compare-group" class="mt-3 text-sm text-muted"></p>
+            <ul id="compare-limits" class="mt-1"></ul>
+            <p class="mt-3 text-sm text-muted">Luvut ovat voimanostokisoista, joten ne ovat tavalliselle salikävijälle kovia. Rajat on laskettu oman painosi mukaan ja ovat suuntaa antavia. <a href="https://pubmed.ncbi.nlm.nih.gov/39060209/" target="_blank" rel="noopener" class="font-semibold text-accent-dark underline">Lähde: van den Hoek ym. 2024</a></p>
+          </div>
+          <p class="youth-note mt-3" hidden>Älä kokeile maksimia yksin. Alle 18-vuotiaan maksiminostoon tarvitaan osaava aikuinen valvomaan.</p>
+        </section>
 
         <section class="card" aria-labelledby="stats-title">
           <h2 id="stats-title" class="card-title">Yhteenveto</h2>
@@ -282,7 +350,8 @@
 
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
-  <script defer src="social.js?v=1"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+  <script defer src="social.js?v=4"></script>
 
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>

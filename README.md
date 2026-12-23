@@ -9,9 +9,17 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - 1RM Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla 1RM on nostettu paino.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
+- Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
+- Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä edellisen treenin jälkeen, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä.
+- Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
+- Nykyinen maksimi: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [1RM-arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
+- Tavoite-ennuste: suunta viimeisten 12 viikon ajalta ja arvio, milloin 1RM-tavoite täyttyy. Ennustetta ei anneta, jos suunta on tasainen, laskeva tai epäselvä.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
+- Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan. Tiedot ovat vapaaehtoisia eivätkä muuta 1RM-laskentaa. Luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
-- Hall of Fame ja Kaverit ovat vielä demo, jossa on esimerkkikäyttäjiä.
+- Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
+- Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
+- DEMO-kaverit näyttävät mallia, kunnes käyttäjä saa ensimmäisen oikean kaverin.
 
 ## Julkaisu GitHub Pagesiin
 
@@ -36,17 +44,20 @@ iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lis
 | `social.js` | Tilit, kutsulinkit ja kaverit |
 | `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
+| `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
+| `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
+| `feeling.js` | Treenifiilikset ja muistiinpanon käsittely, testit: `node --test` |
 
 Kirjastot: Tailwind CSS, Chart.js, Lucide ja Inter (Google Fonts). Paikallinen kokeilu: avaa `index.html` selaimessa.
 
 ## Tilit ja kaverit
 
-Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, teoreettiselle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit pysyvät laitteella.
+Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, teoreettiselle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit pysyvät laitteella.
 
 Koodi on tiedostossa `social.js` ja tietokanta kansiossa `supabase/migrations`. Tietokantana on Supabase-projekti `sveitsi-rinteet-app`, jossa tällä sovelluksella on oma skeema `penkki`. Sovellus käyttää sitä vain `penkki_*`-funktioiden kautta.
 
-Kaverit-välilehti vaihtuu demosta oikeaksi, kun Google-kirjautuminen on päällä Supabasessa:
+Google-kirjautumisen asetukset:
 
 1. Tee [Google Cloudissa](https://console.cloud.google.com/auth/clients) OAuth-tunniste tyyppiä **Web application**. Lisää kohtaan **Authorized redirect URIs** osoite `https://ucdpjogkfwougtswreta.supabase.co/auth/v1/callback`.
 2. Avaa Supabasessa [Sign In / Providers](https://supabase.com/dashboard/project/ucdpjogkfwougtswreta/auth/providers), kytke **Google** päälle ja liitä tunniste (Client ID) ja salaisuus (Client Secret).
@@ -62,8 +73,8 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Ne peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaa `tests/penkki_confirmations.sql`. Testit peruvat kaikki tekemänsä muutokset.
 
 ## Seuraavaksi
 
-Kaverihaku kaupungin mukaan ja oikea kaverivahvistus ennätyksille.
+Kaverihaku kaupungin mukaan.
