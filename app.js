@@ -655,17 +655,22 @@ function renderChart() {
   const longDate = (ms) => new Date(ms).toLocaleDateString('fi-FI');
   const showYears = endX - first.x > 300 * DAY;   // lyhyellä jaksolla päivä ja kuukausi riittävät
 
-  const line = (label, data, color) => ({
+  const css = getComputedStyle(document.documentElement);
+  const color = (name) => css.getPropertyValue(name).trim();   // ulkoasun värit: style.css ja themes.css
+  const maxColor = color('--chart-max');
+  const chartFill = color('--chart-fill');
+
+  const line = (label, data, lineColor) => ({
     label,
     data,
-    borderColor: color,
+    borderColor: lineColor,
     clip: 8,                              // reunimmaiset pisteet näkyvät kokonaan
     borderWidth: 2.5,
     cubicInterpolationMode: 'monotone',   // käyrä ei ylitä todellisia arvoja
     pointRadius: points.length > 30 ? 0 : 4,
     pointHoverRadius: 6,
-    pointBackgroundColor: color,
-    pointBorderColor: '#fff',
+    pointBackgroundColor: lineColor,
+    pointBorderColor: color('--chart-point'),
     pointBorderWidth: 2,
   });
   const allValues = [...points, ...lifts, ...ahead].map((p) => p.y);
@@ -676,9 +681,9 @@ function renderChart() {
     type: 'line',
     data: {
       datasets: [
-        line('Teoreettinen 1RM', points, '#007AFF'),
-        line('Raskain nosto', lifts, '#111827'),
-        { ...line('Ennuste', ahead, '#007AFF'), borderDash: [6, 5], pointRadius: 4, pointBackgroundColor: '#fff', pointBorderColor: '#007AFF' },
+        { ...line('Teoreettinen 1RM', points, maxColor), fill: chartFill === 'transparent' ? false : 'start', backgroundColor: chartFill },
+        line('Raskain nosto', lifts, color('--chart-lift')),
+        { ...line('Ennuste', ahead, maxColor), borderDash: [6, 5], pointRadius: 4, pointBackgroundColor: color('--chart-point'), pointBorderColor: maxColor },
       ],
     },
     options: {
@@ -690,7 +695,7 @@ function renderChart() {
         legend: { display: false },
         tooltip: {
           usePointStyle: true,
-          backgroundColor: '#111827',
+          backgroundColor: color('--chart-tooltip'),
           padding: 10,
           footerFont: { weight: 'normal' },
           callbacks: {
@@ -706,7 +711,7 @@ function renderChart() {
           min: first.x - pad,
           max: endX + pad,
           grid: { display: false },
-          border: { color: '#E6E9ED' },
+          border: { color: color('--line') },
           // Enintään neljä päivämäärää tasavälein kokonaisille päiville.
           afterBuildTicks: (axis) => {
             const days = Math.round((endX - first.x) / DAY);
@@ -723,7 +728,7 @@ function renderChart() {
             autoSkip: false,
             align: points.length === 1 ? 'center' : 'inner',
             maxRotation: 0,
-            color: '#5B6472',
+            color: color('--muted'),
             callback: (value) => (showYears
               ? new Date(value).toLocaleDateString('fi-FI', { month: 'numeric', year: 'numeric' })
               : shortDate(value)),
@@ -732,9 +737,9 @@ function renderChart() {
         y: {
           suggestedMin: Math.min(...allValues) - 5,
           suggestedMax: Math.max(...allValues) + 5,
-          grid: { color: '#EEF1F4' },
+          grid: { color: color('--chart-grid') },
           border: { display: false },
-          ticks: { maxTicksLimit: 5, color: '#5B6472', callback: (value) => `${formatPlain(value)} kg` },
+          ticks: { maxTicksLimit: 5, color: color('--muted'), callback: (value) => `${formatPlain(value)} kg` },
         },
       },
     },
@@ -786,7 +791,7 @@ const demoTag = '<span class="demo-tag">DEMO</span>';
 
 /** Onko raskain nosto vahvistettu. Kevyempi vahvistettu nosto kerrotaan erikseen. */
 function confirmationBadge(lift, confirmed) {
-  if (confirmed !== null && confirmed >= lift) return '<span class="badge">Vahvistettu ✓</span>';
+  if (confirmed !== null && confirmed >= lift) return '<span class="badge badge-confirmed">Vahvistettu <span class="tick">✓</span></span>';
   return `<span class="badge badge-pending">Odottaa vahvistusta</span>${
     confirmed !== null ? ` <span class="row-sub">Vahvistettu ${formatPlain(confirmed)} kg</span>` : ''}`;
 }
@@ -1242,6 +1247,7 @@ async function importData(file) {
 
 function bindEvents() {
   window.addEventListener('hashchange', () => showView());
+  window.addEventListener('themechange', renderChart);   // theme.js: kaavion värit eivät vaihdu tyyleistä
 
   for (const key of ['weight', 'reps']) {
     $(`#${key}-range`).addEventListener('input', (e) => setInput(key, Number(e.target.value)));
