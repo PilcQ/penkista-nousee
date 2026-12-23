@@ -1089,6 +1089,7 @@ function renderResults() {
   renderChallenge();
   renderStats();
   renderComparison();
+  window.renderYear?.();   // vuoden kooste vuodenvaihteessa (year.js)
 }
 
 function renderAll() {
