@@ -22,6 +22,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
+- Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
 - DEMO-kaverit näyttävät mallia, kunnes käyttäjä saa ensimmäisen oikean kaverin.
 
 ## Julkaisu GitHub Pagesiin
@@ -57,6 +58,8 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
+| `install.js` | Sovelluksen tallennus aloitusnäytölle, testit: `node --test` |
+| `manifest.webmanifest`, `icons/` | Tallennetun sovelluksen nimi, värit ja kuvakkeet |
 | `feeling.js` | Treenifiilikset ja muistiinpanon käsittely, testit: `node --test` |
 
 Kirjastot: Tailwind CSS, Chart.js, Lucide ja Inter (Google Fonts). Paikallinen kokeilu: avaa `index.html` selaimessa.
