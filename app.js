@@ -5,7 +5,8 @@
 
    Tietomalli:
      session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }],
-                 feeling: fiiliksen id tai null (feeling.js), note: 'muistiinpano' tai '' } */
+                 feeling: fiiliksen id tai null (feeling.js), note: 'muistiinpano' tai '',
+                 other: true, jos tehtiin myös muita rinta- tai olkapääliikkeitä } */
 
 /* ---------- Asetukset ---------- */
 
@@ -17,7 +18,6 @@ const LONG_BREAK_DAYS = 21;  // voima alkaa heiketä noin 3 viikon jälkeen (htt
 // Kolme treenipäivää peräkkäin: lepomuistutus. Penkin voima palautuu tutkimuksissa 1–2 päivässä ja
 // lihasarkuus 2–3 päivässä (https://pubmed.ncbi.nlm.nih.gov/20625191/, https://pubmed.ncbi.nlm.nih.gov/30779596/).
 const REST_STREAK_DAYS = 3;
-const MAX_WEEKLY_DAYS = 3;   // seuraavaa penkkipäivää ehdotettaessa tavoitellaan 2–3 treeniä viikossa
 const LIMITS = {
   weight: { min: 20, max: 250, step: 2.5 },
   reps: { min: 1, max: 20, step: 1 },
@@ -190,6 +190,7 @@ function normalizeState(raw) {
       sets: s.sets.map(({ weight, reps }) => ({ weight, reps })),
       feeling: cleanFeeling(s.feeling),   // puuttuu ennen fiilistä tallennetuista treeneistä
       note: cleanNote(s.note),
+      other: s.other === true,
     }));
   }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
@@ -286,14 +287,28 @@ function trainingStreak(days) {
   return streak;
 }
 
-/** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä. */
+/** Treenipäivät lepopäivien laskentaan (rest.js). */
+function restInput() {
+  const today = toIsoDate();
+  const byDate = new Map();
+  for (const session of sortedSessions()) {
+    if (session.date <= today) byDate.set(session.date, [...(byDate.get(session.date) ?? []), session]);
+  }
+  return [...byDate].map(([date, sessions]) => ({
+    day: dayNumber(date),
+    max: Math.max(...sessions.map(sessionMax)),
+    weight: Math.max(...sessions.map(sessionWeight)),
+    total: sessions.every((s) => s.mode === 'all') ? totalWeight(sessions.flatMap((s) => s.sets)) : null,
+    feelings: sessions.map((s) => s.feeling),
+    other: sessions.some((s) => s.other),
+  }));
+}
+
+/** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos siihen on syy (rest.js). */
 function nextTrainingDay(days, today = toIsoDate()) {
-  const last = days[days.length - 1];
-  const earliest = addDays(last, 2);
-  const recent = days.filter((date) => daysBetween(date, earliest) < 7).length;
-  const restDays = recent >= MAX_WEEKLY_DAYS ? 2 : 1;
-  const date = addDays(last, restDays + 1);
-  return { date: date > today ? date : today, restDays };
+  const reason = extraRestReason(restInput());
+  const date = addDays(days[days.length - 1], reason === null ? 2 : 3);
+  return { date: date > today ? date : today, reason };
 }
 
 /** Käynnit viikossa viimeisten 28 päivän ajalta. Alussa jaetaan vain kuluneilla viikoilla. */
@@ -389,19 +404,27 @@ function renderReminder() {
   $('#reminder-text').textContent = reminder.text;
 }
 
+const REST_REASONS = {
+  record: 'Teit ennätyksen',
+  heavy: 'Nostit tavallista enemmän kiloja',
+  tired: 'Edellinen treeni tuntui raskaalta',
+  other: 'Teit myös muita rinta- tai olkapääliikkeitä',
+  frequent: 'Treenejä on kertynyt tiheään',
+};
+
 function renderNextDay() {
   const days = trainingDays();
   $('#next-day').hidden = days.length === 0;
   if (days.length === 0) return;
   const today = toIsoDate();
-  const { date, restDays } = nextTrainingDay(days, today);
+  const { date, reason } = nextTrainingDay(days, today);
   const inDays = daysBetween(today, date);
   const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
   const shortDate = parseIsoDate(date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
   $('#next-day-value').textContent = inDays === 0 ? 'Tänään' : inDays === 1 ? `Huomenna ${shortDate}` : `${dayName} ${shortDate}`;
   $('#next-day-text').textContent = inDays === 0 ? 'Olet ehtinyt palautua edellisestä treenistä.'
-    : restDays === 1 ? 'Yksi lepopäivä väliin, niin voima ehtii palautua.'
-    : 'Treenejä on kertynyt tiheään, joten kaksi lepopäivää väliin.';
+    : reason === null ? 'Yksi lepopäivä väliin, niin voima ehtii palautua.'
+    : `${REST_REASONS[reason]}, joten kaksi lepopäivää väliin.`;
 }
 
 function renderHero() {
@@ -522,6 +545,7 @@ function renderHistory() {
         <p class="font-semibold">${formatDate(session.date)}${felt ? ` <span role="img" aria-label="${felt.label}" title="${felt.label}">${felt.emoji}</span>` : ''}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Yhteensä' : 'Sarjassa yhteensä'}: <strong class="whitespace-nowrap text-ink">${formatPlain(totalWeight(session.sets))} kg</strong></p>
+        ${session.other ? '<p class="row-sub">+ muita rinta- tai olkapääliikkeitä</p>' : ''}
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
       <div class="shrink-0 text-right">
@@ -1005,6 +1029,7 @@ function saveLift(event) {
     sets: all ? state.draft : [{ ...input }],
     feeling,
     note: cleanNote($('#note').value),
+    other: $('#other').checked,
   };
   const oldBest = getRecord().best;
   const previous = state;
@@ -1014,6 +1039,7 @@ function saveLift(event) {
   dateTouched = false;
   setFeeling(null);
   $('#note').value = '';
+  $('#other').checked = false;
   renderAll();
   const max = sessionMax(session);
   // Ennätykset ilmoitetaan samoilla ehdoilla kuin pääkortin merkit.
@@ -1062,6 +1088,7 @@ function openEdit(id) {
   $('#edit-date').max = toIsoDate();
   $('#edit-date').value = session.date;
   $('#edit-note').value = session.note;
+  $('#edit-other').checked = session.other;
   markFeeling('#edit-feelings', session.feeling);
   $('#edit-error').hidden = true;
   renderEditSets();
@@ -1114,6 +1141,7 @@ function saveEdit(event) {
   const original = state.sessions.find((s) => s.id === id);
   const edited = original && {
     ...original, date, sets, mode: sets.length > 1 ? 'all' : original.mode, feeling: editing.feeling, note: cleanNote($('#edit-note').value),
+    other: $('#edit-other').checked,
   };
   $('#edit-dialog').close();
   if (!original) {

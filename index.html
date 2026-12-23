@@ -26,9 +26,10 @@
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <script defer src="trend.js?v=5"></script>
+  <script defer src="rest.js?v=10"></script>
   <script defer src="population.js?v=8"></script>
   <script defer src="sync.js?v=9"></script>
-  <script defer src="app.js?v=9"></script>
+  <script defer src="app.js?v=10"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -43,7 +44,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -125,7 +126,8 @@
           <section id="next-day" class="card" aria-labelledby="next-day-title" hidden>
             <h2 id="next-day-title" class="text-sm font-medium text-muted">Seuraava hyvä penkkipäivä</h2>
             <p id="next-day-value" class="text-xl font-extrabold tracking-tight first-letter:uppercase"></p>
-            <p id="next-day-text" class="mt-1 text-sm text-muted"></p>
+            <p id="next-day-text" class="mt-1 text-sm"></p>
+            <p class="mt-2 text-sm text-muted">Ehdotus tuntee vain tänne kirjatut treenit. Muu rinta- ja olkapäätreeni lisää levon tarvetta.</p>
           </section>
 
           <!-- Lisää uusi nosto -->
@@ -182,6 +184,7 @@
               <div id="feelings" class="feelings mt-2" role="group" aria-labelledby="feelings-title"></div>
               <label for="note" class="sr-only">Muistiinpano, vapaaehtoinen</label>
               <input id="note" type="text" autocomplete="off" enterkeyhint="done" placeholder="Muistiinpano, esim. nukuin huonosti" class="text-input mt-3">
+              <label class="check mt-3"><input id="other" type="checkbox"><span>Tein myös muita rinta- tai olkapääliikkeitä <span class="row-sub block">Esim. vinopenkki, pystypunnerrus tai vipunostot</span></span></label>
             </div>
 
             <p class="mt-5 flex items-baseline justify-between gap-3"><span id="total-label" class="font-semibold"></span><strong id="total" class="text-xl"></strong></p>
@@ -404,6 +407,7 @@
       <div id="edit-feelings" class="feelings mt-2" role="group" aria-labelledby="edit-feelings-title"></div>
       <label for="edit-note" class="sr-only">Muistiinpano, vapaaehtoinen</label>
       <input id="edit-note" type="text" autocomplete="off" enterkeyhint="done" placeholder="Muistiinpano, esim. nukuin huonosti" class="text-input mt-3">
+      <label class="check mt-3"><input id="edit-other" type="checkbox"><span>Tein myös muita rinta- tai olkapääliikkeitä <span class="row-sub block">Esim. vinopenkki, pystypunnerrus tai vipunostot</span></span></label>
 
       <div class="mt-5 grid grid-cols-2 gap-2">
         <button type="button" id="edit-cancel" class="btn-secondary">Peruuta</button>
