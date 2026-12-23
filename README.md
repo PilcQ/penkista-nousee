@@ -4,6 +4,10 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
+<img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
+
+Kuvassa on esimerkkitietoja.
+
 ## Ominaisuudet
 
 - 1RM Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla 1RM on nostettu paino.
