@@ -36,6 +36,26 @@ const NORMS = [
   { minAge: 60, label: '60–79-vuotiaat', male: [0.88, 1.05, 1.23, 1.43, 1.60], female: [0.49, 0.59, 0.72, 0.89, 1.04] },
   { minAge: 80, label: '80 vuotta täyttäneet', male: [0.61, 0.77, 0.93, 1.16, 1.31], female: [0.41, 0.45, 0.55, 0.71, 0.92] },
 ];
+
+/* Nostajat aloittelijasta huippuun: mitattu penkkimaksimi jaettuna omalla painolla, tasoryhmän keskiarvo.
+   393 mitattua 16–64-vuotiasta. Tasot on jaettu tulosten, ei treenivuosien mukaan, ja mukana on myös kilpailijoita.
+   Lähde: Isenmann ym. 2026, taulukot 3 ja 4, CC BY 4.0 (https://doi.org/10.1038/s41598-026-60646-z).
+   Ryhmät "Untrained" ja "Highly Advanced" on jätetty pois: edellinen ei tarkoita treenaamattomia. */
+const LEVELS_AGE = { min: 16, max: 64 };
+const LEVELS = [
+  { label: 'Aloittelija', male: 1.00, female: 0.55 },
+  { label: 'Keskitaso', male: 1.20, female: 0.73 },
+  { label: 'Harjoitellut', male: 1.39, female: 0.83 },
+  { label: 'Edistynyt', male: 1.49, female: 1.02 },
+  { label: 'Huippu', male: 1.95, female: 1.27 },
+];
+
+/* Ei voimaharjoittelua: ryhmien keskitulos jaettuna keskipainolla, painotettuna osallistujamäärällä.
+   Aloitusmittaukset, 45 miestä ja 88 naista, lähes kaikki 18–40-vuotiaita:
+   PMC6413571, PMC11170668, PMC9107721 (vain naisia), https://www.mdpi.com/2411-5142/3/4/50, https://www.sciencedirect.com/science/article/abs/pii/S1360859214002058. */
+const UNTRAINED_AGE = { min: 18, max: 40 };
+const UNTRAINED = { label: 'Ei treenaa', male: 0.84, female: 0.49 };
+
 const SEX_LABELS = { male: 'miehet', female: 'naiset' };
 const YOUTH_LABELS = { male: 'pojat', female: 'tytöt' };
 
@@ -265,6 +285,15 @@ function normLimits() {
     label: `${(age < 18 ? YOUTH_LABELS : SEX_LABELS)[state.sex]}, ${group.label}`,
     limits: group[state.sex].map((ratio, i) => ({ percentile: NORM_PERCENTILES[i], kg: ratio * state.bodyWeight })),
   };
+}
+
+/** Tasojen keskitulokset kiloina omalla painolla, tai tyhjä lista, jos ikäryhmää ei ole mitattu. */
+function levelLimits() {
+  const age = ageThisYear();
+  if (state.sex === null || state.bodyWeight === null || age === null) return [];
+  const within = ({ min, max }) => age >= min && age <= max;
+  return [...(within(UNTRAINED_AGE) ? [UNTRAINED] : []), ...(within(LEVELS_AGE) ? LEVELS : [])]
+    .map((level) => ({ label: level.label, kg: level[state.sex] * state.bodyWeight }));
 }
 
 const repsLabel = (reps) => `${reps} ${reps === 1 ? 'toisto' : 'toistoa'}`;
@@ -668,8 +697,7 @@ const hofRow = ({ name, lift, status = '' }, i) => `
   <li class="row">
     <span class="medal medal-${i + 1}" aria-label="Sija ${i + 1}">${i + 1}</span>
     <div class="row-main">
-      <p class="font-semibold">${name}</p>
-      ${status ? `<p class="mt-1">${status}</p>` : ''}
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><p class="font-semibold">${name}</p>${status}</div>
     </div>
     <span class="row-value text-lg">${formatPlain(lift)} kg</span>
   </li>`;
@@ -703,6 +731,26 @@ function renderHallOfFame() {
 
 /* ---------- Vertailu muihin nostajiin ---------- */
 
+function renderLevels(max) {
+  const levels = levelLimits();
+  $('#levels-card').hidden = state.sex === null || state.bodyWeight === null || ageThisYear() === null;
+  $('#levels-details').hidden = levels.length === 0;
+  const passed = max === null ? [] : levels.filter((l) => max >= l.kg);
+  $('#levels-summary').textContent = levels.length === 0
+    ? 'Tähän vertailuun on mitattuja lukuja vain 16–64-vuotiaista.'
+    : max === null ? 'Tallenna ensimmäinen nostosi, niin näet, mille tasolle tuloksesi yltää.'
+    : passed.length === 0 ? `Teoreettinen maksimisi on ${formatKg(max)} kg. Listan alin luku on ${formatKg(levels[0].kg)} kg.`
+    : passed[passed.length - 1].label === UNTRAINED.label ? `Teoreettinen maksimisi ${formatKg(max)} kg ylittää treenaamattomien keskitason.`
+    : `Teoreettinen maksimisi ${formatKg(max)} kg yltää tasolle ${passed[passed.length - 1].label}.`;
+  $('#levels-list').innerHTML = [...levels].reverse().map(({ label, kg }) => `
+    <li class="row">
+      <span class="row-main">${label}</span>
+      ${max !== null && max >= kg ? '<span class="badge">Ylitetty ✓</span>' : ''}
+      <span class="row-value">${formatKg(kg)} kg</span>
+    </li>`).join('');
+  $('#levels-untrained-note').hidden = !levels.some((l) => l.label === UNTRAINED.label);
+}
+
 function renderComparison() {
   const age = ageThisYear();
   // Tänä vuonna 18 täyttävä voi olla vielä 17, joten huomautus näytetään hänellekin.
@@ -710,6 +758,7 @@ function renderComparison() {
 
   const norm = normLimits();
   const { best } = getRecord();
+  renderLevels(best ? sessionMax(best) : null);
   const summary = $('#compare-summary');
   $('#compare-details').hidden = norm === null;
   if (norm === null) {

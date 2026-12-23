@@ -20,11 +20,11 @@
 
   <!-- Kirjastot CDN:stä. Versiot on lukittu, jotta päivitys ei riko sovellusta yllättäen. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
-  <script defer src="feeling.js?v=4"></script>
+  <script defer src="feeling.js?v=5"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
-  <script defer src="trend.js?v=4"></script>
-  <script defer src="app.js?v=4"></script>
+  <script defer src="trend.js?v=5"></script>
+  <script defer src="app.js?v=5"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -39,7 +39,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -288,6 +288,16 @@
           <button type="submit" class="btn-primary mt-4">Tallenna profiili</button>
         </form>
 
+        <section id="levels-card" class="card" aria-labelledby="levels-title" hidden>
+          <h2 id="levels-title" class="card-title">Vertailu muihin nostajiin</h2>
+          <p id="levels-summary" class="mt-1"></p>
+          <div id="levels-details" hidden>
+            <ul id="levels-list" class="mt-2"></ul>
+            <p class="mt-3 text-sm text-muted">Tasojen keskitulokset omalla painollasi laskettuna. Keskitasolla on noin puolet 393 mitatusta nostajasta, joista osa kilpailee. Ikä ei muuta näitä lukuja. <a href="https://doi.org/10.1038/s41598-026-60646-z" target="_blank" rel="noopener" class="font-semibold text-accent-dark underline">Lähde: Isenmann ym. 2026</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fi" target="_blank" rel="noopener" class="underline">CC BY 4.0</a>, muokattu)</p>
+            <p id="levels-untrained-note" class="mt-2 text-sm text-muted">Ei treenaa: keskiarvo viidestä pienestä tutkimuksesta, yhteensä 133 nuorta aikuista ennen treenin aloittamista. Suuntaa antava.</p>
+          </div>
+        </section>
+
         <section class="card" aria-labelledby="compare-title">
           <h2 id="compare-title" class="card-title">Vertailu kisanostajiin</h2>
           <p id="compare-summary" class="mt-1"></p>
@@ -351,7 +361,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
-  <script defer src="social.js?v=4"></script>
+  <script defer src="social.js?v=5"></script>
 
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>
