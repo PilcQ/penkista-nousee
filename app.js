@@ -853,20 +853,22 @@ function renderFrequency() {
 
 // Esimerkkikaverit näyttävät uudelle käyttäjälle, miltä lista näyttää. Ne häviävät ensimmäisen oikean kaverin myötä.
 const DEMO_FRIENDS = [
-  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, demo: true },
-  { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, demo: true },
-  { nickname: 'Risto Reenaaja', lift: 60, confirmed_lift: null, demo: true },
+  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, growth: 1.8, demo: true },
+  { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, growth: 3.1, demo: true },
+  { nickname: 'Risto Reenaaja', lift: 60, confirmed_lift: null, growth: 5.4, demo: true },
 ];
 const HIDDEN_NAME = 'Nimetön nostaja';
 
 // Tiedot palvelimelta. social.js päivittää ne kutsumalla setSocial-funktiota.
-let social = { friends: [], everyone: null, confirmed: null, declined: null };   // everyone on null, kun ei ole kirjauduttu
+let social = { friends: [], everyone: null, confirmed: null, declined: null, maxHidden: false };   // everyone on null, kun ei ole kirjauduttu
 
 function setSocial(next) {
   social = next;
   renderHallOfFame();
+  renderChallenge();
 }
 
+const friendName = (f) => `${escapeHtml(f.nickname ?? HIDDEN_NAME)}${f.demo ? ` ${demoTag}` : ''}`;
 const demoTag = '<span class="demo-tag">DEMO</span>';
 
 /** Onko raskain nosto vahvistettu. Kevyempi vahvistettu nosto kerrotaan erikseen. */
@@ -876,20 +878,20 @@ function confirmationBadge(lift, confirmed, waiting = 'Odottaa vahvistusta') {
     confirmed !== null ? ` <span class="row-sub">Vahvistettu ${formatPlain(confirmed)} kg</span>` : ''}`;
 }
 
-const hofRow = ({ name, lift, status = '' }, i) => `
+const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} kg` }, i) => `
   <li class="row">
-    <span class="medal medal-${i + 1}" aria-label="Sija ${i + 1}">${i + 1}</span>
+    <span class="medal medal-${rank ?? i + 1}" aria-label="Sija ${rank ?? i + 1}">${rank ?? i + 1}</span>
     <div class="row-main">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><p class="font-semibold">${name}</p>${status}</div>
     </div>
-    <span class="row-value text-lg">${formatPlain(lift)} kg</span>
+    <span class="row-value text-lg">${value}</span>
   </li>`;
 
 function renderHallOfFame() {
   const own = getSharedRecord(sessionWeight).best;
   const demo = social.friends.length === 0;
   const rows = (demo ? DEMO_FRIENDS : social.friends).filter((f) => f.lift !== null).map((f) => ({
-    name: `${escapeHtml(f.nickname ?? HIDDEN_NAME)}${f.demo ? ` ${demoTag}` : ''}`,
+    name: friendName(f),
     lift: f.lift,
     status: confirmationBadge(f.lift, f.confirmed_lift),
   }));
@@ -911,6 +913,42 @@ function renderHallOfFame() {
     <p class="text-3xl font-extrabold tracking-tight">${formatKg(sessionMax(latest))} kg</p>
     <p class="row-sub">Teoreettinen 1RM: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>${isImpossible(latest) ? claimHtml : ''}`
     : '<p class="row-sub">Et ole vielä tallentanut nostoja. <a href="#treenit" class="font-semibold text-accent-dark underline">Lisää ensimmäinen nosto</a></p>';
+}
+
+/* ---------- Kuukauden kaverihaaste (challenge.js) ---------- */
+
+/** Oma kehitys prosentteina annettuna kuukautena. Mahdottomia tuloksia ei lasketa. */
+const ownGrowth = (month) => monthlyGrowth(
+  state.sessions.filter((s) => !isImpossible(s)).map((s) => ({ date: s.date, max: sessionMax(s) })), month);
+
+function renderChallenge() {
+  const month = monthStart(toIsoDate());
+  const previous = monthStart(month, -1);
+  const monthName = (iso) => parseIsoDate(iso).toLocaleDateString('fi-FI', { month: 'long' });   // kaikki päättyvät -kuu
+  const demo = social.friends.length === 0;
+  const own = ownGrowth(month);
+
+  const title = `${monthName(month)}n kaverihaaste`;
+  $('#challenge-title').textContent = title[0].toLocaleUpperCase('fi') + title.slice(1);
+  $('#challenge-info').textContent = `Eniten kehittynyt voittaa. Vertaamme teoreettista maksimia edellisten ${CHALLENGE.baseMonths} kuukauden parhaaseen, joten maksimeja ei tarvitse kokeilla. Haaste päättyy ${formatDate(addDays(monthStart(month, 1), -1))}.`;
+
+  const winners = demo ? [] : challengeWinners([
+    ...social.friends.map((f) => ({ name: f.nickname ?? HIDDEN_NAME, growth: f.growth_before })),
+    { name: 'sinä', growth: ownGrowth(previous) },
+  ]);
+  $('#challenge-winner').hidden = winners.length === 0;
+  if (winners.length > 0) {
+    $('#challenge-winner').textContent = `🏆 Voitto ${monthName(previous)}ssa: ${winners.map((w) => w.name).join(' ja ')}, +${formatKg(winners[0].growth)} %`;
+  }
+
+  const rows = rankChallenge([
+    ...(demo ? DEMO_FRIENDS : social.friends).map((f) => ({ name: friendName(f), growth: f.growth })),
+    { name: 'Sinä', growth: own },
+  ]).map((r) => ({ ...r, value: `${r.growth > 0 ? '+' : ''}${formatKg(r.growth)} %` }));
+  const note = own === null ? 'Kirjaa tässä kuussa treeni, niin pääset mukaan.'
+    : social.maxHidden ? 'Kaverit eivät näe sinua haasteessa, koska teoreettinen maksimisi näkyy vain sinulle. Voit muuttaa sen profiilissa.'
+    : !demo && rows.length === 1 ? 'Kaverit tulevat mukaan, kun he kirjaavat treenin tässä kuussa.' : '';
+  $('#challenge-list').innerHTML = rows.map(hofRow).join('') + (note ? `<li class="row row-sub"><p>${note}</p></li>` : '');
 }
 
 /* ---------- Vertailu muihin nostajiin ---------- */
@@ -1048,6 +1086,7 @@ function renderResults() {
   renderChart();
   renderFrequency();
   renderHallOfFame();
+  renderChallenge();
   renderStats();
   renderComparison();
 }

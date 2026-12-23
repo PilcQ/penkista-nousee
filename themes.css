@@ -146,7 +146,7 @@
 }
 [data-theme="raakarauta"] :is(.card, .hero, .dialog, .toast) { border-radius: 6px; }
 [data-theme="raakarauta"] .card { border: 1px solid #4A4A49; }
-[data-theme="raakarauta"] :is(.btn-primary, .btn-secondary, .btn-danger, .btn-hero, .card-image, .text-input, .date-input, .segmented, .segmented span, .feelings button, .youth-note, .demo-tag, .badge) { border-radius: 4px; }
+[data-theme="raakarauta"] :is(.btn-primary, .btn-secondary, .btn-danger, .btn-hero, .card-image, .text-input, .date-input, .segmented, .segmented span, .feelings button, .cheers button, .youth-note, .demo-tag, .badge) { border-radius: 4px; }
 [data-theme="raakarauta"] :is(.card-title, .btn-primary, .btn-secondary, .btn-danger, .btn-hero, .bottom-nav a, .segmented span) { text-transform: uppercase; letter-spacing: .01em; }
 [data-theme="raakarauta"] .wordmark {
   font-family: "Saira Stencil One", "Roboto Condensed", sans-serif;

@@ -33,8 +33,9 @@
   <script defer src="badges.js?v=14"></script>
   <script defer src="population.js?v=12"></script>
   <script defer src="unusual.js?v=13"></script>
+  <script defer src="challenge.js?v=14"></script>
   <script defer src="sync.js?v=9"></script>
-  <script defer src="app.js?v=15"></script>
+  <script defer src="app.js?v=16"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -50,8 +51,8 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=15">
-  <link rel="stylesheet" href="themes.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="themes.css?v=16">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -283,6 +284,12 @@
           </div>
           <p class="mt-1 text-sm text-muted">Painomerkit saa myös teoreettisella maksimilla, joten maksimia ei tarvitse kokeilla. Pyydä raskaisiin nostoihin aina varmistaja.</p>
           <ul id="badges" class="badges mt-4"></ul>
+        </section>
+        <section class="card" aria-labelledby="challenge-title">
+          <h2 id="challenge-title" class="card-title">Kaverihaaste</h2>
+          <p id="challenge-info" class="mt-1 text-sm text-muted"></p>
+          <p id="challenge-winner" class="mt-3 font-semibold" hidden></p>
+          <ol id="challenge-list" class="mt-2"></ol>
         </section>
         <section class="card" aria-labelledby="hof-title">
           <h2 id="hof-title" class="card-title">Kaverit</h2>
@@ -545,7 +552,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
-  <script defer src="social.js?v=9"></script>
+  <script defer src="social.js?v=14"></script>
 
   <!-- Jaettava ennätyskortti. Ladataan app.js:n jälkeen. -->
   <script defer src="card.js?v=14"></script>
