@@ -507,8 +507,11 @@ function setInput(key, value) {
 function saveLift(event) {
   event.preventDefault();
   // Enter kentässä ei laukaise change-tapahtumaa kaikissa selaimissa, joten luetaan arvot tässä.
-  setInput('weight', parseNumber($('#weight').value));
-  setInput('reps', parseNumber($('#reps').value));
+  // Molemmat luetaan ennen setInput-kutsuja, koska setInput piirtää kentät uudelleen.
+  const weight = parseNumber($('#weight').value);
+  const reps = parseNumber($('#reps').value);
+  setInput('weight', weight);
+  setInput('reps', reps);
 
   const all = state.mode === 'all';
   if (all && state.draft.length === 0) return;

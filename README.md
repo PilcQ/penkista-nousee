@@ -2,7 +2,7 @@
 
 Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin sovellus laskee teoreettisen yhden toiston maksimin (1RM) ja piirtää kehityskäyrän.
 
-**Sovellus:** https://pilcq.github.io/penkista-nousee/ (kun GitHub Pages on päällä)
+**Sovellus:** https://pilcq.github.io/penkista-nousee/
 
 ## Ominaisuudet
 
