@@ -668,8 +668,7 @@ const hofRow = ({ name, lift, status = '' }, i) => `
   <li class="row">
     <span class="medal medal-${i + 1}" aria-label="Sija ${i + 1}">${i + 1}</span>
     <div class="row-main">
-      <p class="font-semibold">${name}</p>
-      ${status ? `<p class="mt-1">${status}</p>` : ''}
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><p class="font-semibold">${name}</p>${status}</div>
     </div>
     <span class="row-value text-lg">${formatPlain(lift)} kg</span>
   </li>`;
