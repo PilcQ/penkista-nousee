@@ -424,6 +424,7 @@ input[type="range"]::-moz-range-thumb {
 .week-number { display: block; color: var(--muted); font-size: .75rem; }
 
 .legend-line { flex: none; width: 18px; height: 4px; border-radius: 2px; }
+.legend-badge { flex: none; width: 18px; text-align: center; line-height: 1; }
 .legend-max { background: var(--chart-max); }
 .legend-lift { background: var(--chart-lift); }
 .legend-dash { background: linear-gradient(90deg, var(--chart-max) 7px, transparent 7px 11px, var(--chart-max) 11px); }
