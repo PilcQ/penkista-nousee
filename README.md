@@ -9,6 +9,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - 1RM Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla 1RM on nostettu paino.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
+- Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Hall of Fame ja Kaverit ovat vielä demo, jossa on esimerkkikäyttäjiä.

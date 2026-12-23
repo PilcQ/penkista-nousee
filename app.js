@@ -9,6 +9,10 @@
 /* ---------- Asetukset ---------- */
 
 const STORAGE_KEY = 'penkista-nousee:v1';
+const FREQUENCY_DAYS = 28;   // treenitiheyden keskiarvo lasketaan näiltä päiviltä
+const FREQUENCY_WEEKS = 8;   // pylväinä näytettävät kalenteriviikot
+const BREAK_DAYS = 8;        // yli viikko edellisestä treenistä: kevyt muistutus
+const LONG_BREAK_DAYS = 21;  // voima alkaa heiketä noin 3 viikon jälkeen (https://pubmed.ncbi.nlm.nih.gov/23529287/)
 const LIMITS = {
   weight: { min: 20, max: 250, step: 2.5 },
   reps: { min: 1, max: 20, step: 1 },
@@ -73,6 +77,22 @@ function parseIsoDate(iso) {
 const isIsoDate = (iso) =>
   typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) && toIsoDate(parseIsoDate(iso)) === iso;
 const formatDate = (iso) => parseIsoDate(iso).toLocaleDateString('fi-FI');
+
+/** Päivä, joka on annetun määrän päiviä myöhemmin (tai aiemmin, jos määrä on negatiivinen). */
+function addDays(iso, days) {
+  const date = parseIsoDate(iso);
+  date.setDate(date.getDate() + days);
+  return toIsoDate(date);
+}
+/** Kokonaiset päivät kahden päivän välillä. Pyöristys korjaa kesäajan vaihteen. */
+const daysBetween = (from, to) => Math.round((parseIsoDate(to) - parseIsoDate(from)) / 86400000);
+/** Viikon maanantai. */
+const mondayOf = (iso) => addDays(iso, -((parseIsoDate(iso).getDay() + 6) % 7));
+/** Viikkonumero (ISO 8601): viikko kuuluu vuoteen, johon sen torstai osuu. */
+function weekNumber(monday) {
+  const thursday = addDays(monday, 3);
+  return 1 + Math.floor(daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday) / 7);
+}
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -161,6 +181,17 @@ const input = { weight: 60, reps: 5 };
 const sortedSessions = () =>
   [...state.sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
 
+/** Päivät, joina on treenattu, vanhimmasta uusimpaan. Saman päivän treenit ovat yksi käynti. */
+const trainingDays = () =>
+  [...new Set(state.sessions.map((s) => s.date))].filter((date) => date <= toIsoDate()).sort();
+
+/** Käynnit viikossa viimeisten 28 päivän ajalta. Alussa jaetaan vain kuluneilla viikoilla. */
+function trainingFrequency(days, today = toIsoDate()) {
+  const recent = days.filter((date) => daysBetween(date, today) < FREQUENCY_DAYS).length;
+  const weeksSinceStart = Math.ceil((daysBetween(days[0], today) + 1) / 7);
+  return recent / Math.min(FREQUENCY_DAYS / 7, weeksSinceStart);
+}
+
 /** Ennätystreeni valitulla mittarilla (sessionMax tai sessionWeight) ja tieto siitä, onko uusin treeni ennätys. */
 function getRecord(metric = sessionMax) {
   const sessions = sortedSessions();
@@ -185,6 +216,18 @@ function renderHeader() {
   const name = state.name || 'Nostaja';
   $('#user-line').textContent = `${name} • Taso ${levelFor(best ? sessionMax(best) : 0)}`;
   $('#avatar').textContent = [...name][0].toLocaleUpperCase('fi');
+}
+
+/** Muistutus, kun edellisestä treenistä on yli viikko. Poistuu, kun uusi treeni tallennetaan. */
+function renderReminder() {
+  const last = trainingDays().pop();
+  const days = last ? daysBetween(last, toIsoDate()) : 0;
+  $('#reminder').hidden = days < BREAK_DAYS;
+  if (days < BREAK_DAYS) return;
+  $('#reminder-title').textContent = `Edellisestä treenistä on ${days} päivää`;
+  $('#reminder-text').textContent = days >= LONG_BREAK_DAYS
+    ? 'Voima alkaa yleensä heiketä noin kolmen viikon tauon jälkeen. Aloita tavallista kevyemmillä painoilla.'
+    : 'Yksikin treeni viikossa auttaa pitämään kehitystä yllä.';
 }
 
 function renderHero() {
@@ -407,6 +450,29 @@ function renderChart() {
   });
 }
 
+/* ---------- Treenitiheys ---------- */
+
+function renderFrequency() {
+  const days = trainingDays();
+  $('#frequency').hidden = days.length === 0;
+  if (days.length === 0) return;
+
+  $('#frequency-value').textContent = `${formatPlain(trainingFrequency(days))} × viikossa`;
+  const thisMonday = mondayOf(toIsoDate());
+  const weeks = Array.from({ length: FREQUENCY_WEEKS }, (_, i) => {
+    const monday = addDays(thisMonday, 7 * (i - FREQUENCY_WEEKS + 1));
+    const nextMonday = addDays(monday, 7);
+    return { number: weekNumber(monday), count: days.filter((date) => date >= monday && date < nextMonday).length };
+  });
+  $('#frequency-weeks').innerHTML = weeks.map(({ number, count }) => `
+    <li>
+      <span class="week-count" aria-hidden="true">${count}</span>
+      <span class="week-bar" style="height: ${count * 12 + 2}px" aria-hidden="true"></span>
+      <span class="week-number" aria-hidden="true">${number}</span>
+      <span class="sr-only">Viikko ${number}: ${count} ${count === 1 ? 'treenipäivä' : 'treenipäivää'}</span>
+    </li>`).join('');
+}
+
 /* ---------- Hall of Fame ja kaverit (demo) ---------- */
 
 function hallOfFame() {
@@ -482,11 +548,13 @@ function renderProfile() {
 
 function renderAll() {
   renderHeader();
+  renderReminder();
   renderHero();
   renderInputs();
   renderForm();
   renderHistory();
   renderChart();
+  renderFrequency();
   renderSocial();
   renderProfile();
   resetDate();
@@ -716,8 +784,13 @@ function bindEvents() {
   window.addEventListener('storage', (e) => {
     if (e.key === STORAGE_KEY || e.key === null) { state = loadState(); renderAll(); }
   });
-  // Jos sovellus on ollut auki yön yli, vaihdetaan päivä tähän päivään.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) resetDate(); });
+  // Jos sovellus on ollut auki yön yli, vaihdetaan päivä tähän päivään ja päivitetään päivästä riippuvat tiedot.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    resetDate();
+    renderReminder();
+    renderFrequency();
+  });
 }
 
 /* ---------- Käynnistys ---------- */

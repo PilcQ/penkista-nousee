@@ -18,7 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -33,7 +33,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä ja app.js-rivillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -53,6 +53,15 @@
     <section class="view" data-view="treenit" aria-label="Treenit">
       <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div class="grid min-w-0 grid-cols-1 gap-4">
+
+          <!-- Muistutus pitkästä tauosta -->
+          <aside id="reminder" class="card reminder" aria-labelledby="reminder-title" hidden>
+            <i data-lucide="calendar-clock"></i>
+            <div class="min-w-0">
+              <p id="reminder-title" class="font-bold"></p>
+              <p id="reminder-text" class="mt-1 text-sm"></p>
+            </div>
+          </aside>
 
           <!-- Teoreettinen 1RM -->
           <article class="rounded-2xl bg-ink p-5 text-white" aria-labelledby="hero-title">
@@ -160,6 +169,16 @@
               <li class="flex items-center gap-2"><span class="legend-line bg-ink"></span>Raskain nosto <strong id="change-lift" class="ml-auto"></strong></li>
             </ul>
             <div id="chart-box" class="relative mt-4 h-56"><canvas id="chart" role="img"></canvas></div>
+          </section>
+
+          <!-- Treenitiheys: keskiarvo ja käynnit viikoittain -->
+          <section id="frequency" class="card" aria-labelledby="frequency-title" hidden>
+            <div class="flex items-baseline justify-between gap-3">
+              <h2 id="frequency-title" class="card-title">Treenitiheys</h2>
+              <strong id="frequency-value"></strong>
+            </div>
+            <p class="mt-1 text-sm text-muted">Keskiarvo viimeisiltä 4 viikolta. Pylväissä treenipäivät viikkonumeroittain.</p>
+            <ol id="frequency-weeks" class="weeks mt-3"></ol>
           </section>
 
           <!-- Treenihistoria -->
