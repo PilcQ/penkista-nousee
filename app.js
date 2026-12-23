@@ -6,7 +6,8 @@
    Tietomalli:
      session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }],
                  feeling: fiiliksen id tai null (feeling.js), note: 'muistiinpano' tai '',
-                 other: true, jos tehtiin myös muita rinta- tai olkapääliikkeitä } */
+                 other: true, jos tehtiin myös muita rinta- tai olkapääliikkeitä,
+                 bodyWeight: oma paino treenin tallennushetkellä tai null (badges.js) } */
 
 /* ---------- Asetukset ---------- */
 
@@ -191,6 +192,7 @@ function normalizeState(raw) {
       feeling: cleanFeeling(s.feeling),   // puuttuu ennen fiilistä tallennetuista treeneistä
       note: cleanNote(s.note),
       other: s.other === true,
+      bodyWeight: isValidBodyWeight(s.bodyWeight) ? s.bodyWeight : null,
     }));
   }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
@@ -303,6 +305,20 @@ function restInput() {
     other: sessions.some((s) => s.other),
   }));
 }
+
+/** Viikon järjestysnumero: peräkkäisten viikkojen erotus on 1 myös vuodenvaihteessa. */
+const weekIndex = (iso) => Math.round((dayNumber(mondayOf(iso)) + 3) / 7);
+
+/** Merkkien tilanne (badges.js). Kova väite ei tuo merkkejä. */
+const getBadges = () => badgeProgress(sortedSessions()
+  .filter((s) => s.date <= toIsoDate() && !isImpossible(s))
+  .map((s) => ({
+    date: s.date,
+    week: weekIndex(s.date),
+    max: sessionMax(s),
+    total: totalWeight(s.sets),
+    bodyWeight: s.bodyWeight ?? state.bodyWeight,   // vanhoista treeneistä puuttuu
+  })));
 
 /** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos siihen on syy (rest.js). */
 function nextTrainingDay(days, today = toIsoDate()) {
@@ -433,6 +449,53 @@ function renderNextDay() {
     : `${REST_REASONS[reason]}, joten kaksi lepopäivää väliin.`;
 }
 
+/** Paljonko merkistä puuttuu, tai null, jos sitä ei voi laskea. */
+function badgeMissing({ kind, target, value }) {
+  if (kind === 'body') return value === null ? null : `${formatKg(Math.ceil((1 - value) * state.bodyWeight * 10) / 10)} kg`;
+  const left = target - value;
+  if (kind === 'streak') return `${left} ${left === 1 ? 'viikko' : 'viikkoa'}`;
+  if (kind === 'growth') return `${formatPlain(Math.ceil(left * 10) / 10)} %`;
+  return `${formatPlain(Math.ceil(left * 10) / 10)} kg`;
+}
+
+function renderStreak() {
+  const days = trainingDays();
+  $('#streak').hidden = days.length === 0;
+  if (days.length === 0) return;
+  const today = toIsoDate();
+  const { current, longest, doneThisWeek } = weekStreak(days.map(weekIndex), weekIndex(today));
+  const lastDay = mondayOf(today) === addDays(today, -6);
+  $('#streak-flame').classList.toggle('out', !doneThisWeek);
+  $('#streak-value').textContent = current === 0 ? 'Aloita uusi putki' : `${current} ${current === 1 ? 'viikko' : 'viikkoa'}`;
+  $('#streak-text').textContent = [
+    current === 0 ? 'Yksi treeni viikossa riittää.'
+      : doneThisWeek ? 'Tämän viikon treeni on tehty. Lepopäivät eivät katkaise putkea.'
+      : `Treenaa ${lastDay ? 'vielä tänään' : 'viimeistään sunnuntaina'}, niin putki jatkuu.`,
+    longest > current ? `Pisin putkesi: ${longest} ${longest === 1 ? 'viikko' : 'viikkoa'}.` : '',
+  ].join(' ').trim();
+}
+
+const badgeItem = ({ emoji, name, date }, text) => `
+  <li class="${date === null ? 'locked' : ''}">
+    <span class="badge-icon" aria-hidden="true">${emoji}</span>
+    <span class="badge-name">${name}</span>
+    ${text ? `<span class="badge-info">${text}</span>` : ''}
+  </li>`;
+
+function renderBadges() {
+  const badges = getBadges();
+  const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
+  $('#badges-count').textContent = count;
+  $('#badges').innerHTML = badges.map((badge) => badgeItem(badge,
+    badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
+      : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
+
+  // Lähimpänä oleva merkki. Painorajaa ei tarjota tavoitteeksi, jottei se houkuttele kokeilemaan maksimia.
+  const next = badges.filter((b) => b.date === null && (b.kind === 'streak' || b.kind === 'total'))
+    .sort((a, b) => b.value / b.target - a.value / a.target)[0];
+  $('#badge-next').textContent = next ? `Merkit ${count}. Seuraavaksi ${next.emoji} ${next.name}, puuttuu ${badgeMissing(next)}` : `Merkit ${count}`;
+}
+
 function renderHero() {
   const { best, isNew } = getRecord();
   const max = best ? sessionMax(best) : 0;
@@ -476,8 +539,17 @@ function renderInputs() {
     range.setAttribute('aria-valuetext', key === 'weight' ? `${formatPlain(input[key])} kg` : `${input[key]} toistoa`);
   }
   $('#estimate').textContent = `${formatKg(oneRepMax(input))} kg`;
+  renderSpotter();
   $('#estimate-note').textContent = input.reps > 10 ? ' (yli 10 toistolla arvio on epätarkempi)' : '';
   renderTotal();
+}
+
+/** Muistutus varmistajasta raskaassa nostossa. Nuorelle lomakkeessa on jo oma huomautus aikuisesta valvojasta. */
+function renderSpotter() {
+  const age = ageThisYear();
+  const best = getSharedRecord().best;
+  const max = currentMax(trendSets(), toIsoDate()).value ?? (best && sessionMax(best));
+  $('#spotter').hidden = (age !== null && age <= 18) || !needsSpotter(input.weight, max);
 }
 
 /** Kertyneet kilot lomakkeen alareunassa. Parhaasta sarjasta summa ei saa näyttää koko treenin kiloilta. */
@@ -968,6 +1040,8 @@ function renderStats() {
 function renderResults() {
   renderHeader();
   renderReminder();
+  renderStreak();
+  renderBadges();
   renderNextDay();
   renderHero();
   renderHistory();
@@ -1084,7 +1158,9 @@ async function saveLift(event) {
     feeling,
     note: cleanNote($('#note').value),
     other: $('#other').checked,
+    bodyWeight: state.bodyWeight,
   };
+  const oldBadges = getBadges();
   const oldBest = getRecord().best;
   const previous = state;
   state = { ...addSessions(state, [session]), draft: all ? [] : state.draft };
@@ -1112,6 +1188,21 @@ async function saveLift(event) {
   showToast(impossible ? 'Tallennettu. Kova väite 🤔 Tulosta ei näytetä muille.' : isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord, share: isRecord ? () => window.openRecordCard?.() : null });
   // Pääkortti on lomakkeen yläpuolella: näytetään uusi ennätys heti.
   if (isRecord && oldBest) window.scrollTo({ top: 0, behavior: 'smooth' });
+  celebrate(newBadges(oldBadges, getBadges()), isRecord ? records : []);
+}
+
+/** Juhla uusista merkeistä. Pelkästä ennätyksestä kertoo ilmoitus. */
+function celebrate(badges, records) {
+  if (badges.length === 0) return;
+  $('#celebrate-title').textContent = badges.length === 1 ? 'Uusi merkki!' : `${badges.length} uutta merkkiä!`;
+  $('#celebrate-badges').innerHTML = badges.map((badge) => badgeItem(badge)).join('');
+  $('#celebrate-record').hidden = records.length === 0;
+  $('#celebrate-record').textContent = `Uusi Ennätys! 🔥 ${records.join(', ')}`;
+  $('#celebrate-share').hidden = records.length === 0 || !window.openRecordCard;   // jaettava ennätyskortti (card.js)
+  $('#confetti').innerHTML = Array.from({ length: 36 }, (_, i) =>
+    `<i style="--x: ${Math.round(Math.random() * 100)}%; --drift: ${Math.round(Math.random() * 80 - 40)}px; --spin: ${Math.round(Math.random() * 720 - 360)}deg; --delay: ${(Math.random() * .7).toFixed(2)}s; --color: var(--confetti-${i % 4 + 1})"></i>`).join('');
+  $('#celebrate-dialog').showModal();
+  $('#celebrate-dialog').focus();
 }
 
 function removeSession(id) {
@@ -1401,6 +1492,11 @@ function bindEvents() {
     showToast('Kaikki treenit poistettu.');
   });
 
+  $('#celebrate-share').addEventListener('click', () => {
+    $('#celebrate-dialog').close();
+    window.openRecordCard?.();
+  });
+
   $('#toast-undo').addEventListener('click', () => { if (toastAction) toastAction(); });
 
   // Toisessa välilehdessä tehdyt muutokset näkyviin.
@@ -1414,6 +1510,7 @@ function bindEvents() {
     resetDate();
     renderReminder();
     renderNextDay();
+    renderStreak();
     renderFrequency();
     if (dayChanged) { renderHero(); renderChart(); }
   });
