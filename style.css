@@ -210,6 +210,12 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .feelings .emoji { font-size: 1.625rem; line-height: 1.2; }
 @media (max-width: 359px) { .feelings button { font-size: .625rem; letter-spacing: -.02em; } }
 
+/* Kaverin merkit */
+.friend-badges summary { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .5rem; min-height: 44px; cursor: pointer; list-style: none; font-size: 1.125rem; }
+.friend-badges summary::-webkit-details-marker { display: none; }
+.friend-badges-count { color: var(--accent-dark); font-size: .875rem; font-weight: 600; }
+.friend-badges ul { display: grid; gap: .25rem; margin-bottom: .5rem; font-size: .875rem; }
+
 /* Tsempit kaverin ennätykselle */
 .cheers { display: flex; gap: .5rem; }
 .cheers button {

@@ -3,7 +3,8 @@
 /* Käyttäjätilit, treenien synkronointi, kutsulinkit ja kaverit (Supabase).
    Ladataan app.js:n jälkeen ja käyttää sen apufunktioita. Sovellus toimii ilman tätäkin tiedostoa.
 
-   Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, teoreettinen 1RM, kuukauden kehitys ja annetut tsempit. Treenit ja omat tiedot
+   Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, teoreettinen 1RM, kuukauden kehitys,
+   ennätyksen päivä ja parannus, merkit ja annetut tsempit. Treenit ja omat tiedot
    synkronoidaan vain käyttäjän omille laitteille (sync.js). Näkyvyyden tarkistaa palvelin: supabase/migrations. */
 
 {
@@ -25,6 +26,7 @@
     { key: 'vis_nickname', label: 'Lempinimi', initial: 'friends' },
     { key: 'vis_lift', label: 'Penkkimaksimi', initial: 'friends' },
     { key: 'vis_max', label: 'Teoreettinen maksimi', initial: 'friends' },
+    { key: 'vis_records', label: 'Ennätykset ja merkit', initial: 'friends', choices: ['me', 'friends'] },
     { key: 'vis_city', label: 'Kaupunki', initial: 'me' },
   ];
 
@@ -168,6 +170,7 @@
       <div class="row-main">
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
         <p class="row-sub">${results.join(' • ') || 'Ei jaettuja tuloksia'}</p>
+        ${recordsHtml(f)}
         ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
         ${f.asks_me ? confirmButtons(f) : ''}
         ${cheerButtons(f)}
@@ -194,6 +197,40 @@
       <h2 class="card-title">Ennätystäsi tsempataan</h2>
       <ul class="mt-2">${cheers.map((f) => `<li class="flex min-h-11 items-center gap-3"><span class="text-2xl">${f.cheered_me}</span> <span class="min-w-0 break-words font-semibold">${escapeHtml(f.nickname ?? HIDDEN_NAME)}</span></li>`).join('')}</ul>
     </section>`;
+  }
+
+  /** Kaverin viimeisin ennätys ja merkit, jos hän näyttää ne. Nimet avautuvat napauttamalla. */
+  function recordsHtml(f) {
+    const badges = BADGES.filter((b) => f.badges?.includes(b.id));
+    const record = f.lift !== null && f.record_date
+      ? `<p class="row-sub">Ennätys ${formatDate(f.record_date)}${f.record_gain !== null ? `, +${formatPlain(f.record_gain)} kg` : ''}</p>` : '';
+    if (badges.length === 0) return record;
+    return `${record}<details class="friend-badges" data-id="${escapeHtml(f.id ?? '')}">
+      <summary><span aria-hidden="true">${badges.map((b) => b.emoji).join(' ')}</span><span class="friend-badges-count">${badges.length} ${badges.length === 1 ? 'merkki' : 'merkkiä'}</span></summary>
+      <ul>${badges.map((b) => `<li><span aria-hidden="true">${b.emoji}</span> ${b.name}</li>`).join('')}</ul>
+    </details>`;
+  }
+
+  const sharesResult = () => profile.vis_lift !== 'me' || profile.vis_max !== 'me';
+
+  /** Kertaluontoinen ilmoitus vanhalle tilille. Kaverit näkevät merkit vasta, kun tähän on vastattu. */
+  function recordsNoticeHtml() {
+    if (profile.vis_records !== null || !sharesResult()) return '';
+    return `<section class="card">
+      <h2 class="card-title">Uutta: ennätykset ja merkit kavereille</h2>
+      <p class="mt-2">Kaverisi näkevät jatkossa merkkisi sekä viimeisimmän ennätyksesi päivän ja parannuksen. Oman painon merkkiä ei näytetä.</p>
+      <p class="mt-2 text-sm text-muted">Voit muuttaa valintaa milloin vain profiilissa.</p>
+      <button type="button" class="btn-primary mt-4" data-social="show-records">Selvä, näytä kavereille</button>
+      <button type="button" class="btn-secondary mt-2" data-social="hide-records">Älä näytä</button>
+    </section>`;
+  }
+
+  /** Tallentaa ilmoitukseen annetun vastauksen. Muut valinnat pysyvät ennallaan. */
+  async function answerRecords(value) {
+    await saveProfile({ ...profile, vis_records: value });
+    renderAccount();
+    renderFriends();
+    showToast(value === 'me' ? 'Merkkejäsi ei näytetä.' : 'Merkkisi näkyvät kavereille.');
   }
 
   const askedIds = () => friends.filter((f) => f.is_asked).map((f) => f.id);
@@ -271,7 +308,7 @@
         <a href="#profiili" class="btn-primary mt-4">Avaa profiili</a>
       </section>`;
     }
-    return `<section class="card">
+    return `${recordsNoticeHtml()}<section class="card">
       <h1 class="card-title">Kutsu kaveri</h1>
       <p class="mt-2 text-muted">Jaa linkki esimerkiksi WhatsAppissa. Kun kaveri kirjautuu sen kautta, teistä tulee kaverit. Linkin avaaja näkee lempinimesi.</p>
       <button type="button" class="btn-primary mt-4" data-social="share">Jaa kutsulinkki</button>
@@ -303,7 +340,9 @@
     // Kesken oleva koodi ja näppäimistö säilyvät, kun lista päivittyy.
     const typed = $('#friend-code')?.value ?? '';
     const typing = document.activeElement?.id === 'friend-code';
+    const open = new Set([...document.querySelectorAll('.friend-badges[open]')].map((d) => d.dataset.id));
     $('#social').innerHTML = incomingHtml() || friendsHtml();
+    for (const details of document.querySelectorAll('.friend-badges')) details.open = open.has(details.dataset.id);
     if ($('#friend-code')) $('#friend-code').value = typed;
     if (typing) $('#friend-code')?.focus({ preventScroll: true });
     drawIcons($('#social'));
@@ -323,8 +362,8 @@
       return;
     }
     const values = profile ?? { nickname: state.name, city: '', ...Object.fromEntries(FIELDS.map((f) => [f.key, f.initial])) };
-    const options = (selected) => Object.entries(VISIBILITY).map(([value, label]) =>
-      `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`).join('');
+    const options = ({ key, initial, choices = Object.keys(VISIBILITY) }) => choices.map((value) =>
+      `<option value="${value}"${value === (values[key] ?? initial) ? ' selected' : ''}>${VISIBILITY[value]}</option>`).join('');
     box.innerHTML = `<h1 class="card-title">${profile ? 'Tili ja näkyvyys' : 'Viimeistele tilisi'}</h1>
       <form id="account-form" data-form="account" novalidate>
         <label for="nickname" class="mt-4 block font-semibold">Lempinimi</label>
@@ -334,9 +373,10 @@
         <h2 class="mt-6 font-semibold">Kuka näkee tiedon</h2>
         ${FIELDS.map((f) => `<div class="mt-2 flex items-center justify-between gap-3">
           <label for="${f.key}">${f.label}</label>
-          <select id="${f.key}" class="date-input">${options(values[f.key])}</select>
+          <select id="${f.key}" class="date-input">${options(f)}</select>
         </div>`).join('')}
         <p class="mt-3 text-sm text-muted">Jos penkkimaksimisi näkyy kaikille, se pääsee kaikkien käyttäjien Hall of Fameen, kun kaveri on vahvistanut sen. Lempinimesi näkyy siellä vain, jos sekin näkyy kaikille. Muut tiedot näkyvät toistaiseksi vain kavereille. Kutsulinkkisi näyttää aina lempinimesi.</p>
+        <p class="mt-2 text-sm text-muted">Ennätyksen päivä ja parannus sekä merkit näkyvät kavereille vain, jos myös tuloksesi näkyy heille. Oman painon merkkiä ei näytetä muille.</p>
         <button type="submit" class="btn-primary mt-4">${profile ? 'Tallenna näkyvyys' : 'Luo tili'}</button>
       </form>
       <p id="sync-status" class="mt-3 text-sm"></p>
@@ -543,7 +583,7 @@
     return syncing;
   }
 
-  /** Lähettää omat maksimit ja haasteen kehityksen, jos ne ovat muuttuneet tällä laitteella edellisen lähetyksen jälkeen. */
+  /** Lähettää omat maksimit, haasteen kehityksen, ennätyksen ja merkit, jos ne ovat muuttuneet tällä laitteella edellisen lähetyksen jälkeen. */
   async function sendMaxes() {
     if (!profile) return;
     const round = (n) => Math.round(n * 10) / 10;
@@ -554,14 +594,19 @@
     // Uusi laite ilman treenejä ei saa nollata toisella laitteella tallennettuja tuloksia.
     if (!lift && !previous) return;
     const month = monthStart(toIsoDate());
+    const record = getRecordInfo();
     const next = {
       user: user.id, lift: lift && round(sessionWeight(lift)), max: max && round(sessionMax(max)),
       month, growth: ownGrowth(month), growthBefore: ownGrowth(monthStart(month, -1)),
+      recordDate: record.date, recordGain: record.gain,
+      // Oman painon merkistä voisi päätellä painon, joten sitä ei lähetetä.
+      badges: getBadges().filter((b) => b.date !== null && b.id !== 'body').map((b) => b.id).join(' '),
     };
     if (previous && Object.keys(next).every((key) => previous[key] === next[key])) return;
     try {
       await call('penkki_save_stats', { p_lift: next.lift, p_max: next.max });
       await call('penkki_save_growth', { p_month: month, p_growth: next.growth, p_before: next.growthBefore });
+      await call('penkki_save_records', { p_badges: next.badges.split(' ').filter(Boolean), p_date: record.date, p_gain: record.gain });
       writeStored(SENT_KEY, next);
       await refresh();   // pienentynyt nosto menettää vahvistuksen
       renderFriends();
@@ -722,6 +767,15 @@
     renderOffer();
   }
 
+  async function saveProfile(values) {
+    await call('penkki_save_profile', {
+      p_nickname: values.nickname, p_city: values.city, ...Object.fromEntries(FIELDS.map((f) => [`p_${f.key}`, values[f.key]])),
+    });
+    await loadUser(user);
+    writeStored(SENT_KEY, null);   // näkyviin vaihdettu tulos pitää lähettää uudelleen
+    await syncAccount();
+  }
+
   async function saveAccount(form) {
     const nickname = $('#nickname').value.trim();
     if (!nickname) {
@@ -730,14 +784,9 @@
       return;
     }
     const isNew = !profile;
-    await call('penkki_save_profile', {
-      p_nickname: nickname,
-      p_city: $('#city').value,
-      ...Object.fromEntries(FIELDS.map((f) => [`p_${f.key}`, form.elements[f.key].value])),
+    await saveProfile({
+      nickname, city: $('#city').value, ...Object.fromEntries(FIELDS.map((f) => [f.key, form.elements[f.key].value])),
     });
-    await loadUser(user);
-    writeStored(SENT_KEY, null);   // näkyviin vaihdettu tulos pitää lähettää uudelleen
-    await syncAccount();
     renderAccount();
     renderFriends();
     showToast(isNew ? 'Tili on valmis.' : 'Tallennettu.');
@@ -779,6 +828,8 @@
   }
 
   const ACTIONS = {
+    'show-records': () => answerRecords('friends'),
+    'hide-records': () => answerRecords('me'),
     attach: acceptOffer,
     'not-mine': declineOffer,
     'sign-in': signIn,

@@ -320,6 +320,16 @@ const getBadges = () => badgeProgress(sortedSessions()
     bodyWeight: s.bodyWeight ?? state.bodyWeight,   // vanhoista treeneistä puuttuu
   })));
 
+/** Raskaimman noston päivä ja parannus edelliseen ennätykseen kiloina (null, jos ennätys on ensimmäinen). */
+function getRecordInfo() {
+  const { best } = getSharedRecord(sessionWeight);
+  if (best === null) return { date: null, gain: null };
+  const sessions = sortedSessions();
+  const earlier = sessions.slice(0, sessions.indexOf(best)).filter((s) => !isImpossible(s)).map(sessionWeight);
+  const gain = earlier.length === 0 ? 0 : Math.round((sessionWeight(best) - Math.max(...earlier)) * 10) / 10;
+  return { date: best.date, gain: gain > 0 ? gain : null };
+}
+
 /** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos siihen on syy (rest.js). */
 function nextTrainingDay(days, today = toIsoDate()) {
   const reason = extraRestReason(restInput());
@@ -853,7 +863,7 @@ function renderFrequency() {
 
 // Esimerkkikaverit näyttävät uudelle käyttäjälle, miltä lista näyttää. Ne häviävät ensimmäisen oikean kaverin myötä.
 const DEMO_FRIENDS = [
-  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, growth: 1.8, demo: true },
+  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, growth: 1.8, badges: ['kg80', 'kg100', 'streak12', 'elephant'], demo: true },
   { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, growth: 3.1, demo: true },
   { nickname: 'Risto Reenaaja', lift: 60, confirmed_lift: null, growth: 5.4, demo: true },
 ];
