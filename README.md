@@ -8,6 +8,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 - 1RM Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla 1RM on nostettu paino.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
+- Nostetut kilot yhteensä (toistot × paino) jokaisessa tallennetussa treenissä ja kertyvänä summana lomakkeen alareunassa.
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
 - Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
 - Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä edellisen treenin jälkeen, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä.
