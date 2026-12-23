@@ -175,6 +175,7 @@ input[type="range"]::-moz-range-thumb {
 .icon-btn svg { width: 18px; height: 18px; }
 
 .legend-line { flex: none; width: 18px; height: 4px; border-radius: 2px; }
+.legend-dash { background: linear-gradient(90deg, var(--accent) 7px, transparent 7px 11px, var(--accent) 11px); }
 
 .medal {
   display: grid;
