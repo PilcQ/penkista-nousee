@@ -10,6 +10,11 @@
   // Julkinen avain on tarkoitettu selaimeen. Tietoihin pääsee vain penkki_*-funktioilla.
   const SUPABASE_URL = 'https://ucdpjogkfwougtswreta.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_7FPXqZJxDNnqaKngopoVIw_7smmd7Ie';
+  // Vaihda arvoksi true, kun Supabaseen on lisätty sähköpostin lähetyspalvelu ja viestipohjissa on koodi (README).
+  const EMAIL_SIGN_IN = false;
+  const EMAIL_KEY = 'penkista-nousee:sahkoposti';   // { email, sentAt }: säilyy, kun käyttäjä hakee koodin sähköpostista
+  const EMAIL_CODE_MS = 60 * 60 * 1000;
+  const CODE_POLL_MS = 4000;
   const INVITE_KEY = 'penkista-nousee:kutsu';   // { token, accepted }: säilyy Googlen kirjautumissivun yli
   const SENT_KEY = 'penkista-nousee:lahetetty'; // tältä laitteelta viimeksi lähetetyt tulokset
 
@@ -23,10 +28,13 @@
   const HIDDEN_NAME = 'Nimetön nostaja';
 
   let db = null;
+  let google = false;   // onko Google-kirjautuminen päällä Supabasessa
   let user = null;
   let profile = null;
   let friends = [];
   let invite = null;    // oma kutsulinkki: { token, expires_at }
+  let friendCode = null;   // näytöllä oleva kaverikoodi: { code, expires_at }
+  let codeTimer = 0;
   let incoming = null;  // avattu kutsu: { token, accepted, nickname }, nickname on null, jos linkki ei ole voimassa
 
   /* ---------- Apufunktiot ---------- */
@@ -42,6 +50,12 @@
       if (value === null) localStorage.removeItem(key);
       else localStorage.setItem(key, JSON.stringify(value));
     } catch { /* tallennustila ei käytössä */ }
+  }
+
+  /** Osoite, johon on lähetetty vielä voimassa oleva kirjautumiskoodi. */
+  function pendingEmail() {
+    const pending = readStored(EMAIL_KEY);
+    return pending && Date.now() - pending.sentAt < EMAIL_CODE_MS ? pending.email : null;
   }
 
   async function call(name, args) {
@@ -78,12 +92,26 @@
   /* ---------- Piirto ---------- */
 
   // Suomessa lapsi voi itse suostua tietojensa käsittelyyn 13-vuotiaana (tietosuojalaki 5 §).
-  const signInHtml = () => `<div class="sign-in">
+  function signInHtml() {
+    const email = pendingEmail();
+    if (email) {
+      return `<form class="sign-in mt-4" data-form="email-code" novalidate>
+        <p>Lähetimme koodin osoitteeseen <strong>${escapeHtml(email)}</strong>. Katso myös roskaposti.</p>
+        <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-label="Sähköpostiin tullut koodi" placeholder="Koodi" class="text-input mt-3">
+        <button type="submit" class="btn-primary mt-3">Kirjaudu</button>
+        <button type="button" class="mt-2 min-h-11 text-sm font-semibold text-accent-dark" data-social="other-email">Vaihda osoite tai pyydä uusi koodi</button>
+      </form>`;
+    }
+    return `<form class="sign-in" data-form="email" novalidate>
       <label class="mt-4 flex min-h-11 items-center gap-3">
-        <input type="checkbox" class="size-5 shrink-0"> <span>Olen vähintään 13-vuotias ja hyväksyn tietojeni käytön <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">tietosuojaselosteen</a> mukaisesti.</span>
+        <input name="consent" type="checkbox" class="size-5 shrink-0"> <span>Olen vähintään 13-vuotias ja hyväksyn tietojeni käytön <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">tietosuojaselosteen</a> mukaisesti.</span>
       </label>
-      <button type="button" class="btn-primary mt-3" data-social="sign-in">Kirjaudu Google-tilillä</button>
-    </div>`;
+      ${google ? '<button type="button" class="btn-primary mt-3" data-social="sign-in">Kirjaudu Google-tilillä</button>' : ''}
+      ${google && EMAIL_SIGN_IN ? '<p class="mt-4 text-sm text-muted">Tai kirjaudu sähköpostiin tulevalla koodilla:</p>' : ''}
+      ${EMAIL_SIGN_IN ? `<input name="email" type="email" autocomplete="email" aria-label="Sähköpostiosoite" placeholder="Sähköpostiosoite" class="text-input mt-3">
+      <button type="submit" class="btn-secondary mt-2">Lähetä koodi</button>` : ''}
+    </form>`;
+  }
 
   const appShareHtml = `<section class="card">
       <h2 class="card-title">Kerro sovelluksesta</h2>
@@ -158,13 +186,27 @@
       <button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="renew">Vaihda linkki uuteen</button>
     </section>
     <section class="card">
+      <h2 class="card-title">Kaveri vieressä?</h2>
+      ${friendCode ? `<p class="mt-2 text-muted">Kaveri kirjoittaa tämän koodin omassa sovelluksessaan tähän samaan kohtaan.</p>
+      <p class="mt-3 text-center text-4xl font-extrabold tracking-widest" aria-label="Kaverikoodisi ${[...friendCode.code].join(' ')}">${friendCode.code.slice(0, 3)} ${friendCode.code.slice(3)}</p>
+      <p class="mt-2 text-center text-sm text-muted">Voimassa klo ${new Date(friendCode.expires_at).toLocaleTimeString('fi-FI', { hour: 'numeric', minute: '2-digit' })} asti</p>`
+    : `<p class="mt-2 text-muted">Näytä koodi kaverille tai kirjoita kaverin koodi.</p>
+      <button type="button" class="btn-secondary mt-4" data-social="show-code">Näytä koodini</button>`}
+      <form class="mt-4 flex gap-2" data-form="friend-code" novalidate>
+        <input id="friend-code" name="code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kaverin koodi" placeholder="Kaverin koodi" class="text-input min-w-0 flex-1">
+        <button type="submit" class="btn-secondary" style="width: auto">Lisää</button>
+      </form>
+    </section>
+    <section class="card">
       <h2 class="card-title">Kaverit</h2>
       <ul class="mt-2">${friends.map(friendRow).join('') || '<li class="row row-sub">Kaverisi näkyvät tässä, kun he hyväksyvät kutsun.</li>'}</ul>
     </section>`;
   }
 
   function renderFriends() {
+    const typed = $('#friend-code')?.value ?? '';   // kesken oleva koodi säilyy, kun lista päivittyy
     $('#social').innerHTML = incomingHtml() || friendsHtml();
+    if ($('#friend-code')) $('#friend-code').value = typed;
     drawIcons($('#social'));
   }
 
@@ -180,7 +222,7 @@
     const options = (selected) => Object.entries(VISIBILITY).map(([value, label]) =>
       `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`).join('');
     box.innerHTML = `<h1 class="card-title">${profile ? 'Tili ja näkyvyys' : 'Viimeistele tilisi'}</h1>
-      <form id="account-form" novalidate>
+      <form id="account-form" data-form="account" novalidate>
         <label for="nickname" class="mt-4 block font-semibold">Lempinimi</label>
         <input id="nickname" type="text" maxlength="30" autocomplete="nickname" class="text-input mt-1" value="${escapeHtml(values.nickname)}">
         <label for="city" class="mt-4 block font-semibold">Kaupunki <span class="font-normal text-muted">Vapaaehtoinen</span></label>
@@ -193,7 +235,7 @@
         <p class="mt-3 text-sm text-muted">Kaikki tarkoittaa tulevaa kaverihakua. Haku ei ole vielä käytössä, joten nyt tieto näkyy vain kavereille. Kutsulinkkisi näyttää aina lempinimesi.</p>
         <button type="submit" class="btn-primary mt-4">${profile ? 'Tallenna näkyvyys' : 'Luo tili'}</button>
       </form>
-      <p class="mt-3 text-sm text-muted">Palvelimelle tallentuvat sähköpostiosoitteesi ja Google-tilisi perustiedot, tämän lomakkeen tiedot sekä maksimisi, jos jaat ne. Treenit pysyvät tällä laitteella. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
+      <p class="mt-3 text-sm text-muted">Palvelimelle tallentuvat kirjautumisesi tiedot, tämän lomakkeen tiedot sekä maksimisi, jos jaat ne. Treenit pysyvät tällä laitteella. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
       <div class="mt-2 flex flex-wrap gap-x-6">
         <button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="sign-out">Kirjaudu ulos</button>
         <button type="button" class="min-h-11 text-sm font-semibold text-red-700" data-social="delete">Poista tili</button>
@@ -214,6 +256,7 @@
     profile = null;
     friends = [];
     invite = null;
+    hideCode();
     if (!user) return;
     profile = (await call('penkki_my_profile'))[0] ?? null;
     await loadFriends();
@@ -263,13 +306,101 @@
       : 'Kutsulinkki ei ole enää voimassa.');
   }
 
-  async function signIn(button) {
-    const consent = button.closest('.sign-in').querySelector('input');
-    if (!consent.checked) {
-      showToast('Vahvista ensin ikäsi ja suostumuksesi.');
-      consent.focus();
+  function hasConsent(form) {
+    const { consent } = form.elements;
+    if (consent.checked) return true;
+    showToast('Vahvista ensin ikäsi ja suostumuksesi.');
+    consent.focus();
+    return false;
+  }
+
+  /** Kirjautumisen jälkeen: lempinimi ensin, sitten avattu kutsu, muuten kaverit. */
+  async function afterSignIn() {
+    if (!profile) location.hash = '#profiili';
+    else if (incoming?.accepted && incoming.nickname !== null) await acceptInvite();
+    else location.hash = '#kaverit';
+  }
+
+  async function sendEmailCode(form) {
+    if (!hasConsent(form)) return;
+    const { email } = form.elements;
+    if (!email.value.trim() || !email.checkValidity()) {
+      showToast('Tarkista sähköpostiosoite.');
+      email.focus();
       return;
     }
+    const address = email.value.trim();
+    const { error } = await db.auth.signInWithOtp({ email: address });
+    if (error?.status === 429) {
+      showToast('Koodeja on pyydetty liikaa. Yritä hetken kuluttua uudelleen.');
+      return;
+    }
+    if (error) throw error;
+    if (incoming) setIncoming({ ...incoming, accepted: true });
+    writeStored(EMAIL_KEY, { email: address, sentAt: Date.now() });
+    renderFriends();
+    renderAccount();
+  }
+
+  async function verifyEmailCode(form) {
+    const token = form.elements.code.value.replace(/\s/g, '');
+    if (!token) { form.elements.code.focus(); return; }
+    const { data, error } = await db.auth.verifyOtp({ email: pendingEmail(), token, type: 'email' });
+    if (error?.status >= 400 && error.status < 500) {
+      showToast('Koodi on väärä tai vanhentunut.');
+      return;
+    }
+    if (error) throw error;
+    writeStored(EMAIL_KEY, null);
+    await loadUser(data.user);
+    renderFriends();
+    renderAccount();
+    sync();
+    await afterSignIn();
+  }
+
+  /* Kaverikoodi näytöllä: lista päivittyy itsestään, kun kaveri on kirjoittanut koodin. */
+  function hideCode() {
+    friendCode = null;
+    clearInterval(codeTimer);
+  }
+
+  async function showCode() {
+    await loadFriends();   // tuore lista, jotta uusi kaveri erottuu
+    [friendCode] = await call('penkki_code');
+    renderFriends();
+    clearInterval(codeTimer);
+    codeTimer = setInterval(async () => {
+      if (new Date(friendCode.expires_at) < new Date()) { hideCode(); renderFriends(); return; }
+      if (document.hidden) return;
+      const known = new Set(friends.map((f) => f.id));
+      try { await loadFriends(); } catch { return; }   // yritetään seuraavalla kierroksella
+      const added = friends.find((f) => !known.has(f.id));
+      if (!added) return;
+      hideCode();
+      renderFriends();
+      showToast(`${added.nickname ?? HIDDEN_NAME} on nyt kaverisi.`);
+    }, CODE_POLL_MS);
+  }
+
+  async function addByCode(form) {
+    const field = form.elements.code;
+    if (!field.value.trim()) { field.focus(); return; }
+    const result = await call('penkki_accept_code', { p_code: field.value });
+    if (result === 'ok') {
+      field.value = '';
+      await loadFriends();
+      renderFriends();
+    }
+    showToast({
+      ok: 'Teistä tuli kaverit.',
+      own: 'Tämä on oma koodisi. Kirjoita kaverin koodi.',
+      too_many: 'Liian monta väärää koodia. Yritä 15 minuutin kuluttua.',
+    }[result] ?? 'Koodi on väärä tai vanhentunut.');
+  }
+
+  async function signIn(button) {
+    if (!hasConsent(button.form)) return;
     if (incoming) setIncoming({ ...incoming, accepted: true });
     const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appUrl() } });
     if (error) throw error;
@@ -328,6 +459,8 @@
   const ACTIONS = {
     'sign-in': signIn,
     'sign-out': signOut,
+    'other-email': () => { writeStored(EMAIL_KEY, null); renderFriends(); renderAccount(); },
+    'show-code': showCode,
     share: () => share('Penkistä Nousee on penkkipunnerruksen treenipäiväkirja. Lisää minut kaveriksi, niin näemme toistemme tulokset:', inviteUrl()),
     copy: () => copy(inviteUrl()),
     'share-app': () => share('Penkistä Nousee on penkkipunnerruksen treenipäiväkirja. Laske maksimisi ja seuraa kehitystäsi:', appUrl()),
@@ -357,17 +490,20 @@
     },
   };
 
+  const FORMS = { account: saveAccount, email: sendEmailCode, 'email-code': verifyEmailCode, 'friend-code': addByCode };
+
   function bindSocialEvents() {
     for (const id of ['#social', '#account']) {
       $(id).addEventListener('click', (e) => {
         const button = e.target.closest('[data-social]');
         if (button) run(button, () => ACTIONS[button.dataset.social](button));
       });
+      $(id).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const button = e.target.querySelector('[type="submit"]');
+        if (button) run(button, () => FORMS[e.target.dataset.form](e.target));
+      });
     }
-    $('#account').addEventListener('submit', (e) => {
-      e.preventDefault();
-      run(e.target.querySelector('[type="submit"]'), () => saveAccount(e.target));
-    });
     // Sovellukseen palatessa haetaan kavereiden uudet tulokset. Profiililomaketta ei piirretä kesken muokkauksen.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden || !profile) return;
@@ -402,7 +538,8 @@
       auth: { flowType: 'pkce', storageKey: 'penkista-nousee:auth' },
     });
     const { data: { session } } = await db.auth.getSession();
-    if (!session && !await googleEnabled()) return;
+    google = await googleEnabled().catch(() => false);
+    if (!session && !google && !EMAIL_SIGN_IN) return;
 
     await loadUser(session?.user ?? null);
     const stored = readStored(INVITE_KEY);
@@ -420,9 +557,8 @@
     sync();
 
     if (failed || (signedIn && !session)) showToast('Kirjautuminen ei onnistunut. Yritä uudelleen.');
-    else if (signedIn && !profile) location.hash = '#profiili';
-    else if (signedIn && incoming?.accepted && incoming.nickname !== null) await acceptInvite();
-    else if (signedIn || invited) location.hash = '#kaverit';
+    else if (signedIn) await afterSignIn();
+    else if (invited) location.hash = '#kaverit';
   }
 
   window.syncMaxes = sync;
