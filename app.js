@@ -16,6 +16,7 @@ const LONG_BREAK_DAYS = 21;  // voima alkaa heiketä noin 3 viikon jälkeen (htt
 // Kolme treenipäivää peräkkäin: lepomuistutus. Penkin voima palautuu tutkimuksissa 1–2 päivässä ja
 // lihasarkuus 2–3 päivässä (https://pubmed.ncbi.nlm.nih.gov/20625191/, https://pubmed.ncbi.nlm.nih.gov/30779596/).
 const REST_STREAK_DAYS = 3;
+const MAX_WEEKLY_DAYS = 3;   // seuraavaa penkkipäivää ehdotettaessa tavoitellaan 2–3 treeniä viikossa
 const LIMITS = {
   weight: { min: 20, max: 250, step: 2.5 },
   reps: { min: 1, max: 20, step: 1 },
@@ -195,6 +196,16 @@ function trainingStreak(days) {
   return streak;
 }
 
+/** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä. */
+function nextTrainingDay(days, today = toIsoDate()) {
+  const last = days[days.length - 1];
+  const earliest = addDays(last, 2);
+  const recent = days.filter((date) => daysBetween(date, earliest) < 7).length;
+  const restDays = recent >= MAX_WEEKLY_DAYS ? 2 : 1;
+  const date = addDays(last, restDays + 1);
+  return { date: date > today ? date : today, restDays };
+}
+
 /** Käynnit viikossa viimeisten 28 päivän ajalta. Alussa jaetaan vain kuluneilla viikoilla. */
 function trainingFrequency(days, today = toIsoDate()) {
   const recent = days.filter((date) => daysBetween(date, today) < FREQUENCY_DAYS).length;
@@ -256,6 +267,21 @@ function renderReminder() {
   if (reminder === null) return;
   $('#reminder-title').textContent = reminder.title;
   $('#reminder-text').textContent = reminder.text;
+}
+
+function renderNextDay() {
+  const days = trainingDays();
+  $('#next-day').hidden = days.length === 0;
+  if (days.length === 0) return;
+  const today = toIsoDate();
+  const { date, restDays } = nextTrainingDay(days, today);
+  const inDays = daysBetween(today, date);
+  const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
+  const shortDate = parseIsoDate(date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
+  $('#next-day-value').textContent = inDays === 0 ? 'Tänään' : inDays === 1 ? `Huomenna ${shortDate}` : `${dayName} ${shortDate}`;
+  $('#next-day-text').textContent = inDays === 0 ? 'Edellisestä treenistä on ehtinyt palautua.'
+    : restDays === 1 ? 'Yksi lepopäivä väliin, niin voima ehtii palautua.'
+    : 'Treenejä on kertynyt tiheään, joten kaksi lepopäivää väliin.';
 }
 
 function renderHero() {
@@ -577,6 +603,7 @@ function renderProfile() {
 function renderAll() {
   renderHeader();
   renderReminder();
+  renderNextDay();
   renderHero();
   renderInputs();
   renderForm();
@@ -820,6 +847,7 @@ function bindEvents() {
     if (document.hidden) return;
     resetDate();
     renderReminder();
+    renderNextDay();
     renderFrequency();
   });
 }
