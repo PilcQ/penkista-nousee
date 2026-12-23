@@ -115,6 +115,7 @@ button { cursor: pointer; }
 .btn-secondary svg { width: 20px; height: 20px; }
 
 /* Kentät */
+input[type="checkbox"] { accent-color: var(--accent); }
 .text-input, .date-input { border: 1px solid var(--field-line); border-radius: 12px; background: var(--field); }
 .text-input { width: 100%; min-height: 48px; padding: 0 .875rem; font-size: 1rem; }
 .date-input { min-height: 44px; padding: 0 .625rem; font-size: 1rem; font-weight: 600; }
@@ -143,7 +144,7 @@ button { cursor: pointer; }
 
 /* Miltä tuntui? */
 .check { display: flex; align-items: center; gap: .75rem; min-height: 44px; cursor: pointer; }
-.check input { flex: none; width: 24px; height: 24px; accent-color: var(--accent); }
+.check input { flex: none; width: 24px; height: 24px; }
 .feelings { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .feelings button {
   display: grid;
@@ -328,6 +329,24 @@ input[type="range"]::-moz-range-thumb {
 }
 .bottom-nav a[aria-current="page"] { color: var(--nav-active); font-weight: 700; }
 .bottom-nav svg { width: 24px; height: 24px; }
+.bottom-nav a { position: relative; }
+.count:not([hidden]) {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 7px);
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border: 2px solid var(--nav);
+  border-radius: 999px;
+  background: #C81E1E;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1;
+}
 
 /* Ilmoitus alapalkin yläpuolella */
 .toast {

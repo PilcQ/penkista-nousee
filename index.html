@@ -49,7 +49,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <link rel="stylesheet" href="themes.css?v=11">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -391,7 +391,7 @@
   <nav class="bottom-nav" aria-label="Päävalikko">
     <a href="#treenit"><i data-lucide="dumbbell"></i>Treenit</a>
     <a href="#hall-of-fame"><i data-lucide="trophy"></i>Hall of Fame</a>
-    <a href="#kaverit"><i data-lucide="users"></i>Kaverit</a>
+    <a href="#kaverit"><i data-lucide="users"></i>Kaverit<span id="request-count" class="count" hidden></span></a>
     <a href="#profiili"><i data-lucide="user"></i>Profiili</a>
   </nav>
 
@@ -475,7 +475,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
-  <script defer src="social.js?v=8"></script>
+  <script defer src="social.js?v=9"></script>
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
   <script defer src="install.js?v=7"></script>

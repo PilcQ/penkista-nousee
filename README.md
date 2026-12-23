@@ -25,6 +25,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Kaveri voi vahvistaa raskaimman noston tai valita "En vahvista". Nostaja näkee, ettei joku vahvistanut, muttei kuka. Toinen kaveri voi silti vahvistaa, ja uusi raskain nosto kysytään uudelleen.
+- Nostaja voi valita, keiltä kavereilta vahvistusta pyydetään. Ilman valintaa pyyntö menee kaikille. Kaverit-välilehden punainen numero kertoo odottavat pyynnöt.
 - "Onko tämä varmasti oikein?" epätavallisen kovasta tuloksesta tallennettaessa ja kaverin nostoa vahvistettaessa.
 - "Kova väite 🤔": jos teoreettinen maksimi ylittää raakapenkin maailmanennätyksen yli 10 prosentilla, tulos näkyy vain nostajalle itselleen. Muille näytetään paras mahdollinen tulos. Raja tarkentuu sukupuolen ja oman painon mukaan, jos ne on annettu, ja yleisraja on myös tietokannassa.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
@@ -101,7 +102,7 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql` ja `tests/penkki_declines.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Testit peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Testit peruvat kaikki tekemänsä muutokset.
 
 ## Seuraavaksi
 
