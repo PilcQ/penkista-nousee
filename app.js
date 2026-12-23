@@ -1081,6 +1081,7 @@ function renderResults() {
   renderStreak();
   renderBadges();
   renderNextDay();
+  window.renderSuggestion?.();   // guide.js latautuu tämän jälkeen
   renderHero();
   renderHistory();
   renderChart();
@@ -1550,6 +1551,7 @@ function bindEvents() {
     resetDate();
     renderReminder();
     renderNextDay();
+    window.renderSuggestion?.();
     renderStreak();
     renderFrequency();
     if (dayChanged) { renderHero(); renderChart(); }
