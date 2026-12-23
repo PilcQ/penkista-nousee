@@ -24,6 +24,9 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Kirjautuneen käyttäjän treenit ja omat tiedot synkronoituvat kaikille hänen laitteilleen.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
+- Kaveri voi vahvistaa raskaimman noston tai valita "En vahvista". Nostaja näkee, ettei joku vahvistanut, muttei kuka. Toinen kaveri voi silti vahvistaa, ja uusi raskain nosto kysytään uudelleen.
+- "Onko tämä varmasti oikein?" epätavallisen kovasta tuloksesta tallennettaessa ja kaverin nostoa vahvistettaessa.
+- "Kova väite 🤔": jos teoreettinen maksimi ylittää raakapenkin maailmanennätyksen yli 10 prosentilla, tulos näkyy vain nostajalle itselleen. Muille näytetään paras mahdollinen tulos. Raja tarkentuu sukupuolen ja oman painon mukaan, jos ne on annettu, ja yleisraja on myös tietokannassa.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
 - Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
 - Kolme ulkoasua: Kirkas (oletus), Neonyö ja Raakarauta. Valinta on Profiilissa ja koskee vain kyseistä laitetta.
@@ -63,6 +66,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `theme.js` | Ulkoasun valinta ja muistaminen, testit: `node --test` |
 | `sync.js` | Treenien ja omien tietojen yhdistäminen laitteen ja tilin välillä |
 | `population.js` | Suomalaisvertailun arvio, oletukset ja lähteet tiedoston alussa |
+| `unusual.js` | Milloin tulos on epätavallisen kova tai mahdoton, rajat ja lähteet tiedoston alussa |
 | `rest.js` | Lepopäivät ennen seuraavaa penkkipäivää, säädettävät arvot tiedoston alussa |
 | `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |
@@ -97,7 +101,7 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaa `tests/penkki_confirmations.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Testit peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql` ja `tests/penkki_declines.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Testit peruvat kaikki tekemänsä muutokset.
 
 ## Seuraavaksi
 
