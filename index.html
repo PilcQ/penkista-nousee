@@ -12,6 +12,8 @@
   <meta name="theme-color" content="#F4F6F8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Penkistä Nousee">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23111827'/%3E%3Cpath d='M8 32h48' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 18v28M46 18v28' stroke='%23007AFF' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,10 +22,11 @@
 
   <!-- Kirjastot CDN:stä. Versiot on lukittu, jotta päivitys ei riko sovellusta yllättäen. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
-  <script defer src="feeling.js?v=5"></script>
+  <script defer src="feeling.js?v=6"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <script defer src="trend.js?v=5"></script>
+  <script defer src="sync.js?v=6"></script>
   <script defer src="app.js?v=7"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
@@ -39,7 +42,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -54,6 +57,9 @@
   </header>
 
   <main class="page mx-auto max-w-5xl px-4">
+
+    <!-- Kysymys treenien tallentamisesta tilille. social.js täyttää. -->
+    <section id="sync-offer" class="card mx-auto mb-4 max-w-2xl" aria-label="Synkronointi" hidden></section>
 
     <!-- ============ TREENIT ============ -->
     <section class="view" data-view="treenit" aria-label="Treenit">
@@ -180,6 +186,17 @@
             <p class="mt-5 flex items-baseline justify-between gap-3"><span id="total-label" class="font-semibold"></span><strong id="total" class="text-xl"></strong></p>
             <button type="submit" id="save" class="btn-primary mt-4"></button>
           </form>
+
+          <!-- Näkyy puhelimessa ensimmäisen tallennetun treenin jälkeen (install.js) -->
+          <aside id="install-card" class="card install" aria-labelledby="install-title" hidden>
+            <img src="icons/icon-192.png" alt="" width="48" height="48">
+            <div class="min-w-0 flex-1">
+              <p id="install-title" class="font-bold">Tallenna sovellus puhelimeen</p>
+              <p class="mt-1 text-sm text-muted">Avaat sen seuraavalla kerralla suoraan aloitusnäytöltä.</p>
+              <button type="button" class="btn-secondary mt-3" data-install><i data-lucide="smartphone"></i>Tallenna sovellus</button>
+            </div>
+            <button type="button" id="install-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
+          </aside>
         </div>
 
         <div class="grid min-w-0 grid-cols-1 gap-4">
@@ -269,7 +286,7 @@
           <p id="goal-help" class="mt-1 text-sm text-muted">Pääkortin rengas näyttää, kuinka lähellä tavoitetta olet.</p>
 
           <h2 class="mt-6 font-bold">Vertailua varten</h2>
-          <p class="text-sm text-muted">Vapaaehtoisia. Tiedot pysyvät tällä laitteella eivätkä muuta maksimin laskentaa.</p>
+          <p class="text-sm text-muted">Vapaaehtoisia. Tiedot näkyvät vain sinulle eivätkä muuta maksimin laskentaa.</p>
           <label for="sex" class="mt-3 block font-semibold">Sukupuoli</label>
           <select id="sex" class="text-input mt-1">
             <option value="">Ei valittu</option>
@@ -288,6 +305,16 @@
           </div>
           <button type="submit" class="btn-primary mt-4">Tallenna profiili</button>
         </form>
+
+        <!-- Näkyy puhelimessa, kunnes sovellus on tallennettu (install.js) -->
+        <button type="button" id="install-row" class="card install install-row" data-install hidden>
+          <img src="icons/icon-192.png" alt="" width="40" height="40">
+          <span class="min-w-0 flex-1">
+            <span class="block font-bold">Tallenna sovellus</span>
+            <span class="block text-sm text-muted">Lisää kuvake puhelimen aloitusnäytölle</span>
+          </span>
+          <i data-lucide="chevron-right"></i>
+        </button>
 
         <section id="levels-card" class="card" aria-labelledby="levels-title" hidden>
           <h2 id="levels-title" class="card-title">Vertailu muihin nostajiin</h2>
@@ -317,7 +344,7 @@
 
         <section class="card" aria-labelledby="data-title">
           <h2 id="data-title" class="card-title">Omat tiedot</h2>
-          <p class="mt-1 text-sm text-muted">Treenit ovat vain tämän laitteen selaimessa. Lataa varmuuskopio ennen kuin vaihdat puhelinta tai tyhjennät selaimen tiedot.</p>
+          <p class="mt-1 text-sm text-muted">Kirjautuneena treenisi tallentuvat tilillesi. Ilman tiliä ne ovat vain tämän laitteen selaimessa: lataa silloin varmuuskopio ennen kuin vaihdat puhelinta tai tyhjennät selaimen tiedot.</p>
           <div class="mt-4 grid gap-2 sm:grid-cols-2">
             <button type="button" id="export" class="btn-secondary"><i data-lucide="download"></i>Lataa varmuuskopio</button>
             <button type="button" id="import" class="btn-secondary"><i data-lucide="upload"></i>Palauta varmuuskopio</button>
@@ -342,11 +369,36 @@
 
   <dialog id="wipe-dialog" class="dialog" aria-labelledby="wipe-title">
     <h2 id="wipe-title" class="card-title">Poistetaanko kaikki treenit?</h2>
-    <p class="mt-2 text-muted">Poistoa ei voi perua, ellei sinulla ole varmuuskopiota.</p>
+    <p id="wipe-text" class="mt-2 text-muted"></p>
     <form method="dialog" class="mt-5 grid grid-cols-2 gap-2">
       <button value="cancel" class="btn-secondary">Peruuta</button>
       <button value="wipe" class="btn-danger">Poista treenit</button>
     </form>
+  </dialog>
+
+  <!-- Ohje, kun selain ei avaa asennusta itse (iPhone aina, Android joskus) -->
+  <dialog id="install-dialog" class="dialog" aria-labelledby="install-dialog-title">
+    <h2 id="install-dialog-title" class="card-title">Tallenna sovellus puhelimeen</h2>
+    <div id="install-ios" hidden>
+      <ol class="steps mt-3">
+        <li>Paina selaimen Jaa-painiketta <i data-lucide="share"></i>. Jos sitä ei näy, paina ensin <i data-lucide="ellipsis"></i>.</li>
+        <li>Valitse <strong>Lisää Koti-valikkoon</strong>. Se voi olla listan alaosassa.</li>
+        <li>Paina <strong>Lisää</strong>.</li>
+      </ol>
+      <p class="mt-3 text-sm text-muted">Jos valintaa ei löydy, avaa sivu Safarissa.</p>
+    </div>
+    <div id="install-android" hidden>
+      <ol class="steps mt-3">
+        <li>Avaa selaimen valikko <i data-lucide="ellipsis-vertical"></i>.</li>
+        <li>Valitse <strong>Lisää aloitusnäytölle</strong> tai <strong>Asenna sovellus</strong>.</li>
+      </ol>
+      <p class="mt-3 text-sm text-muted">Jos valintaa ei löydy, avaa sivu Chromessa.</p>
+    </div>
+    <div id="install-move" class="mt-4 rounded-xl bg-canvas p-3" hidden>
+      <p class="text-sm"><strong>Siirrä myös treenisi.</strong> Tallennettu sovellus alkaa tyhjästä. <span id="install-move-account" hidden>Kirjaudu tilillesi täällä ja uudessa sovelluksessa, niin treenit tulevat mukaan. Ilman tiliä:</span> Lataa varmuuskopio nyt ja palauta se uudessa sovelluksessa: Profiili → Omat tiedot.</p>
+      <button type="button" id="install-backup" class="btn-secondary mt-3"><i data-lucide="download"></i>Lataa varmuuskopio</button>
+    </div>
+    <form method="dialog" class="mt-5"><button class="btn-primary">Selvä</button></form>
   </dialog>
 
   <!-- Tilin ja kavereiden varmistukset. social.js täyttää tekstit. -->
@@ -362,8 +414,10 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
-  <script defer src="social.js?v=5"></script>
+  <script defer src="social.js?v=6"></script>
 
+  <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
+  <script defer src="install.js?v=6"></script>
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>
 </html>

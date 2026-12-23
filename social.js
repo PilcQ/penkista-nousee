@@ -1,10 +1,10 @@
 'use strict';
 
-/* Käyttäjätilit, kutsulinkit ja kaverit (Supabase).
+/* Käyttäjätilit, treenien synkronointi, kutsulinkit ja kaverit (Supabase).
    Ladataan app.js:n jälkeen ja käyttää sen apufunktioita. Sovellus toimii ilman tätäkin tiedostoa.
 
-   Palvelimelle menevät vain lempinimi, kaupunki, raskain nosto ja teoreettinen 1RM.
-   Treenit jäävät laitteelle. Näkyvyyden tarkistaa palvelin: supabase/migrations. */
+   Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto ja teoreettinen 1RM. Treenit ja omat tiedot
+   synkronoidaan vain käyttäjän omille laitteille (sync.js). Näkyvyyden tarkistaa palvelin: supabase/migrations. */
 
 {
   // Julkinen avain on tarkoitettu selaimeen. Tietoihin pääsee vain penkki_*-funktioilla.
@@ -103,6 +103,7 @@
       </form>`;
     }
     return `<form class="sign-in" data-form="email" novalidate>
+      <p class="mt-3 text-sm text-muted">Kirjautuneena treenisi, fiiliksesi, muistiinpanosi ja profiilisi tiedot tallentuvat tilillesi, ja näet ne kaikilla laitteillasi.</p>
       <label class="mt-4 flex min-h-11 items-center gap-3">
         <input name="consent" type="checkbox" class="size-5 shrink-0"> <span>Olen vähintään 13-vuotias ja hyväksyn tietojeni käytön <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">tietosuojaselosteen</a> mukaisesti.</span>
       </label>
@@ -233,7 +234,7 @@
     const box = $('#account');
     if (!user) {
       box.innerHTML = `<h1 class="card-title">Tili</h1>
-        <p class="mt-2 text-muted">Tiliä tarvitset vain kavereita varten. Treenisi pysyvät tällä laitteella.</p>
+        <p class="mt-2 text-muted">Tilillä näet treenisi kaikilla laitteillasi ja voit kutsua kavereita. Ilman tiliä treenisi pysyvät tällä laitteella.</p>
         ${signInHtml()}`;
       return;
     }
@@ -254,11 +255,47 @@
         <p class="mt-3 text-sm text-muted">Jos penkkimaksimisi näkyy kaikille, se pääsee kaikkien käyttäjien Hall of Fameen, kun kaveri on vahvistanut sen. Lempinimesi näkyy siellä vain, jos sekin näkyy kaikille. Muut tiedot näkyvät toistaiseksi vain kavereille. Kutsulinkkisi näyttää aina lempinimesi.</p>
         <button type="submit" class="btn-primary mt-4">${profile ? 'Tallenna näkyvyys' : 'Luo tili'}</button>
       </form>
-      <p class="mt-3 text-sm text-muted">Palvelimelle tallentuvat kirjautumisesi tiedot, tämän lomakkeen tiedot sekä maksimisi, jos jaat ne. Treenit pysyvät tällä laitteella. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
+      <p id="sync-status" class="mt-3 text-sm"></p>
+      <p class="mt-3 text-sm text-muted">Treenit, fiilikset, muistiinpanot ja profiilin tiedot näkyvät sovelluksessa vain sinulle. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
       <div class="mt-2 flex flex-wrap gap-x-6">
         <button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="sign-out">Kirjaudu ulos</button>
         <button type="button" class="min-h-11 text-sm font-semibold text-red-700" data-social="delete">Poista tili</button>
       </div>`;
+    renderSyncStatus();
+  }
+
+  const isAttached = () => user !== null && state.owner === user.id;
+  const sessionCount = (n) => `${n} ${n === 1 ? 'treeni' : 'treeniä'}`;
+
+  function renderSyncStatus() {
+    const status = $('#sync-status');
+    if (!status) return;
+    const waiting = state.unsent.length + Object.keys(state.unsentProfile).length;
+    status.textContent = !isAttached() ? 'Treenisi eivät vielä synkronoidu. Ota synkronointi käyttöön sivun yläreunasta.'
+      : waiting === 0 ? 'Treenisi ja tietosi ovat tallessa tililläsi ✓'
+      : 'Uusimmat muutokset ovat vielä vain tällä laitteella. Ne lähtevät tilillesi, kun verkkoyhteys toimii.';
+  }
+
+  /** Treenit, joista pitää kysyä, kuuluvatko ne kirjautuneelle. null, jos kysyttävää ei ole. */
+  function offeredSessions() {
+    if (!user) return null;
+    if (!isAttached()) return state.sessions;
+    const device = state.skipDevice ? null : readSlot(null);
+    return device?.sessions.length ? device.sessions : null;
+  }
+
+  function renderOffer() {
+    const box = $('#sync-offer');
+    const sessions = offeredSessions();
+    box.hidden = sessions === null;
+    if (sessions === null) return;
+    const n = sessions.length;
+    box.innerHTML = `<h2 class="card-title">Näytä treenisi kaikilla laitteillasi</h2>
+      <p class="mt-2">${n === 0 ? 'Treenisi ja profiilisi tiedot tallentuvat tilillesi.'
+    : `Tällä laitteella on ${sessionCount(n)}. ${n === 1 ? 'Se yhdistetään' : 'Ne yhdistetään'} tilisi treeneihin, eikä mitään poisteta.`}</p>
+      <p class="mt-2 text-sm text-muted">Tilille tallentuvat treenit, fiilikset, muistiinpanot, nimi, tavoite, sukupuoli, syntymävuosi ja paino. Sovelluksessa ne näkyvät vain sinulle. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
+      <button type="button" class="btn-primary mt-4" data-social="attach">${n === 0 ? 'Ota käyttöön' : 'Tallenna tililleni'}</button>
+      ${n === 0 ? '' : `<button type="button" class="btn-secondary mt-2" data-social="not-mine">${n === 1 ? 'Treeni ei ole minun' : 'Treenit eivät ole minun'}</button>`}`;
   }
 
   /* ---------- Tiedot palvelimelta ---------- */
@@ -289,8 +326,98 @@
     await loadFriends();
   }
 
+  /* ---------- Treenien synkronointi ---------- */
+
+  /** Ottaa käyttöön kirjautuneen treenit, jos ne ovat jo tällä laitteella. Muuten yhdistämisestä kysytään,
+      paitsi jos käyttäjä juuri hyväksyi tallennuksen kirjautuessaan eikä laitteella ole treenejä. */
+  function enterAccount(justSignedIn) {
+    if (user && !isAttached()) {
+      const own = readSlot(user.id);
+      if (own) switchState(own);
+      else if (justSignedIn && state.sessions.length === 0) attach(state.owner === null);
+    }
+    renderOffer();
+    renderSyncStatus();
+  }
+
+  /** Liittää laitteen tiedot tiliin. Jos ne eivät ole käyttäjän omia, ne jäävät talteen ja tili alkaa tyhjästä. */
+  function attach(mine) {
+    const next = adoptState(mine ? state : defaultState(), user.id, defaultState());
+    next.skipDevice = !mine && state.owner === null;
+    if (!mine || state.owner !== null) return switchState(next);
+    const previous = state;
+    state = next;
+    if (!saveState()) { state = previous; return false; }
+    renderAll();
+    return true;
+  }
+
+  function acceptOffer() {
+    if (!isAttached()) {
+      if (!attach(true)) return;
+    } else {
+      const device = readSlot(null);
+      const previous = state;
+      state = addSessions(state, device.sessions);
+      if (!saveState()) { state = previous; return; }
+      writeStored(slotKey(null), { ...device, sessions: [] });
+      renderAll();
+    }
+    renderOffer();
+    return syncAccount().then(() => {
+      showToast(state.unsent.length === 0 ? 'Treenisi ovat nyt tililläsi.' : 'Treenit lähtevät tilillesi, kun verkkoyhteys toimii.');
+    });
+  }
+
+  function declineOffer() {
+    if (!isAttached()) attach(false);
+    else { state.skipDevice = true; saveState(); }
+    renderOffer();
+    renderSyncStatus();
+  }
+
+  /** Lähettää laitteen muutokset ja hakee muiden laitteiden muutokset. */
+  async function syncWorkouts() {
+    while (isAttached()) {
+      const owner = user.id;
+      const batch = nextBatch(state);
+      const result = await call('penkki_sync_workouts', {
+        p_user: owner, p_since: state.seq, p_add: batch.add, p_delete: batch.remove, p_profile: batch.profile,
+      });
+      if (state.owner !== owner) return;   // käyttäjä vaihtui haun aikana
+      const previous = state;
+      const next = applySync(state, batch, result, normalizeState);
+      // Turha tallennus herättäisi muut välilehdet synkronoimaan loputtomasti.
+      if (JSON.stringify(next) === JSON.stringify(previous)) return;
+      state = next;
+      if (!saveState()) { state = previous; return; }
+      renderResults();
+      if (!profileFormEdited) renderProfileForm();
+      if (next.unsent.length === 0 || next.unsent.length >= previous.unsent.length) return;
+    }
+  }
+
+  let syncing = null;
+  let syncAgain = false;
+
+  /** Synkronoi treenit ja sitten maksimit. Kesken olevan aikana tullut pyyntö ajetaan heti sen perään. */
+  function syncAccount() {
+    if (syncing) { syncAgain = true; return syncing; }
+    if (!db || !user) return Promise.resolve();
+    syncing = (async () => {
+      do {
+        syncAgain = false;
+        await syncWorkouts();
+        await sendMaxes();   // vasta kun kaikkien laitteiden treenit ovat mukana
+      } while (syncAgain);
+    })()
+      .catch((error) => console.error('Synkronointi epäonnistui, yritetään seuraavalla kerralla', error))
+      .finally(() => { syncing = null; renderSyncStatus(); });
+    return syncing;
+  }
+
   /** Lähettää omat maksimit, jos ne ovat muuttuneet tällä laitteella edellisen lähetyksen jälkeen. */
-  async function sync() {
+  async function sendMaxes() {
     if (!profile) return;
     const round = (n) => Math.round(n * 10) / 10;
     const lift = getRecord(sessionWeight).best;
@@ -384,7 +511,8 @@
     await loadUser(data.user);
     renderFriends();
     renderAccount();
-    sync();
+    enterAccount(true);
+    syncAccount();
     await afterSignIn();
   }
 
@@ -455,11 +583,24 @@
   }
 
   async function signOut() {
+    if (isAttached()) {
+      if (!await confirmDialog('Kirjaudutaanko ulos?', 'Treenisi poistuvat näkyvistä tällä laitteella. Ne säilyvät tallessa, ja näet ne taas, kun kirjaudut.', 'Kirjaudu ulos')) return;
+      await syncAccount();
+    }
+    await endSession();
+  }
+
+  async function endSession() {
     const { error } = await db.auth.signOut({ scope: 'local' });
     if (error) throw error;
+    if (isAttached()) {
+      state.skipDevice = false;   // kysytään uudelleen, jos laitteelle kirjataan treenejä ilman kirjautumista
+      switchState(readSlot(null) ?? defaultState());
+    }
     await loadUser(null);
     renderFriends();
     renderAccount();
+    renderOffer();
   }
 
   async function saveAccount(form) {
@@ -477,7 +618,7 @@
     });
     await loadUser(user);
     writeStored(SENT_KEY, null);   // näkyviin vaihdettu tulos pitää lähettää uudelleen
-    await sync();
+    await syncAccount();
     renderAccount();
     renderFriends();
     showToast(isNew ? 'Tili on valmis.' : 'Tallennettu.');
@@ -485,7 +626,18 @@
     else if (isNew) location.hash = '#kaverit';
   }
 
+  /** Tilin poiston jälkeen treenit jäävät laitteelle ilman tiliä. */
+  function keepOnDevice() {
+    if (!isAttached()) return;
+    const device = readSlot(null);
+    state = addSessions(releaseState(state), device?.sessions ?? []);
+    if (saveState()) writeStored(slotKey(null), null);
+    renderAll();
+  }
+
   const ACTIONS = {
+    attach: acceptOffer,
+    'not-mine': declineOffer,
     'sign-in': signIn,
     'sign-out': signOut,
     'other-email': () => { writeStored(EMAIL_KEY, null); renderFriends(); renderAccount(); },
@@ -520,10 +672,11 @@
       showToast('Kaveri poistettu.');
     },
     delete: async () => {
-      if (!await confirmDialog('Poistetaanko tili?', 'Lempinimesi, jaetut tuloksesi ja kaverisi poistuvat palvelimelta pysyvästi. Tämän laitteen treenit säilyvät.', 'Poista tili')) return;
+      if (!await confirmDialog('Poistetaanko tili?', 'Treenisi, tietosi ja kaverisi poistuvat palvelimelta pysyvästi. Tällä laitteella olevat treenit säilyvät täällä.', 'Poista tili')) return;
       await call('penkki_delete_account');
       writeStored(SENT_KEY, null);
-      await signOut();
+      keepOnDevice();
+      await endSession();
       showToast('Tili poistettu.');
     },
   };
@@ -531,7 +684,7 @@
   const FORMS = { account: saveAccount, email: sendEmailCode, 'email-code': verifyEmailCode, 'friend-code': addByCode };
 
   function bindSocialEvents() {
-    for (const id of ['#social', '#account']) {
+    for (const id of ['#social', '#account', '#sync-offer']) {
       $(id).addEventListener('click', (e) => {
         const button = e.target.closest('[data-social]');
         if (button) run(button, () => ACTIONS[button.dataset.social](button));
@@ -546,6 +699,18 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden || !profile) return;
       refresh().then(renderFriends, (error) => console.error('Kavereiden päivitys epäonnistui', error));
+    });
+  }
+
+  /** Muiden laitteiden muutokset haetaan sovellukseen palatessa ja verkkoyhteyden palautuessa. */
+  function bindSyncEvents() {
+    window.addEventListener('online', syncAccount);
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden) return;
+      const { data: { session }, error } = await db.auth.getSession();
+      // Toisessa välilehdessä on vaihdettu käyttäjää tai kirjauduttu ulos.
+      if (!error && (session?.user.id ?? null) !== (user?.id ?? null)) location.reload();
+      else syncAccount();
     });
   }
 
@@ -580,6 +745,7 @@
     else google = await googleEnabled();   // ilman istuntoa verkkovirhe näytetään käyttäjälle
     if (!session && !google && !EMAIL_SIGN_IN) throw new Error('Mikään kirjautumistapa ei ole päällä');
 
+    bindSyncEvents();   // ennen verkkohakuja: treenit lähtevät, vaikka sovellus avattaisiin ilman yhteyttä
     await loadUser(session?.user ?? null);
     const stored = readStored(INVITE_KEY);
     if (stored?.token) {
@@ -591,14 +757,15 @@
     renderFriends();
     renderAccount();
     bindSocialEvents();
-    sync();
+    enterAccount(signedIn && session !== null);
+    syncAccount();
 
     if (failed || (signedIn && !session)) showToast('Kirjautuminen ei onnistunut. Yritä uudelleen.');
     else if (signedIn) await afterSignIn();
     else if (invited) location.hash = '#kaverit';
   }
 
-  window.syncMaxes = sync;
+  window.syncAccount = syncAccount;
   start().catch((error) => {
     console.error('Tilien käynnistys epäonnistui', error);
     const status = $('#social-status');   // puuttuu, jos kaverit ehdittiin jo näyttää

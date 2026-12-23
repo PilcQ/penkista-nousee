@@ -1,0 +1,130 @@
+'use strict';
+
+/* Treenien ja omien tietojen yhdistäminen laitteen ja tilin välillä. Ei sivun käsittelyä eikä verkkoa.
+   Jokainen funktio palauttaa uuden tilan ja jättää vanhan ennalleen.
+
+   Tilan synkronointikentät (app.js: defaultState):
+     owner        tili, jolle tilan treenit kuuluvat, tai null, jos ne ovat vain tällä laitteella
+     seq          viimeisin palvelimelta haettu muutosnumero
+     deleted      poistettujen treenien tunnisteet: poistettu ei palaa toiselta laitteelta
+     unsent       treenit, joiden lisäys tai poisto pitää vielä lähettää
+     unsentProfile { kenttä: muutoksen aika ms }, omien tietojen lähettämättömät muutokset
+     skipDevice   true, kun käyttäjä on kertonut, etteivät laitteen tilittömät treenit ole hänen */
+
+const PROFILE_FIELDS = ['name', 'goal', 'sex', 'birthYear', 'bodyWeight'];
+const SYNC_BATCH = 200;   // muutoksia yhdessä lähetyksessä
+
+const union = (a, b) => [...new Set([...a, ...b])];
+
+/** Tunniste palautetulle treenille: a, a~2, a~3... Poistettu tunniste ei kelpaa uudelleen. */
+function freeId(id, deleted) {
+  let next = id;
+  while (deleted.has(next)) {
+    const [, base, n] = /^(.*)~(\d+)$/.exec(next) ?? [null, next, 1];
+    next = `${base}~${Number(n) + 1}`;
+  }
+  return next;
+}
+
+/** Lisää treenit. Jo tallessa olevaa ei lisätä kahdesti, ja aiemmin poistettu saa uuden tunnisteen. */
+function addSessions(state, sessions) {
+  const deleted = new Set(state.deleted);
+  const known = new Set(state.sessions.map((s) => s.id));
+  const added = [];
+  for (const session of sessions) {
+    const id = freeId(session.id, deleted);
+    if (known.has(id)) continue;
+    known.add(id);
+    added.push({ ...session, id });
+  }
+  const unsent = state.owner === null ? state.unsent : union(state.unsent, added.map((s) => s.id));
+  return { ...state, sessions: [...state.sessions, ...added], unsent };
+}
+
+function removeSessions(state, ids) {
+  const gone = new Set(ids);
+  const next = { ...state, sessions: state.sessions.filter((s) => !gone.has(s.id)) };
+  if (state.owner === null) return next;
+  return { ...next, deleted: union(state.deleted, ids), unsent: union(state.unsent, ids) };
+}
+
+/** Muuttaa omia tietoja ja merkitsee muuttuneet kentät lähetettäviksi. */
+function setProfileFields(state, values, now) {
+  const changed = PROFILE_FIELDS.filter((key) => key in values && values[key] !== state[key]);
+  const next = { ...state };
+  for (const key of changed) next[key] = values[key];
+  if (state.owner !== null) next.unsentProfile = { ...state.unsentProfile, ...Object.fromEntries(changed.map((key) => [key, now])) };
+  return next;
+}
+
+/** Liittää laitteen tiedot tiliin. Vain täytetyt kentät lähetetään, eikä aika 0 korvaa tilillä jo olevaa tietoa. */
+function adoptState(state, owner, defaults) {
+  const filled = PROFILE_FIELDS.filter((key) => state[key] !== defaults[key]);
+  return {
+    ...state,
+    owner,
+    seq: 0,
+    deleted: [],
+    unsent: state.sessions.map((s) => s.id),
+    unsentProfile: Object.fromEntries(filled.map((key) => [key, 0])),
+    skipDevice: false,
+  };
+}
+
+/** Irrottaa tiedot tilistä. Treenit ja omat tiedot jäävät laitteelle. */
+const releaseState = (state) => ({
+  ...state, owner: null, seq: 0, deleted: [], unsent: [], unsentProfile: {}, skipDevice: false,
+});
+
+/** Seuraava lähetettävä erä. */
+function nextBatch(state) {
+  const ids = new Set(state.unsent.slice(0, SYNC_BATCH));
+  const deleted = new Set(state.deleted);
+  return {
+    add: state.sessions.filter((s) => ids.has(s.id)),
+    remove: [...ids].filter((id) => deleted.has(id)),
+    profile: Object.fromEntries(Object.entries(state.unsentProfile).map(([key, at]) => [key, { value: state[key], at }])),
+  };
+}
+
+/** Yhdistää palvelimen vastauksen tilaan, joka on voinut muuttua lähetyksen aikana.
+    `clean` tarkistaa treenit ja omat tiedot samoilla säännöillä kuin laitteelta luettaessa. */
+function applySync(state, batch, { seq, rows, profile }, clean) {
+  const deleted = new Set(state.deleted);
+  const sessions = new Map(state.sessions.map((s) => [s.id, s]));
+  const unsent = new Set(state.unsent);
+  const incoming = new Map(clean({ sessions: rows.map((r) => r.data) }).sessions.map((s) => [s.id, s]));
+  for (const { id, data } of rows) {
+    if (data === null) {
+      sessions.delete(id);
+      deleted.add(id);
+      unsent.delete(id);
+    } else if (!deleted.has(id)) {   // lähetyksen aikana poistettu odottaa vielä poiston lähetystä
+      if (incoming.has(id) && !sessions.has(id)) sessions.set(id, incoming.get(id));
+      unsent.delete(id);
+    }
+  }
+
+  const next = { ...state };
+  const unsentProfile = { ...state.unsentProfile };
+  for (const key of PROFILE_FIELDS) {
+    if (!profile[key]) continue;
+    // Lähetyksen aikana muutettu kenttä jää odottamaan seuraavaa lähetystä.
+    if (key in unsentProfile && unsentProfile[key] !== batch.profile[key]?.at) continue;
+    delete unsentProfile[key];
+    next[key] = clean({ [key]: profile[key].value })[key];
+  }
+  return {
+    ...next,
+    seq: Math.max(state.seq, seq),
+    sessions: [...sessions.values()],
+    deleted: [...deleted],
+    unsent: [...unsent],
+    unsentProfile,
+  };
+}
+
+// Selaimessa nämä ovat app.js:n ja social.js:n käytössä sellaisinaan, Nodessa testit lataavat ne tästä.
+if (typeof module !== 'undefined') {
+  module.exports = { SYNC_BATCH, addSessions, removeSessions, setProfileFields, adoptState, releaseState, nextBatch, applySync };
+}
