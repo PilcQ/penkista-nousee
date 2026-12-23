@@ -9,6 +9,14 @@
 /* ---------- Asetukset ---------- */
 
 const STORAGE_KEY = 'penkista-nousee:v1';
+const FREQUENCY_DAYS = 28;   // treenitiheyden keskiarvo lasketaan näiltä päiviltä
+const FREQUENCY_WEEKS = 8;   // pylväinä näytettävät kalenteriviikot
+const BREAK_DAYS = 8;        // yli viikko edellisestä treenistä: kevyt muistutus
+const LONG_BREAK_DAYS = 21;  // voima alkaa heiketä noin 3 viikon jälkeen (https://pubmed.ncbi.nlm.nih.gov/23529287/)
+// Kolme treenipäivää peräkkäin: lepomuistutus. Penkin voima palautuu tutkimuksissa 1–2 päivässä ja
+// lihasarkuus 2–3 päivässä (https://pubmed.ncbi.nlm.nih.gov/20625191/, https://pubmed.ncbi.nlm.nih.gov/30779596/).
+const REST_STREAK_DAYS = 3;
+const MAX_WEEKLY_DAYS = 3;   // seuraavaa penkkipäivää ehdotettaessa tavoitellaan 2–3 treeniä viikossa
 const LIMITS = {
   weight: { min: 20, max: 250, step: 2.5 },
   reps: { min: 1, max: 20, step: 1 },
@@ -81,6 +89,22 @@ function parseIsoDate(iso) {
 const isIsoDate = (iso) =>
   typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) && toIsoDate(parseIsoDate(iso)) === iso;
 const formatDate = (iso) => parseIsoDate(iso).toLocaleDateString('fi-FI');
+
+/** Päivä, joka on annetun määrän päiviä myöhemmin (tai aiemmin, jos määrä on negatiivinen). */
+function addDays(iso, days) {
+  const date = parseIsoDate(iso);
+  date.setDate(date.getDate() + days);
+  return toIsoDate(date);
+}
+/** Kokonaiset päivät kahden päivän välillä. Pyöristys korjaa kesäajan vaihteen. */
+const daysBetween = (from, to) => Math.round((parseIsoDate(to) - parseIsoDate(from)) / 86400000);
+/** Viikon maanantai. */
+const mondayOf = (iso) => addDays(iso, -((parseIsoDate(iso).getDay() + 6) % 7));
+/** Viikkonumero (ISO 8601): viikko kuuluu vuoteen, johon sen torstai osuu. */
+function weekNumber(monday) {
+  const thursday = addDays(monday, 3);
+  return 1 + Math.floor(daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday) / 7);
+}
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -176,6 +200,34 @@ const input = { weight: 60, reps: 5 };
 const sortedSessions = () =>
   [...state.sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
 
+/** Päivät, joina on treenattu, vanhimmasta uusimpaan. Saman päivän treenit ovat yksi käynti. */
+const trainingDays = () =>
+  [...new Set(state.sessions.map((s) => s.date))].filter((date) => date <= toIsoDate()).sort();
+
+/** Montako päivää peräkkäin on treenattu viimeisimpään treenipäivään asti. */
+function trainingStreak(days) {
+  let streak = 1;
+  while (streak < days.length && daysBetween(days[days.length - 1 - streak], days[days.length - 1]) === streak) streak += 1;
+  return streak;
+}
+
+/** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä. */
+function nextTrainingDay(days, today = toIsoDate()) {
+  const last = days[days.length - 1];
+  const earliest = addDays(last, 2);
+  const recent = days.filter((date) => daysBetween(date, earliest) < 7).length;
+  const restDays = recent >= MAX_WEEKLY_DAYS ? 2 : 1;
+  const date = addDays(last, restDays + 1);
+  return { date: date > today ? date : today, restDays };
+}
+
+/** Käynnit viikossa viimeisten 28 päivän ajalta. Alussa jaetaan vain kuluneilla viikoilla. */
+function trainingFrequency(days, today = toIsoDate()) {
+  const recent = days.filter((date) => daysBetween(date, today) < FREQUENCY_DAYS).length;
+  const weeksSinceStart = Math.ceil((daysBetween(days[0], today) + 1) / 7);
+  return recent / Math.min(FREQUENCY_DAYS / 7, weeksSinceStart);
+}
+
 /** Ennätystreeni valitulla mittarilla (sessionMax tai sessionWeight) ja tieto siitä, onko uusin treeni ennätys. */
 function getRecord(metric = sessionMax) {
   const sessions = sortedSessions();
@@ -215,6 +267,51 @@ function renderHeader() {
   const name = state.name || 'Nostaja';
   $('#user-line').textContent = `${name} • Taso ${levelFor(best ? sessionMax(best) : 0)}`;
   $('#avatar').textContent = [...name][0].toLocaleUpperCase('fi');
+}
+
+/** Muistutus tauosta tai levosta, tai null. Tauko päättyy uuteen treeniin ja lepomuistutus yhteen lepopäivään. */
+function getReminder(days, today = toIsoDate()) {
+  if (days.length === 0) return null;
+  const sinceLast = daysBetween(days[days.length - 1], today);
+  if (sinceLast >= BREAK_DAYS) {
+    return {
+      title: `Edellisestä treenistä on ${sinceLast} päivää`,
+      text: sinceLast >= LONG_BREAK_DAYS
+        ? 'Voima alkaa yleensä heiketä noin kolmen viikon tauon jälkeen. Aloita tavallista kevyemmillä painoilla.'
+        : 'Yksikin treeni viikossa auttaa pitämään kehitystä yllä.',
+    };
+  }
+  const streak = trainingStreak(days);
+  if (sinceLast <= 1 && streak >= REST_STREAK_DAYS) {
+    return {
+      title: `Treenasit ${streak} päivänä peräkkäin`,
+      text: 'Muista levätäkin, niin tulokset pääsevät kasvamaan. Penkkitreenistä palautuminen vie yleensä 1–2 päivää, raskaasta treenistä joskus 3.',
+    };
+  }
+  return null;
+}
+
+function renderReminder() {
+  const reminder = getReminder(trainingDays());
+  $('#reminder').hidden = reminder === null;
+  if (reminder === null) return;
+  $('#reminder-title').textContent = reminder.title;
+  $('#reminder-text').textContent = reminder.text;
+}
+
+function renderNextDay() {
+  const days = trainingDays();
+  $('#next-day').hidden = days.length === 0;
+  if (days.length === 0) return;
+  const today = toIsoDate();
+  const { date, restDays } = nextTrainingDay(days, today);
+  const inDays = daysBetween(today, date);
+  const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
+  const shortDate = parseIsoDate(date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
+  $('#next-day-value').textContent = inDays === 0 ? 'Tänään' : inDays === 1 ? `Huomenna ${shortDate}` : `${dayName} ${shortDate}`;
+  $('#next-day-text').textContent = inDays === 0 ? 'Olet ehtinyt palautua edellisestä treenistä.'
+    : restDays === 1 ? 'Yksi lepopäivä väliin, niin voima ehtii palautua.'
+    : 'Treenejä on kertynyt tiheään, joten kaksi lepopäivää väliin.';
 }
 
 function renderHero() {
@@ -437,6 +534,29 @@ function renderChart() {
   });
 }
 
+/* ---------- Treenitiheys ---------- */
+
+function renderFrequency() {
+  const days = trainingDays();
+  $('#frequency').hidden = days.length === 0;
+  if (days.length === 0) return;
+
+  $('#frequency-value').textContent = `${formatPlain(trainingFrequency(days))} × viikossa`;
+  const thisMonday = mondayOf(toIsoDate());
+  const weeks = Array.from({ length: FREQUENCY_WEEKS }, (_, i) => {
+    const monday = addDays(thisMonday, 7 * (i - FREQUENCY_WEEKS + 1));
+    const nextMonday = addDays(monday, 7);
+    return { number: weekNumber(monday), count: days.filter((date) => date >= monday && date < nextMonday).length };
+  });
+  $('#frequency-weeks').innerHTML = weeks.map(({ number, count }) => `
+    <li>
+      <span class="week-count" aria-hidden="true">${count}</span>
+      <span class="week-bar" style="height: ${count * 12 + 2}px" aria-hidden="true"></span>
+      <span class="week-number" aria-hidden="true">${number}</span>
+      <span class="sr-only">Viikko ${number}: ${count} ${count === 1 ? 'treenipäivä' : 'treenipäivää'}</span>
+    </li>`).join('');
+}
+
 /* ---------- Hall of Fame ---------- */
 
 // Esimerkkikaverit näyttävät uudelle käyttäjälle, miltä lista näyttää. Ne häviävät ensimmäisen oikean kaverin myötä.
@@ -565,11 +685,14 @@ function renderProfile() {
 
 function renderAll() {
   renderHeader();
+  renderReminder();
+  renderNextDay();
   renderHero();
   renderInputs();
   renderForm();
   renderHistory();
   renderChart();
+  renderFrequency();
   renderHallOfFame();
   renderProfile();
   renderComparison();
@@ -655,7 +778,10 @@ function saveLift(event) {
   if (isRecordBy(sessionWeight)) records.push(`Nosto ${formatPlain(sessionWeight(session))} kg`);
   if (isRecordBy(sessionMax)) records.push(`1RM ${formatKg(max)} kg`);
   const isRecord = records.length > 0;
-  showToast(isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg`, { gold: isRecord });
+  // Lomakkeelta ei näe yläreunan lepomuistutusta, joten siitä kerrotaan myös tässä.
+  const days = trainingDays();
+  const restNote = date >= addDays(toIsoDate(), -1) && trainingStreak(days) >= REST_STREAK_DAYS ? '. Muista myös levätä!' : '';
+  showToast(isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord });
   // Pääkortti on lomakkeen yläpuolella: näytetään uusi ennätys heti.
   if (isRecord && oldBest) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -813,8 +939,14 @@ function bindEvents() {
   window.addEventListener('storage', (e) => {
     if (e.key === STORAGE_KEY || e.key === null) { state = loadState(); renderAll(); }
   });
-  // Jos sovellus on ollut auki yön yli, vaihdetaan päivä tähän päivään.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) resetDate(); });
+  // Jos sovellus on ollut auki yön yli, vaihdetaan päivä tähän päivään ja päivitetään päivästä riippuvat tiedot.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    resetDate();
+    renderReminder();
+    renderNextDay();
+    renderFrequency();
+  });
 }
 
 /* ---------- Käynnistys ---------- */

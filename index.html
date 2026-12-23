@@ -58,6 +58,15 @@
       <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div class="grid min-w-0 grid-cols-1 gap-4">
 
+          <!-- Muistutus pitkästä tauosta tai levosta -->
+          <aside id="reminder" class="card reminder" aria-labelledby="reminder-title" hidden>
+            <i data-lucide="calendar-clock"></i>
+            <div class="min-w-0">
+              <p id="reminder-title" class="font-bold"></p>
+              <p id="reminder-text" class="mt-1 text-sm"></p>
+            </div>
+          </aside>
+
           <!-- Teoreettinen 1RM -->
           <article class="rounded-2xl bg-ink p-5 text-white" aria-labelledby="hero-title">
             <div class="flex items-center gap-4 sm:gap-5">
@@ -93,6 +102,13 @@
               <p id="lift-value" class="whitespace-nowrap text-3xl font-extrabold leading-none tracking-tight"></p>
             </div>
           </article>
+
+          <!-- Ehdotus seuraavaksi penkkipäiväksi -->
+          <section id="next-day" class="card" aria-labelledby="next-day-title" hidden>
+            <h2 id="next-day-title" class="text-sm font-medium text-muted">Seuraava hyvä penkkipäivä</h2>
+            <p id="next-day-value" class="text-xl font-extrabold tracking-tight first-letter:uppercase"></p>
+            <p id="next-day-text" class="mt-1 text-sm text-muted"></p>
+          </section>
 
           <!-- Lisää uusi nosto -->
           <form id="lift-form" class="card" novalidate aria-labelledby="form-title">
@@ -163,6 +179,16 @@
               <li class="flex items-center gap-2"><span class="legend-line bg-ink"></span>Raskain nosto <strong id="change-lift" class="ml-auto"></strong></li>
             </ul>
             <div id="chart-box" class="relative mt-4 h-56"><canvas id="chart" role="img"></canvas></div>
+          </section>
+
+          <!-- Treenitiheys: keskiarvo ja käynnit viikoittain -->
+          <section id="frequency" class="card" aria-labelledby="frequency-title" hidden>
+            <div class="flex items-baseline justify-between gap-3">
+              <h2 id="frequency-title" class="card-title">Treenitiheys</h2>
+              <strong id="frequency-value"></strong>
+            </div>
+            <p class="mt-1 text-sm text-muted">Keskiarvo viimeisiltä 4 viikolta. Pylväissä treenipäivät viikkonumeroittain.</p>
+            <ol id="frequency-weeks" class="weeks mt-3"></ol>
           </section>
 
           <!-- Treenihistoria -->

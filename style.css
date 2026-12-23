@@ -183,6 +183,15 @@ input[type="range"]::-moz-range-thumb {
 .icon-btn:hover { background: var(--canvas); color: var(--ink); }
 .icon-btn svg { width: 18px; height: 18px; }
 
+.reminder { display: flex; gap: .75rem; background: #FEF3C7; color: #7A4300; }
+.reminder svg { flex: none; width: 24px; height: 24px; }
+
+/* Treenipäivät viikoittain */
+.weeks { display: grid; grid-template-columns: repeat(8, 1fr); align-items: end; gap: .375rem; text-align: center; }
+.week-count { display: block; font-size: .8125rem; font-weight: 700; }
+.week-bar { display: block; margin: 2px auto 4px; width: 100%; max-width: 28px; border-radius: 4px; background: var(--accent); }
+.week-number { display: block; color: var(--muted); font-size: .75rem; }
+
 .legend-line { flex: none; width: 18px; height: 4px; border-radius: 2px; }
 
 .medal {
