@@ -3,7 +3,7 @@
 /* Käyttäjätilit, treenien synkronointi, kutsulinkit ja kaverit (Supabase).
    Ladataan app.js:n jälkeen ja käyttää sen apufunktioita. Sovellus toimii ilman tätäkin tiedostoa.
 
-   Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto ja teoreettinen 1RM. Treenit ja omat tiedot
+   Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, teoreettinen 1RM, kuukauden kehitys ja annetut tsempit. Treenit ja omat tiedot
    synkronoidaan vain käyttäjän omille laitteille (sync.js). Näkyvyyden tarkistaa palvelin: supabase/migrations. */
 
 {
@@ -170,10 +170,31 @@
         <p class="row-sub">${results.join(' • ') || 'Ei jaettuja tuloksia'}</p>
         ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
         ${f.asks_me ? confirmButtons(f) : ''}
+        ${cheerButtons(f)}
       </div>
       ${f.demo ? demoTag : `<button type="button" class="icon-btn" data-social="remove-friend" data-id="${escapeHtml(f.id)}" aria-label="Poista kaveri ${escapeHtml(name)}"><i data-lucide="user-minus"></i></button>`}
     </li>`;
   };
+
+  const CHEERS = { '🔥': 'tuli', '💪': 'voima', '👏': 'taputus' };
+
+  /** Tsempit kaverin raskaimmalle nostolle. Uusi painallus peruu tsempin. */
+  function cheerButtons(f) {
+    if (f.demo || f.lift === null || isDeclined(f)) return '';
+    return `<div class="cheers mt-2" role="group" aria-label="Tsemppaa ennätystä ${formatPlain(f.lift)} kg">
+      ${Object.entries(CHEERS).map(([emoji, label]) => `<button type="button" data-social="cheer" data-id="${escapeHtml(f.id)}" data-emoji="${emoji}" aria-pressed="${f.cheer === emoji}" aria-label="Tsemppi: ${label}">${emoji}</button>`).join('')}
+    </div>`;
+  }
+
+  /** Kavereiden tsempit omalle ennätykselle. */
+  function ownCheersHtml() {
+    const cheers = friends.filter((f) => f.cheered_me);
+    if (cheers.length === 0) return '';
+    return `<section class="card">
+      <h2 class="card-title">Ennätystäsi tsempataan</h2>
+      <ul class="mt-2">${cheers.map((f) => `<li class="flex min-h-11 items-center gap-3"><span class="text-2xl">${f.cheered_me}</span> <span class="min-w-0 break-words font-semibold">${escapeHtml(f.nickname ?? HIDDEN_NAME)}</span></li>`).join('')}</ul>
+    </section>`;
+  }
 
   const askedIds = () => friends.filter((f) => f.is_asked).map((f) => f.id);
   const pickedIds = () => (picks === null ? askedIds() : friends.filter((f) => picks.has(f.id)).map((f) => f.id));
@@ -271,6 +292,7 @@
       </form>
     </section>
     ${askHtml()}
+    ${ownCheersHtml()}
     ${friends.length === 0 ? demoFriendsHtml() : `<section class="card">
       <h2 class="card-title">Kaverit</h2>
       <ul class="mt-2">${friends.map(friendRow).join('')}</ul>
@@ -286,7 +308,10 @@
     if (typing) $('#friend-code')?.focus({ preventScroll: true });
     drawIcons($('#social'));
     renderRequestCount();
-    setSocial({ friends, everyone, confirmed: profile?.confirmed_lift ?? null, declined: profile?.declined_lift ?? null });
+    setSocial({
+      friends, everyone, confirmed: profile?.confirmed_lift ?? null, declined: profile?.declined_lift ?? null,
+      maxHidden: profile?.vis_max === 'me',
+    });
   }
 
   function renderAccount() {
@@ -393,6 +418,7 @@
       const known = new Set(friends.map((f) => f.id));
       const added = list.find((f) => !known.has(f.id));
       const confirmed = (mine.confirmed_lift ?? 0) > (profile.confirmed_lift ?? 0);
+      const cheered = list.find((f) => f.cheered_me && friends.some((old) => old.id === f.id && old.cheered_me !== f.cheered_me));
       profile = mine;
       friends = list;
       everyone = best;
@@ -400,6 +426,7 @@
       renderFriends();
       if (added) showToast(`${added.nickname ?? HIDDEN_NAME} on nyt kaverisi.`);
       else if (confirmed) showToast(`Kaveri vahvisti nostosi ${formatPlain(mine.confirmed_lift)} kg.`);
+      else if (cheered) showToast(`${cheered.nickname ?? HIDDEN_NAME} tsemppaa ennätystäsi ${cheered.cheered_me}`);
     } catch (error) {
       console.error('Kavereiden päivitys epäonnistui, yritetään seuraavalla kerralla', error);
     }
@@ -516,7 +543,7 @@
     return syncing;
   }
 
-  /** Lähettää omat maksimit, jos ne ovat muuttuneet tällä laitteella edellisen lähetyksen jälkeen. */
+  /** Lähettää omat maksimit ja haasteen kehityksen, jos ne ovat muuttuneet tällä laitteella edellisen lähetyksen jälkeen. */
   async function sendMaxes() {
     if (!profile) return;
     const round = (n) => Math.round(n * 10) / 10;
@@ -526,10 +553,15 @@
     const previous = sent?.user === user.id ? sent : null;
     // Uusi laite ilman treenejä ei saa nollata toisella laitteella tallennettuja tuloksia.
     if (!lift && !previous) return;
-    const next = { user: user.id, lift: lift && round(sessionWeight(lift)), max: max && round(sessionMax(max)) };
-    if (previous && previous.lift === next.lift && previous.max === next.max) return;
+    const month = monthStart(toIsoDate());
+    const next = {
+      user: user.id, lift: lift && round(sessionWeight(lift)), max: max && round(sessionMax(max)),
+      month, growth: ownGrowth(month), growthBefore: ownGrowth(monthStart(month, -1)),
+    };
+    if (previous && Object.keys(next).every((key) => previous[key] === next[key])) return;
     try {
       await call('penkki_save_stats', { p_lift: next.lift, p_max: next.max });
+      await call('penkki_save_growth', { p_month: month, p_growth: next.growth, p_before: next.growthBefore });
       writeStored(SENT_KEY, next);
       await refresh();   // pienentynyt nosto menettää vahvistuksen
       renderFriends();
@@ -787,6 +819,13 @@
       const friend = friends.find((f) => f.id === button.dataset.id);
       await answer(friend, { declined_lift: null },
         () => call('penkki_decline_lift', { p_id: friend.id, p_kg: friend.lift, p_undo: true }));
+    },
+    cheer: async (button) => {
+      const friend = friends.find((f) => f.id === button.dataset.id);
+      const { emoji } = button.dataset;
+      const cheer = friend.cheer === emoji ? null : emoji;
+      await answer(friend, { cheer }, () => call('penkki_cheer', { p_id: friend.id, p_kg: friend.lift, p_emoji: cheer }));
+      document.querySelector(`[data-social="cheer"][data-id="${CSS.escape(friend.id)}"][data-emoji="${emoji}"]`)?.focus({ preventScroll: true });
     },
     ask: async () => {
       const ids = pickedIds();

@@ -186,6 +186,21 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .feelings .emoji { font-size: 1.625rem; line-height: 1.2; }
 @media (max-width: 359px) { .feelings button { font-size: .625rem; letter-spacing: -.02em; } }
 
+/* Tsempit kaverin ennätykselle */
+.cheers { display: flex; gap: .5rem; }
+.cheers button {
+  width: 48px;
+  height: 44px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--canvas);
+  font-size: 1.25rem;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.cheers button:hover { background: var(--line); }
+.cheers button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
+
 /* Numerokenttä − ja + -painikkeilla */
 .stepper { display: flex; align-items: center; gap: .25rem; }
 .stepper button {
