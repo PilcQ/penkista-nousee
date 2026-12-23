@@ -27,7 +27,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <script defer src="trend.js?v=5"></script>
   <script defer src="sync.js?v=6"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="app.js?v=7"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -183,6 +183,7 @@
               <input id="note" type="text" autocomplete="off" enterkeyhint="done" placeholder="Muistiinpano, esim. nukuin huonosti" class="text-input mt-3">
             </div>
 
+            <p class="mt-5 flex items-baseline justify-between gap-3"><span id="total-label" class="font-semibold"></span><strong id="total" class="text-xl"></strong></p>
             <button type="submit" id="save" class="btn-primary mt-4"></button>
           </form>
 

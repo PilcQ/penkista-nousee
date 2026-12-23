@@ -87,6 +87,9 @@ const heaviestSet = (sets) =>
   sets.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a));
 const sessionWeight = (session) => heaviestSet(session.sets).weight;
 
+/** Nostetut kilot yhteensä: jokaisen sarjan toistot × paino. */
+const totalWeight = (sets) => sets.reduce((sum, { weight, reps }) => sum + weight * reps, 0);
+
 /** Lukee numeron, jossa voi olla pilkku tai piste. Palauttaa NaN, jos teksti ei ole luku. */
 function parseNumber(text) {
   const clean = String(text).trim().replace(',', '.');
@@ -444,6 +447,14 @@ function renderInputs() {
   }
   $('#estimate').textContent = `${formatKg(oneRepMax(input))} kg`;
   $('#estimate-note').textContent = input.reps > 10 ? ' (yli 10 toistolla arvio on epätarkempi)' : '';
+  renderTotal();
+}
+
+/** Kertyneet kilot lomakkeen alareunassa. Parhaasta sarjasta summa ei saa näyttää koko treenin kiloilta. */
+function renderTotal() {
+  const all = state.mode === 'all';
+  $('#total-label').textContent = all ? 'Nostettu yhteensä' : 'Tässä sarjassa yhteensä';
+  $('#total').textContent = `${formatPlain(totalWeight(all ? state.draft : [input]))} kg`;
 }
 
 function renderForm() {
@@ -464,6 +475,7 @@ function renderForm() {
       <button type="button" class="icon-btn" data-remove-set="${i}" aria-label="Poista sarja ${i + 1}"><i data-lucide="x"></i></button>
     </li>`).join('');
   drawIcons($('#draft-sets'));
+  renderTotal();
 }
 
 function renderFeelings() {
@@ -502,6 +514,7 @@ function renderHistory() {
       <div class="row-main">
         <p class="font-semibold">${formatDate(session.date)}${felt ? ` <span role="img" aria-label="${felt.label}" title="${felt.label}">${felt.emoji}</span>` : ''}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
+        <p class="row-sub">${session.mode === 'all' ? 'Yhteensä' : 'Sarjassa yhteensä'}: <strong class="whitespace-nowrap text-ink">${formatPlain(totalWeight(session.sets))} kg</strong></p>
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
       <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
