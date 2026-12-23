@@ -162,6 +162,16 @@
     </li>`;
   };
 
+  /** Kutsulinkki QR-koodina. Ilman kirjastoa näytetään pelkkä kirjoitettava koodi. */
+  function qrHtml() {
+    if (!window.qrcode) return '';
+    const qr = qrcode(0, 'M');   // 0 = pienin koko, johon linkki mahtuu
+    qr.addData(inviteUrl());
+    qr.make();
+    return `<p class="mt-2 text-muted">Kaveri skannaa QR-koodin puhelimensa kameralla ja pääsee kutsuusi.</p>
+      <div class="mx-auto mt-3 max-w-60">${qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true, alt: 'Kutsulinkkisi QR-koodina' })}</div>`;
+  }
+
   function friendsHtml() {
     if (!user) {
       return `<section class="card">
@@ -187,10 +197,10 @@
     </section>
     <section class="card">
       <h2 class="card-title">Kaveri vieressä?</h2>
-      ${friendCode ? `<p class="mt-2 text-muted">Kaveri kirjoittaa tämän koodin omassa sovelluksessaan tähän samaan kohtaan.</p>
+      ${friendCode ? `${qrHtml()}<p class="mt-3 text-muted">${window.qrcode ? 'Jos kaverilla on jo sovellus, hän voi myös kirjoittaa tämän koodin siellä samaan kohtaan:' : 'Kaveri kirjoittaa tämän koodin omassa sovelluksessaan samaan kohtaan:'}</p>
       <p class="mt-3 text-center text-4xl font-extrabold tracking-widest" aria-label="Kaverikoodisi ${[...friendCode.code].join(' ')}">${friendCode.code.slice(0, 3)} ${friendCode.code.slice(3)}</p>
       <p class="mt-2 text-center text-sm text-muted">Voimassa klo ${new Date(friendCode.expires_at).toLocaleTimeString('fi-FI', { hour: 'numeric', minute: '2-digit' })} asti</p>`
-    : `<p class="mt-2 text-muted">Näytä koodi kaverille tai kirjoita kaverin koodi.</p>
+    : `<p class="mt-2 text-muted">Näytä QR-koodi kaverille tai kirjoita kaverin koodi.</p>
       <button type="button" class="btn-secondary mt-4" data-social="show-code">Näytä koodini</button>`}
       <form class="mt-4 flex gap-2" data-form="friend-code" novalidate>
         <input id="friend-code" name="code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kaverin koodi" placeholder="Kaverin koodi" class="text-input min-w-0 flex-1">

@@ -42,7 +42,7 @@ Kirjastot: Tailwind CSS, Chart.js, Lucide ja Inter (Google Fonts). Paikallinen k
 
 ## Tilit ja kaverit
 
-Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, teoreettiselle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit pysyvät laitteella.
+Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, teoreettiselle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit pysyvät laitteella.
 
 Koodi on tiedostossa `social.js` ja tietokanta kansiossa `supabase/migrations`. Tietokantana on Supabase-projekti `sveitsi-rinteet-app`, jossa tällä sovelluksella on oma skeema `penkki`. Sovellus käyttää sitä vain `penkki_*`-funktioiden kautta.
 
