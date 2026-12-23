@@ -19,6 +19,13 @@ function installOffer({ platform, installed, closed, invited, sessions }) {
   return { card: row && !closed && !invited && sessions > 0, row };
 }
 
+/** Missä treenit ovat: tilillä ('account'), matkalla tilille ('sending'), vain tällä laitteella ('device') tai null, jos niitä ei ole. */
+function transferState({ sessions, owner, unsent }) {
+  if (sessions.length === 0) return null;
+  if (owner === null) return 'device';
+  return unsent.length === 0 ? 'account' : 'sending';
+}
+
 if (typeof window !== 'undefined') {
   const CLOSED_KEY = 'penkista-nousee:asennus-suljettu';
   const INSTALLED_KEY = 'penkista-nousee:asennettu';
@@ -44,6 +51,9 @@ if (typeof window !== 'undefined') {
     });
     $('#install-card').hidden = !offer.card;
     $('#install-row').hidden = !offer.row;
+    // iPhonessa tallennetulla sovelluksella on oma muistinsa, joten vain tilillä olevat treenit näkyvät siinä.
+    const transfer = platform === 'ios' ? transferState(state) : null;
+    document.querySelectorAll('[data-transfer]').forEach((part) => { part.hidden = part.dataset.transfer !== transfer; });
   };
 
   const closeCard = () => {
@@ -56,10 +66,8 @@ if (typeof window !== 'undefined') {
     if (installPrompt === null) {
       $('#install-ios').hidden = platform !== 'ios';
       $('#install-android').hidden = platform !== 'android';
-      // iPhonessa tallennetulla sovelluksella on oma muistinsa, joten selaimen treenit eivät näy siinä.
-      $('#install-move').hidden = platform !== 'ios' || state.sessions.length === 0;
-      $('#install-move-account').hidden = typeof window.syncAccount !== 'function';   // tilin synkronointi (social.js)
       $('#install-dialog').showModal();
+      $('#install-dialog').focus();   // muuten selain korostaisi ensimmäisen painikkeen
       return;
     }
     const prompt = installPrompt;
@@ -86,7 +94,12 @@ if (typeof window !== 'undefined') {
   document.querySelectorAll('[data-install]').forEach((button) => button.addEventListener('click', install));
   $('#install-close').addEventListener('click', closeCard);
   $('#install-backup').addEventListener('click', exportData);
+  $('#install-account').addEventListener('click', () => {
+    $('#install-dialog').close();
+    location.hash = '#profiili';   // yläreunassa on kirjautuminen tai kysymys treenien tallentamisesta tilille
+    window.scrollTo(0, 0);
+  });
   renderInstall();
 }
 
-if (typeof module !== 'undefined') module.exports = { devicePlatform, installOffer };
+if (typeof module !== 'undefined') module.exports = { devicePlatform, installOffer, transferState };
