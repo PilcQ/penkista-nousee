@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { SYNC_BATCH, addSessions, removeSessions, setProfileFields, adoptState, releaseState, nextBatch, applySync } = require('../sync.js');
+const { SYNC_BATCH, addSessions, removeSessions, replaceSession, setProfileFields, adoptState, releaseState, nextBatch, applySync } = require('../sync.js');
 
 const defaults = () => ({
   name: '', goal: 100, sex: null, birthYear: null, bodyWeight: null, sessions: [],
@@ -63,6 +63,40 @@ test('poiston kumoaminen palauttaa treenin molemmille laitteille', () => {
   assert.deepEqual(ids(b), ['1~2']);
   assert.deepEqual(ids(addSessions(a, w('1'))), ['1~2'], 'sama varmuuskopio kahdesti ei monista');
   assert.deepEqual(ids(addSessions(removeSessions(a, ['1~2']), w('1'))), ['1~3']);
+});
+
+const reps = (state) => state.sessions.map((s) => s.reps);
+
+test('muokattu treeni korvaa vanhan molemmilla laitteilla', () => {
+  const call = server();
+  let a = sync(device(['1', '2']), call);
+  let b = sync(device(), call);
+  a = sync(replaceSession(a, '1', { reps: 5 }), call);
+  b = sync(b, call);
+  for (const s of [a, b]) {
+    assert.deepEqual(ids(s), ['1~2', '2']);
+    assert.equal(s.sessions.find((x) => x.id === '1~2').reps, 5);
+    assert.deepEqual(s.unsent, []);
+  }
+  assert.deepEqual(ids(addSessions(a, w('1'))), ['1~2', '2'], 'vanha varmuuskopio ei tuo muokkaamatonta takaisin');
+});
+
+test('kahdella laitteella ilman verkkoa muokattu treeni ei monistu', () => {
+  const call = server();
+  let a = sync(device(['1']), call);
+  let b = sync(device(), call);
+  a = replaceSession(a, '1', { reps: 5 });
+  b = replaceSession(b, '1', { reps: 6 });
+  a = sync(a, call);
+  b = sync(b, call);
+  a = sync(a, call);
+  assert.deepEqual([ids(a), ids(b)], [['1~2'], ['1~2']]);
+  assert.deepEqual([reps(a), reps(b)], [[5], [5]]);
+});
+
+test('ilman tiliä muokattu treeni säilyttää tunnisteensa', () => {
+  const s = replaceSession(addSessions(defaults(), w('1')), '1', { reps: 5 });
+  assert.deepEqual([ids(s), reps(s), s.deleted, s.unsent], [['1'], [5], [], []]);
 });
 
 test('lähetyksen aikana tehdyt muutokset eivät katoa', () => {

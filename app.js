@@ -478,20 +478,26 @@ function renderForm() {
   renderTotal();
 }
 
+/** Fiilisvaihtoehdot ja muistiinpanon pituus uuden treenin lomakkeelle ja muokkausikkunaan. */
 function renderFeelings() {
-  $('#feelings').innerHTML = FEELINGS.map(({ id, emoji, label }) => `
+  const buttons = FEELINGS.map(({ id, emoji, label }) => `
     <button type="button" data-feeling="${id}" aria-label="${label}">
       <span class="emoji" aria-hidden="true">${emoji}</span><span>${label.replace('Super', 'Super&shy;')}</span>
     </button>`).join('');
-  $('#note').maxLength = NOTE_MAX;
+  for (const box of ['#feelings', '#edit-feelings']) $(box).innerHTML = buttons;
+  for (const note of ['#note', '#edit-note']) $(note).maxLength = NOTE_MAX;
   setFeeling(null);
+}
+
+function markFeeling(box, id) {
+  $(box).querySelectorAll('[data-feeling]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.feeling === id));
+  });
 }
 
 function setFeeling(id) {
   feeling = id;
-  document.querySelectorAll('[data-feeling]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.feeling === id));
-  });
+  markFeeling('#feelings', id);
 }
 
 function resetDate() {
@@ -507,7 +513,8 @@ function renderHistory() {
 
   list.innerHTML = visible.map((session) => {
     // Kaikki sarjat -treenistä näytetään jokainen sarja, muuten vain paras.
-    const sets = session.sets.map((s) => `${formatPlain(s.weight)} × ${s.reps}`).join(', ');
+    const sets = session.sets.map((s, i) =>
+      `<span class="whitespace-nowrap">${formatPlain(s.weight)} × ${s.reps}${i < session.sets.length - 1 ? ',' : ''}</span>`).join(' ');
     const felt = FEELINGS.find((f) => f.id === session.feeling);
     return `
     <li class="row">
@@ -517,8 +524,13 @@ function renderHistory() {
         <p class="row-sub">${session.mode === 'all' ? 'Yhteensä' : 'Sarjassa yhteensä'}: <strong class="whitespace-nowrap text-ink">${formatPlain(totalWeight(session.sets))} kg</strong></p>
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
-      <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
-      <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
+      <div class="shrink-0 text-right">
+        <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
+        <div class="flex justify-end gap-3">
+          <button type="button" class="icon-btn" data-edit-session="${escapeHtml(session.id)}" aria-label="Muokkaa treeniä ${formatDate(session.date)}"><i data-lucide="pencil"></i></button>
+          <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
+        </div>
+      </div>
     </li>`;
   }).join('') || '<li class="row row-sub">Tallentamasi treenit näkyvät tässä.</li>';
   drawIcons(list);
@@ -1039,6 +1051,124 @@ function removeSession(id) {
   });
 }
 
+/* ---------- Tallennetun treenin muokkaus ---------- */
+
+let editing = null;   // avoinna olevan ikkunan treeni: { id, sets, feeling }
+
+function openEdit(id) {
+  const session = state.sessions.find((s) => s.id === id);
+  if (!session) return;
+  editing = { id, sets: session.sets.map((set) => ({ ...set })), feeling: session.feeling };
+  $('#edit-date').max = toIsoDate();
+  $('#edit-date').value = session.date;
+  $('#edit-note').value = session.note;
+  markFeeling('#edit-feelings', session.feeling);
+  $('#edit-error').hidden = true;
+  renderEditSets();
+  $('#edit-dialog').showModal();
+  $('#edit-dialog').focus();   // muuten kohdistus menisi päivään ja avaisi puhelimessa valitsimen
+  $('#edit-dialog').scrollTop = 0;
+}
+
+function renderEditSets() {
+  const { sets } = editing;
+  $('#edit-sets').innerHTML = sets.map(({ weight, reps }, i) => `
+    <li class="edit-set">
+      <span class="row-sub">${i + 1}.</span>
+      <input type="text" inputmode="decimal" autocomplete="off" class="text-input" data-edit="weight" data-index="${i}" value="${formatPlain(weight)}" aria-label="Sarja ${i + 1}, paino kiloina">
+      <span class="row-sub">kg ×</span>
+      <input type="text" inputmode="numeric" autocomplete="off" class="text-input" data-edit="reps" data-index="${i}" value="${reps}" aria-label="Sarja ${i + 1}, toistot">
+      <button type="button" class="icon-btn" data-remove-edit-set="${i}" aria-label="Poista sarja ${i + 1}"${sets.length === 1 ? ' hidden' : ''}><i data-lucide="x"></i></button>
+    </li>`).join('');
+  drawIcons($('#edit-sets'));
+  renderEditSummary();
+}
+
+function renderEditSummary() {
+  $('#edit-summary').textContent = `1RM ${formatKg(sessionMax(editing))} kg, yhteensä ${formatPlain(totalWeight(editing.sets))} kg`;
+}
+
+/** Lukee muutetun kentän. Virheellinen syöte palautuu edelliseen arvoon kuten uuden noston lomakkeella. */
+function readEditField(field) {
+  const set = editing.sets[Number(field.dataset.index)];
+  const key = field.dataset.edit;
+  // Koskematonta arvoa ei pyöristetä: varmuuskopiosta voi tulla muitakin kuin 2,5 kg:n välein olevia painoja.
+  if (field.value !== formatPlain(set[key])) {
+    const value = parseNumber(field.value);
+    if (Number.isFinite(value)) set[key] = snap(value, LIMITS[key]);
+  }
+  field.value = formatPlain(set[key]);
+  renderEditSummary();
+}
+
+function saveEdit(event) {
+  event.preventDefault();
+  $('#edit-sets').querySelectorAll('[data-edit]').forEach(readEditField);   // myös kenttä, jossa kohdistus on vielä
+  const date = $('#edit-date').value;
+  if (!isIsoDate(date) || date > toIsoDate()) {
+    $('#edit-error').hidden = false;
+    $('#edit-date').focus();
+    return;
+  }
+  const { id, sets } = editing;
+  const original = state.sessions.find((s) => s.id === id);
+  const edited = original && {
+    ...original, date, sets, mode: sets.length > 1 ? 'all' : original.mode, feeling: editing.feeling, note: cleanNote($('#edit-note').value),
+  };
+  $('#edit-dialog').close();
+  if (!original) {
+    showToast('Treeni on ehtinyt muuttua tai poistua muualla, joten muutosta ei tallennettu.');
+    return;
+  }
+  if (JSON.stringify(edited) === JSON.stringify(original)) return;
+
+  const previous = state;
+  const { owner } = state;
+  state = replaceSession(state, id, edited);
+  const savedId = state.sessions[state.sessions.length - 1].id;
+  if (!saveState()) { state = previous; return; }
+  renderAll();
+  showToast(`Treeni päivitetty. 1RM ${formatKg(sessionMax(edited))} kg`, {
+    undo: () => {
+      if (state.owner !== owner || !state.sessions.some((s) => s.id === savedId)) return;
+      state = replaceSession(state, savedId, original);
+      saveState();
+      renderAll();
+      showToast('Muutos kumottu.');
+    },
+  });
+}
+
+function bindEditEvents() {
+  $('#edit-form').addEventListener('submit', saveEdit);
+  // Näppäimistön Valmis- tai Siirry-painike sulkee näppäimistön eikä tallenna keskeneräistä muokkausta.
+  $('#edit-form').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches('.text-input')) return;
+    e.preventDefault();
+    e.target.blur();
+  });
+  $('#edit-cancel').addEventListener('click', () => $('#edit-dialog').close());
+  $('#edit-date').addEventListener('change', () => { $('#edit-error').hidden = true; });
+  $('#edit-sets').addEventListener('change', (e) => { if (e.target.dataset.edit) readEditField(e.target); });
+  $('#edit-sets').addEventListener('focusin', (e) => { if (e.target.dataset.edit) e.target.select(); });
+  $('#edit-sets').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-remove-edit-set]');
+    if (!button) return;
+    editing.sets.splice(Number(button.dataset.removeEditSet), 1);
+    renderEditSets();
+  });
+  $('#edit-add-set').addEventListener('click', () => {
+    editing.sets.push({ ...editing.sets[editing.sets.length - 1] });   // useimmiten sama paino kuin edellisessä
+    renderEditSets();
+  });
+  $('#edit-feelings').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-feeling]');
+    if (!button) return;
+    editing.feeling = button.dataset.feeling === editing.feeling ? null : button.dataset.feeling;
+    markFeeling('#edit-feelings', editing.feeling);
+  });
+}
+
 function exportData() {
   // Synkronoinnin tiedot koskevat vain tätä laitetta ja tiliä, joten ne jäävät pois.
   const { owner, seq, deleted, unsent, unsentProfile, skipDevice, ...own } = state;
@@ -1125,9 +1255,12 @@ function bindEvents() {
   });
 
   $('#history').addEventListener('click', (e) => {
-    const button = e.target.closest('[data-remove-session]');
-    if (button) removeSession(button.dataset.removeSession);
+    const button = e.target.closest('[data-remove-session], [data-edit-session]');
+    if (!button) return;
+    if (button.dataset.editSession !== undefined) openEdit(button.dataset.editSession);
+    else removeSession(button.dataset.removeSession);
   });
+  bindEditEvents();
   $('#history-more').addEventListener('click', () => { showAllHistory = !showAllHistory; renderHistory(); });
 
   $('#profile-form').addEventListener('input', () => { profileFormEdited = true; });
