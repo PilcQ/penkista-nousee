@@ -35,6 +35,7 @@
   let friends = [];
   let everyone = null;  // kaikkien käyttäjien vahvistetut nostot
   let invite = null;    // oma kutsulinkki: { token, expires_at }
+  let picks = null;     // vahvistajien tallentamaton valinta: Set kavereiden tunnisteita
   let friendCode = null;   // näytöllä oleva kaverikoodi: { code, expires_at }
   let busy = 0;         // kesken olevat painikkeiden toiminnot
   let loads = 0;        // viimeisimmän haun järjestysnumero: vanhentunut vastaus hylätään
@@ -168,11 +169,55 @@
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
         <p class="row-sub">${results.join(' • ') || 'Ei jaettuja tuloksia'}</p>
         ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
-        ${!f.demo && f.lift !== null && f.confirmed_lift !== f.lift ? confirmButtons(f) : ''}
+        ${f.asks_me ? confirmButtons(f) : ''}
       </div>
       ${f.demo ? demoTag : `<button type="button" class="icon-btn" data-social="remove-friend" data-id="${escapeHtml(f.id)}" aria-label="Poista kaveri ${escapeHtml(name)}"><i data-lucide="user-minus"></i></button>`}
     </li>`;
   };
+
+  const askedIds = () => friends.filter((f) => f.is_asked).map((f) => f.id);
+  const pickedIds = () => (picks === null ? askedIds() : friends.filter((f) => picks.has(f.id)).map((f) => f.id));
+
+  /** Tallennuspainike näkyy, kun valinta on muuttunut tai kukaan valituista ei ole enää vastaamassa. */
+  function askActionHtml() {
+    const ids = pickedIds();
+    const same = ids.length === askedIds().length && ids.every((id) => askedIds().includes(id));
+    if (same && (profile.ask_open || ids.length > 0)) return '';
+    return `<button type="button" class="btn-primary mt-3" data-social="ask">${
+      ids.length === 0 ? 'Pyydä kaikilta kavereilta' : `Pyydä valituilta (${ids.length})`}</button>`;
+  }
+
+  /** Vahvistajien valinta omalle nostolle. Yhdestä kaverista ei ole mitään valittavaa. */
+  function askHtml() {
+    const own = getSharedRecord(sessionWeight).best;
+    const lift = own && sessionWeight(own);
+    if (!own || profile.vis_lift === 'me' || (profile.confirmed_lift ?? 0) >= lift) return '';
+    if (friends.length < 2 && !profile.ask_chosen) return '';
+    const status = !profile.ask_chosen ? 'Pyyntö näkyy nyt kaikille kavereillesi.'
+      : profile.ask_open ? 'Pyyntö näkyy nyt vain valitsemillesi kavereille.'
+      : 'Kukaan valitsemistasi kavereista ei ole enää vahvistamassa. Valitse toinen kaveri tai pyydä kaikilta.';
+    const picked = new Set(pickedIds());
+    return `<section class="card">
+      <h2 class="card-title">Kuka vahvistaa nostosi ${formatPlain(lift)} kg?</h2>
+      <p class="mt-2${profile.ask_open ? ' text-muted' : ' font-semibold'}">${status}</p>
+      <fieldset class="mt-2">
+        <legend class="text-sm text-muted">Jos et valitse ketään, pyyntö menee kaikille.</legend>
+        ${friends.map((f) => `<label class="flex min-h-11 items-center gap-3">
+          <input type="checkbox" name="ask" value="${escapeHtml(f.id)}" class="size-5 shrink-0"${picked.has(f.id) ? ' checked' : ''}> <span>${escapeHtml(f.nickname ?? HIDDEN_NAME)}</span>
+        </label>`).join('')}
+      </fieldset>
+      <div id="ask-action">${askActionHtml()}</div>
+      <p class="mt-2 text-sm text-muted">Valinta on voimassa myös seuraaville nostoillesi, kunnes muutat sitä. Muut kaverit näkevät tuloksesi, jos olet jakanut sen.</p>
+    </section>`;
+  }
+
+  /** Odottavien vahvistuspyyntöjen määrä alapalkin Kaverit-painikkeessa. */
+  function renderRequestCount() {
+    const n = friends.filter((f) => f.asks_me && !isDeclined(f)).length;
+    const badge = $('#request-count');
+    badge.hidden = n === 0;
+    badge.innerHTML = `<span aria-hidden="true">${n > 9 ? '9+' : n}</span><span class="sr-only">, ${n} ${n === 1 ? 'vahvistuspyyntö' : 'vahvistuspyyntöä'}</span>`;
+  }
 
   /** Kutsulinkki QR-koodina. Ilman kirjastoa näytetään pelkkä kirjoitettava koodi. */
   function qrHtml() {
@@ -225,6 +270,7 @@
         <button type="submit" class="btn-secondary" style="width: auto">Lisää</button>
       </form>
     </section>
+    ${askHtml()}
     ${friends.length === 0 ? demoFriendsHtml() : `<section class="card">
       <h2 class="card-title">Kaverit</h2>
       <ul class="mt-2">${friends.map(friendRow).join('')}</ul>
@@ -239,6 +285,7 @@
     if ($('#friend-code')) $('#friend-code').value = typed;
     if (typing) $('#friend-code')?.focus({ preventScroll: true });
     drawIcons($('#social'));
+    renderRequestCount();
     setSocial({ friends, everyone, confirmed: profile?.confirmed_lift ?? null, declined: profile?.declined_lift ?? null });
   }
 
@@ -372,6 +419,7 @@
     friends = [];
     everyone = null;
     invite = null;
+    picks = null;
     hideCode();
     if (!user) return;
     profile = (await call('penkki_my_profile'))[0] ?? null;
@@ -740,6 +788,14 @@
       await answer(friend, { declined_lift: null },
         () => call('penkki_decline_lift', { p_id: friend.id, p_kg: friend.lift, p_undo: true }));
     },
+    ask: async () => {
+      const ids = pickedIds();
+      await call('penkki_ask_friends', { p_ids: ids });
+      picks = null;
+      await refresh();
+      renderFriends();
+      showToast(ids.length === 0 ? 'Pyyntö näkyy kaikille kavereillesi.' : 'Pyyntö näkyy vain valitsemillesi kavereille.');
+    },
     'remove-friend': async (button) => {
       const friend = friends.find((f) => f.id === button.dataset.id);
       const name = friend.nickname ?? HIDDEN_NAME;
@@ -773,6 +829,11 @@
         if (button) run(button, () => FORMS[e.target.dataset.form](e.target));
       });
     }
+    $('#social').addEventListener('change', (e) => {
+      if (e.target.name !== 'ask') return;
+      picks = new Set([...document.querySelectorAll('[name="ask"]:checked')].map((box) => box.value));
+      $('#ask-action').innerHTML = askActionHtml();
+    });
     // Sovellukseen palatessa haetaan heti, muuten säännöllisesti. Profiililomaketta ei piirretä kesken muokkauksen.
     const touched = () => { touchedAt = Date.now(); };
     document.addEventListener('pointerdown', touched, { passive: true });
