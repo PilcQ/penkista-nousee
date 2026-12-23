@@ -33,11 +33,37 @@ iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lis
 | Tiedosto | Sisältö |
 |---|---|
 | `index.html` | Sivun rakenne, Tailwind-luokat ja CDN-kirjastot |
+| `social.js` | Tilit, kutsulinkit ja kaverit |
+| `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
 | `app.js` | Laskenta, tallennus ja näkymät |
 
 Kirjastot: Tailwind CSS, Chart.js, Lucide ja Inter (Google Fonts). Paikallinen kokeilu: avaa `index.html` selaimessa.
 
-## Seuraavaksi (vaihe 2)
+## Tilit ja kaverit
 
-Käyttäjätilit, omat kaverit ja oikea kaverivahvistus ennätyksille.
+Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, teoreettiselle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit pysyvät laitteella.
+
+Koodi on tiedostossa `social.js` ja tietokanta kansiossa `supabase/migrations`. Tietokantana on Supabase-projekti `sveitsi-rinteet-app`, jossa tällä sovelluksella on oma skeema `penkki`. Sovellus käyttää sitä vain `penkki_*`-funktioiden kautta.
+
+Kaverit-välilehti vaihtuu demosta oikeaksi, kun Google-kirjautuminen on päällä Supabasessa:
+
+1. Tee [Google Cloudissa](https://console.cloud.google.com/auth/clients) OAuth-tunniste tyyppiä **Web application**. Lisää kohtaan **Authorized redirect URIs** osoite `https://ucdpjogkfwougtswreta.supabase.co/auth/v1/callback`.
+2. Avaa Supabasessa [Sign In / Providers](https://supabase.com/dashboard/project/ucdpjogkfwougtswreta/auth/providers), kytke **Google** päälle ja liitä tunniste (Client ID) ja salaisuus (Client Secret).
+3. Lisää [URL Configuration](https://supabase.com/dashboard/project/ucdpjogkfwougtswreta/auth/url-configuration) -sivulla kohtaan **Redirect URLs** osoite `https://pilcq.github.io/penkista-nousee/`.
+4. Täytä Googlen kohdassa **Branding** tietosuojaselosteen osoite `https://pilcq.github.io/penkista-nousee/tietosuoja.html`. Kohdan **User support email** osoite näkyy kirjautujille.
+5. Julkaise Googlessa sovellus kohdassa **Audience → Publish app**.
+
+Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päältä. Supabasen oma sähköposti lähettää vain projektin tiimille, joten ensin tarvitaan lähetyspalvelu:
+
+1. Lisää lähetyspalvelun tunnukset Supabasen [SMTP-asetuksiin](https://supabase.com/dashboard/project/ucdpjogkfwougtswreta/auth/smtp).
+2. Lisää koodi `{{ .Token }}` molempiin [viestipohjiin](https://supabase.com/dashboard/project/ucdpjogkfwougtswreta/auth/templates): **Magic link or OTP** ja **Confirm sign up**. Poista niistä linkki.
+3. Vaihda `social.js`-tiedostossa `EMAIL_SIGN_IN` arvoon `true`, kasvata sen v-numeroa `index.html`:ssä ja lisää lähetyspalvelu tietosuojaselosteeseen.
+
+Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
+
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Ne peruvat kaikki tekemänsä muutokset.
+
+## Seuraavaksi
+
+Kaverihaku kaupungin mukaan ja oikea kaverivahvistus ennätyksille.
