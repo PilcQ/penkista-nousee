@@ -42,7 +42,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -377,7 +377,7 @@
   </dialog>
 
   <!-- Ohje, kun selain ei avaa asennusta itse (iPhone aina, Android joskus) -->
-  <dialog id="install-dialog" class="dialog" aria-labelledby="install-dialog-title">
+  <dialog id="install-dialog" class="dialog" tabindex="-1" aria-labelledby="install-dialog-title">
     <h2 id="install-dialog-title" class="card-title">Tallenna sovellus puhelimeen</h2>
     <div id="install-ios" hidden>
       <ol class="steps mt-3">
@@ -394,9 +394,13 @@
       </ol>
       <p class="mt-3 text-sm text-muted">Jos valintaa ei löydy, avaa sivu Chromessa.</p>
     </div>
-    <div id="install-move" class="mt-4 rounded-xl bg-canvas p-3" hidden>
-      <p class="text-sm"><strong>Siirrä myös treenisi.</strong> Tallennettu sovellus alkaa tyhjästä. <span id="install-move-account" hidden>Kirjaudu tilillesi täällä ja uudessa sovelluksessa, niin treenit tulevat mukaan. Ilman tiliä:</span> Lataa varmuuskopio nyt ja palauta se uudessa sovelluksessa: Profiili → Omat tiedot.</p>
-      <button type="button" id="install-backup" class="btn-secondary mt-3"><i data-lucide="download"></i>Lataa varmuuskopio</button>
+    <!-- Vain iPhone: yksi näistä sen mukaan, ovatko treenit jo tilillä -->
+    <p class="mt-4 rounded-xl bg-canvas p-3 text-sm" data-transfer="account" hidden><strong>Treenisi ovat tallessa tililläsi.</strong> Kirjaudu tallennetussa sovelluksessa samalla tilillä, niin näet ne siellä.</p>
+    <p class="mt-4 rounded-xl bg-canvas p-3 text-sm" data-transfer="sending" hidden><strong>Treenisi tallentuvat tilillesi, kun verkkoyhteys toimii.</strong> Kirjaudu tallennetussa sovelluksessa samalla tilillä, niin näet ne siellä.</p>
+    <div class="mt-4 rounded-xl bg-canvas p-3" data-transfer="device" hidden>
+      <p class="text-sm"><strong>Tallenna ensin treenisi tilillesi.</strong> Silloin näet ne myös tallennetussa sovelluksessa, kun kirjaudut siellä.</p>
+      <button type="button" id="install-account" class="btn-secondary mt-3">Tallenna treenit tilille</button>
+      <button type="button" id="install-backup" class="mt-1 min-h-11 text-sm font-semibold text-accent-dark">Ilman tiliä: lataa varmuuskopio</button>
     </div>
     <form method="dialog" class="mt-5"><button class="btn-primary">Selvä</button></form>
   </dialog>
@@ -417,7 +421,7 @@
   <script defer src="social.js?v=6"></script>
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
-  <script defer src="install.js?v=6"></script>
+  <script defer src="install.js?v=7"></script>
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>
 </html>
