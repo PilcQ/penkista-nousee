@@ -89,8 +89,6 @@ const sessionWeight = (session) => heaviestSet(session.sets).weight;
 
 /** Nostetut kilot yhteensä: jokaisen sarjan toistot × paino. */
 const totalWeight = (sets) => sets.reduce((sum, { weight, reps }) => sum + weight * reps, 0);
-/** Parhaasta sarjasta summa on vain sen sarjan, joten se ei saa näyttää koko treenin kiloilta. */
-const totalLabel = (mode) => (mode === 'all' ? 'Nostettu yhteensä' : 'Tässä sarjassa yhteensä');
 
 /** Lukee numeron, jossa voi olla pilkku tai piste. Palauttaa NaN, jos teksti ei ole luku. */
 function parseNumber(text) {
@@ -404,10 +402,11 @@ function renderInputs() {
   renderTotal();
 }
 
-/** Kertyneet kilot lomakkeen alareunassa: lisätyt sarjat tai säädettävänä oleva paras sarja. */
+/** Kertyneet kilot lomakkeen alareunassa. Parhaasta sarjasta summa ei saa näyttää koko treenin kiloilta. */
 function renderTotal() {
-  $('#total-label').textContent = totalLabel(state.mode);
-  $('#total').textContent = `${formatPlain(totalWeight(state.mode === 'all' ? state.draft : [input]))} kg`;
+  const all = state.mode === 'all';
+  $('#total-label').textContent = all ? 'Nostettu yhteensä' : 'Tässä sarjassa yhteensä';
+  $('#total').textContent = `${formatPlain(totalWeight(all ? state.draft : [input]))} kg`;
 }
 
 function renderForm() {
@@ -467,7 +466,7 @@ function renderHistory() {
       <div class="row-main">
         <p class="font-semibold">${formatDate(session.date)}${felt ? ` <span role="img" aria-label="${felt.label}" title="${felt.label}">${felt.emoji}</span>` : ''}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
-        <p class="row-sub">${totalLabel(session.mode)}: <strong class="text-ink">${formatPlain(totalWeight(session.sets))} kg</strong></p>
+        <p class="row-sub">${session.mode === 'all' ? 'Yhteensä' : 'Sarjassa yhteensä'}: <strong class="whitespace-nowrap text-ink">${formatPlain(totalWeight(session.sets))} kg</strong></p>
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
       <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
