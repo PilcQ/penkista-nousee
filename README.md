@@ -12,6 +12,8 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
 - Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä edellisen treenin jälkeen, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä.
 - Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
+- Nykyinen maksimi: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [1RM-arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
+- Tavoite-ennuste: suunta viimeisten 12 viikon ajalta ja arvio, milloin 1RM-tavoite täyttyy. Ennustetta ei anneta, jos suunta on tasainen, laskeva tai epäselvä.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
 - Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan. Tiedot ovat vapaaehtoisia eivätkä muuta 1RM-laskentaa. Luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
@@ -42,6 +44,8 @@ iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä viikkoon. Lis
 | `social.js` | Tilit, kutsulinkit ja kaverit |
 | `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
+| `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
+| `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
 | `feeling.js` | Treenifiilikset ja muistiinpanon käsittely, testit: `node --test` |
 

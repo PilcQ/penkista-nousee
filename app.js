@@ -243,6 +243,12 @@ function getRecord(metric = sessionMax) {
   return { best, isNew: best !== null && best === sessions[sessions.length - 1] };
 }
 
+/** Treenien parhaat sarjat nykyisen maksimin ja ennusteen laskentaan (trend.js). */
+const trendSets = () => state.sessions.map((session) => {
+  const best = bestSet(session.sets);
+  return { date: session.date, reps: best.reps, max: oneRepMax(best) };
+});
+
 /** Taso nousee 20 kg:n välein: alle 60 kg = 1, 60 = 2, 80 = 3, 100 = 4 ja niin edelleen. */
 const levelFor = (max) => 1 + Math.max(0, Math.floor((max - 40) / 20));
 
@@ -336,6 +342,13 @@ function renderHero() {
     ? `${repsLabel(heaviestSet(heavy.best.sets).reps)}, ${formatDate(heavy.best.date)}`
     : 'Suurin paino, jonka olet nostanut.';
   $('#lift-pr').hidden = !heavy.isNew;
+
+  const current = currentMax(trendSets(), toIsoDate());
+  const missing = TREND.minCurrentDays - current.days;
+  $('#current-value').textContent = current.value === null ? '–' : `${formatKg(current.value)} kg`;
+  $('#current-basis').textContent = current.value === null
+    ? `Tarvitaan vielä ${missing} ${missing === 1 ? 'treenipäivä' : 'treenipäivää'} 6 viikon sisällä.`
+    : `Viimeiset 6 viikkoa, ${current.days}\u00a0treenipäivää`;
   $('#ring').setAttribute('stroke-dasharray', `${Math.min(100, pct)} 100`);
   $('#ring').style.visibility = pct > 0 ? 'visible' : 'hidden';
   $('#ring-pct').textContent = `${pct} %`;
@@ -444,6 +457,38 @@ const dayFeelings = (ms) =>
 
 const formatChange = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${formatPlain(Math.abs(n))} kg`;
 
+/** Arvioitu ajankohta: lähellä viikkoina, kauempana kuukautena. */
+function goalTime(days) {
+  if (days > 365) return 'yli vuoden päästä';
+  const weeks = Math.max(1, Math.round(days / 7));
+  if (weeks <= 8) return weeks === 1 ? 'noin viikon päästä' : `noin ${weeks} viikon päästä`;
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return `arviolta ${date.toLocaleDateString('fi-FI', { month: 'long' })}ssa ${date.getFullYear()}`;
+}
+
+function forecastText({ status, perWeek, daysToGoal }) {
+  const goal = `${formatPlain(state.goal)} kg`;
+  if (status === 'reached') return `Tavoite ${goal} on täynnä. Voit asettaa uuden tavoitteen profiilissa.`;
+  if (status === 'too-few') return 'Ennuste tavoitteeseen tulee, kun olet treenannut neljällä eri viikolla ja viimeisten 6 viikon aikana vähintään kolmena päivänä.';
+  if (status === 'flat') return 'Nykyinen maksimisi on pysynyt suunnilleen samana, joten tavoitepäivää ei voi vielä arvioida.';
+  if (status === 'falling') return `Suunta on nyt laskeva, ${formatChange(perWeek)} viikossa. Tavoitepäivä tulee näkyviin, kun suunta kääntyy nousuun.`;
+  return `Suunta ${formatChange(perWeek)} viikossa. Tällä vauhdilla tavoite ${goal} täyttyy ${goalTime(daysToGoal)}. Kehitys yleensä hidastuu ajan myötä, joten arvio on suuntaa antava.`;
+}
+
+/** Ennusteviiva nykyisestä maksimista eteenpäin, enintään 12 viikkoa ja enintään historian mittainen. */
+function forecastPoints({ status, perWeek, daysToGoal }, firstTime) {
+  if (status !== 'rising') return [];
+  const start = parseIsoDate(toIsoDate());
+  const history = Math.round((start.getTime() - firstTime) / 86400000);
+  const days = Math.min(daysToGoal, 84, history);
+  const end = new Date(start);
+  end.setDate(end.getDate() + days);
+  const from = currentMax(trendSets(), toIsoDate()).value;
+  const to = days === daysToGoal ? state.goal : from + (perWeek * days) / 7;
+  return [{ x: start.getTime(), y: from }, { x: end.getTime(), y: to }];
+}
+
 function renderChart() {
   const points = chartPoints(sessionMax);
   const lifts = chartPoints(sessionWeight);   // samat päivät kuin points
@@ -453,6 +498,10 @@ function renderChart() {
 
   box.hidden = points.length === 0 || !window.Chart;
   $('#chart-legend').hidden = box.hidden;
+  const forecast = goalForecast(trendSets(), state.goal, toIsoDate());
+  $('#forecast').hidden = points.length === 0;
+  $('#forecast').textContent = forecastText(forecast);
+  $('#legend-forecast').hidden = forecast.status !== 'rising';
   if (points.length === 0) {
     sub.textContent = 'Käyrä alkaa ensimmäisestä tallennetusta treenistä.';
     return;
@@ -471,11 +520,13 @@ function renderChart() {
     `Kehitys, ${points.length} treenipäivää. Teoreettinen 1RM: ensin ${formatKg(first.y)} kg, viimeksi ${formatKg(last.y)} kg. `
     + `Raskain nosto: ensin ${formatPlain(firstLift)} kg, viimeksi ${formatPlain(lastLift)} kg.`);
 
+  const ahead = forecastPoints(forecast, first.x);
+  const endX = ahead.length ? ahead[1].x : last.x;
   const DAY = 86400000;
   const pad = points.length === 1 ? DAY : 0;
   const shortDate = (ms) => new Date(ms).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
   const longDate = (ms) => new Date(ms).toLocaleDateString('fi-FI');
-  const spansYears = new Date(first.x).getFullYear() !== new Date(last.x).getFullYear();
+  const showYears = endX - first.x > 300 * DAY;   // lyhyellä jaksolla päivä ja kuukausi riittävät
 
   const line = (label, data, color) => ({
     label,
@@ -490,7 +541,7 @@ function renderChart() {
     pointBorderColor: '#fff',
     pointBorderWidth: 2,
   });
-  const allValues = [...points, ...lifts].map((p) => p.y);
+  const allValues = [...points, ...lifts, ...ahead].map((p) => p.y);
 
   if (chart) chart.destroy();
   Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
@@ -500,13 +551,14 @@ function renderChart() {
       datasets: [
         line('Teoreettinen 1RM', points, '#007AFF'),
         line('Raskain nosto', lifts, '#111827'),
+        { ...line('Ennuste', ahead, '#007AFF'), borderDash: [6, 5], pointRadius: 4, pointBackgroundColor: '#fff', pointBorderColor: '#007AFF' },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 400 },
-      interaction: { mode: 'index', intersect: false },
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },   // ennusteella on omat päivänsä
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -525,12 +577,12 @@ function renderChart() {
         x: {
           type: 'linear',     // aika-akseli: välit vastaavat oikeita päiviä
           min: first.x - pad,
-          max: last.x + pad,
+          max: endX + pad,
           grid: { display: false },
           border: { color: '#E6E9ED' },
           // Enintään neljä päivämäärää tasavälein kokonaisille päiville.
           afterBuildTicks: (axis) => {
-            const days = Math.round((last.x - first.x) / DAY);
+            const days = Math.round((endX - first.x) / DAY);
             const steps = Math.min(3, days);
             const values = steps === 0 ? [first.x]
               : Array.from({ length: steps + 1 }, (_, i) => {
@@ -545,7 +597,7 @@ function renderChart() {
             align: points.length === 1 ? 'center' : 'inner',
             maxRotation: 0,
             color: '#5B6472',
-            callback: (value) => (spansYears
+            callback: (value) => (showYears
               ? new Date(value).toLocaleDateString('fi-FI', { month: 'numeric', year: 'numeric' })
               : shortDate(value)),
           },
@@ -700,10 +752,12 @@ function renderProfile() {
   const { best } = getRecord();
   const max = best ? sessionMax(best) : 0;
   const heavy = getRecord(sessionWeight).best;
+  const current = currentMax(trendSets(), toIsoDate()).value;
   const level = levelFor(max);
   const stats = [
     ['Paras teoreettinen 1RM', best ? `${formatKg(max)} kg` : '–'],
     ['Raskain nosto', heavy ? `${formatPlain(sessionWeight(heavy))} kg` : '–'],
+    ['Nykyinen maksimi', current === null ? '–' : `${formatKg(current)} kg`],
     ['Treenejä', state.sessions.length],
     ['Taso', `${level} (seuraava: ${40 + level * 20} kg)`],
   ];
@@ -985,10 +1039,12 @@ function bindEvents() {
   // Jos sovellus on ollut auki yön yli, vaihdetaan päivä tähän päivään ja päivitetään päivästä riippuvat tiedot.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
+    const dayChanged = $('#date').max !== toIsoDate();
     resetDate();
     renderReminder();
     renderNextDay();
     renderFrequency();
+    if (dayChanged) { renderHero(); renderChart(); }
   });
 }
 
