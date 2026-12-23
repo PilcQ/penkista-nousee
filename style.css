@@ -29,6 +29,10 @@
   --bar: var(--accent);     /* treenitiheyden pylväät */
   --toast: #111827;
   --backdrop: rgba(17, 24, 39, .5);
+  --confetti-1: var(--accent);
+  --confetti-2: var(--gold);
+  --confetti-3: #16A34A;
+  --confetti-4: #E11D48;
   /* Kehityskäyrä: app.js lukee nämä */
   --chart-max: var(--accent);
   --chart-lift: var(--ink);
@@ -259,6 +263,67 @@ input[type="range"]::-moz-range-thumb {
 
 .reminder { display: flex; gap: .75rem; background: var(--notice); color: var(--on-notice); }
 .reminder svg { flex: none; width: 24px; height: 24px; }
+
+/* Viikkoputki ja merkit */
+.flame { flex: none; font-size: 2.5rem; line-height: 1; }
+.flame.out { filter: grayscale(1); opacity: .5; }
+.badge-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 44px;
+  padding-top: .75rem;
+  border-top: 1px solid var(--line);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.badge-link svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem .5rem; text-align: center; }
+.badges li { display: grid; justify-items: center; align-content: start; gap: .125rem; }
+.badge-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: .25rem;
+  border: 3px solid var(--gold);
+  border-radius: 50%;
+  background: var(--canvas);
+  font-size: 1.875rem;
+  line-height: 1;
+}
+.badges .locked .badge-icon { border: 2px dashed var(--field-line); }
+.badges .locked .badge-icon { filter: grayscale(1); opacity: .55; }
+.badge-name { font-size: .875rem; font-weight: 700; line-height: 1.2; }
+.badge-info { color: var(--muted); font-size: .75rem; }
+
+/* Uuden merkin juhla */
+.celebrate { max-height: calc(100dvh - 2rem); overflow: hidden auto; text-align: center; }
+.celebrate .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+.celebrate .badges li { width: 6rem; animation: badge-pop .6s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.celebrate .badges li:nth-child(2) { animation-delay: .15s; }
+.celebrate .badges li:nth-child(n + 3) { animation-delay: .3s; }
+.celebrate .badge-icon { width: 80px; height: 80px; font-size: 2.5rem; }
+.celebrate > :not(.confetti) { position: relative; }   /* konfetti jää tekstin taakse */
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i {
+  position: absolute;
+  top: -16px;
+  left: var(--x);
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--color);
+  opacity: 0;
+  animation: confetti-fall 2.2s var(--delay) ease-in;
+}
+@keyframes badge-pop { from { opacity: 0; transform: scale(.2) rotate(-25deg); } }
+@keyframes confetti-fall {
+  from { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--drift), 30rem) rotate(var(--spin)); }
+}
 
 /* Sovelluksen tallentaminen puhelimeen */
 .install { display: flex; align-items: flex-start; gap: .875rem; }
