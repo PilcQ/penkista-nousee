@@ -279,7 +279,7 @@ function renderNextDay() {
   const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
   const shortDate = parseIsoDate(date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
   $('#next-day-value').textContent = inDays === 0 ? 'Tänään' : inDays === 1 ? `Huomenna ${shortDate}` : `${dayName} ${shortDate}`;
-  $('#next-day-text').textContent = inDays === 0 ? 'Edellisestä treenistä on ehtinyt palautua.'
+  $('#next-day-text').textContent = inDays === 0 ? 'Olet ehtinyt palautua edellisestä treenistä.'
     : restDays === 1 ? 'Yksi lepopäivä väliin, niin voima ehtii palautua.'
     : 'Treenejä on kertynyt tiheään, joten kaksi lepopäivää väliin.';
 }
