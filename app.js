@@ -4,7 +4,8 @@
    Tiedot ovat selaimen localStoragessa, palvelinta ei ole.
 
    Tietomalli:
-     session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }] } */
+     session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }],
+                 feeling: fiiliksen id tai null (feeling.js), note: 'muistiinpano' tai '' } */
 
 /* ---------- Asetukset ---------- */
 
@@ -157,6 +158,8 @@ function normalizeState(raw) {
       createdAt: Number.isFinite(s.createdAt) ? s.createdAt : 0,
       mode: s.mode === 'all' ? 'all' : 'best',
       sets: s.sets.map(({ weight, reps }) => ({ weight, reps })),
+      feeling: cleanFeeling(s.feeling),   // puuttuu ennen fiilistä tallennetuista treeneistä
+      note: cleanNote(s.note),
     }));
   }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
@@ -195,6 +198,7 @@ let state = loadState();
 let showAllHistory = false;
 let dateTouched = false;    // true, kun käyttäjä on itse valinnut päivän
 const input = { weight: 60, reps: 5 };
+let feeling = null;         // lomakkeella valittu fiilis
 
 /** Treenit vanhimmasta uusimpaan. */
 const sortedSessions = () =>
@@ -372,6 +376,22 @@ function renderForm() {
   drawIcons($('#draft-sets'));
 }
 
+function renderFeelings() {
+  $('#feelings').innerHTML = FEELINGS.map(({ id, emoji, label }) => `
+    <button type="button" data-feeling="${id}" aria-label="${label}">
+      <span class="emoji" aria-hidden="true">${emoji}</span><span>${label.replace('Super', 'Super&shy;')}</span>
+    </button>`).join('');
+  $('#note').maxLength = NOTE_MAX;
+  setFeeling(null);
+}
+
+function setFeeling(id) {
+  feeling = id;
+  document.querySelectorAll('[data-feeling]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.feeling === id));
+  });
+}
+
 function resetDate() {
   const today = toIsoDate();
   $('#date').max = today;
@@ -386,11 +406,13 @@ function renderHistory() {
   list.innerHTML = visible.map((session) => {
     // Kaikki sarjat -treenistä näytetään jokainen sarja, muuten vain paras.
     const sets = session.sets.map((s) => `${formatPlain(s.weight)} × ${s.reps}`).join(', ');
+    const felt = FEELINGS.find((f) => f.id === session.feeling);
     return `
     <li class="row">
       <div class="row-main">
-        <p class="font-semibold">${formatDate(session.date)}</p>
+        <p class="font-semibold">${formatDate(session.date)}${felt ? ` <span role="img" aria-label="${felt.label}" title="${felt.label}">${felt.emoji}</span>` : ''}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
+        ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
       <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
       <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
@@ -415,6 +437,10 @@ function chartPoints(metric) {
   }
   return [...byDate].map(([date, value]) => ({ x: parseIsoDate(date).getTime(), y: Math.round(value * 10) / 10 }));
 }
+
+/** Päivän treenien fiilikset ja muistiinpanot kaavion selitteeseen. */
+const dayFeelings = (ms) =>
+  sortedSessions().filter((s) => s.date === toIsoDate(new Date(ms))).flatMap((s) => feelingLines(s));
 
 const formatChange = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${formatPlain(Math.abs(n))} kg`;
 
@@ -487,9 +513,11 @@ function renderChart() {
           usePointStyle: true,
           backgroundColor: '#111827',
           padding: 10,
+          footerFont: { weight: 'normal' },
           callbacks: {
             title: ([item]) => longDate(item.parsed.x),
             label: (item) => ` ${item.dataset.label}: ${formatPlain(item.parsed.y)} kg`,
+            footer: ([item]) => (item ? dayFeelings(item.parsed.x) : []),
           },
         },
       },
@@ -760,6 +788,8 @@ function saveLift(event) {
     createdAt: Date.now(),
     mode: state.mode,
     sets: all ? state.draft : [{ ...input }],
+    feeling,
+    note: cleanNote($('#note').value),
   };
   const oldBest = getRecord().best;
   const previous = state;
@@ -767,6 +797,8 @@ function saveLift(event) {
   if (!saveState()) { state = previous; return; }
 
   dateTouched = false;
+  setFeeling(null);
+  $('#note').value = '';
   renderAll();
   const max = sessionMax(session);
   // Ennätykset ilmoitetaan samoilla ehdoilla kuin pääkortin merkit.
@@ -869,6 +901,17 @@ function bindEvents() {
     saveState();
     renderForm();
   });
+  $('#feelings').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-feeling]');
+    // Uusi napautus samaan poistaa valinnan.
+    if (button) setFeeling(button.dataset.feeling === feeling ? null : button.dataset.feeling);
+  });
+  // Näppäimistön Valmis-painike sulkee näppäimistön eikä tallenna treeniä vahingossa.
+  $('#note').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    e.target.blur();
+  });
   $('#draft-sets').addEventListener('click', (e) => {
     const button = e.target.closest('[data-remove-set]');
     if (!button) return;
@@ -955,6 +998,7 @@ function bindEvents() {
 const lastSession = sortedSessions().pop();
 if (lastSession) Object.assign(input, bestSet(lastSession.sets));
 
+renderFeelings();
 bindEvents();
 renderAll();
 drawIcons();

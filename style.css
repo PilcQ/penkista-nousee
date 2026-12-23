@@ -112,6 +112,30 @@ button { cursor: pointer; }
 .segmented input:checked + span { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
 .segmented input:focus-visible + span { outline: 3px solid var(--accent); }
 
+/* Miltä tuntui? */
+.feelings { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.feelings button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 72px;
+  padding: .5rem 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: .6875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  touch-action: manipulation;
+}
+.feelings button:hover { background: var(--line); }
+.feelings button[aria-pressed="true"] { border-color: var(--accent); background: #EAF3FF; color: var(--ink); }
+.feelings .emoji { font-size: 1.625rem; line-height: 1.2; }
+@media (max-width: 359px) { .feelings button { font-size: .625rem; letter-spacing: -.02em; } }
+
 /* Numerokenttä − ja + -painikkeilla */
 .stepper { display: flex; align-items: center; gap: .25rem; }
 .stepper button {
