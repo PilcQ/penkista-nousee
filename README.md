@@ -10,6 +10,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
 - Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
+- Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Hall of Fame ja Kaverit ovat vielä demo, jossa on esimerkkikäyttäjiä.

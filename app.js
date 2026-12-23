@@ -13,6 +13,9 @@ const FREQUENCY_DAYS = 28;   // treenitiheyden keskiarvo lasketaan näiltä päi
 const FREQUENCY_WEEKS = 8;   // pylväinä näytettävät kalenteriviikot
 const BREAK_DAYS = 8;        // yli viikko edellisestä treenistä: kevyt muistutus
 const LONG_BREAK_DAYS = 21;  // voima alkaa heiketä noin 3 viikon jälkeen (https://pubmed.ncbi.nlm.nih.gov/23529287/)
+// Kolme treenipäivää peräkkäin: lepomuistutus. Penkin voima palautuu tutkimuksissa 1–2 päivässä ja
+// lihasarkuus 2–3 päivässä (https://pubmed.ncbi.nlm.nih.gov/20625191/, https://pubmed.ncbi.nlm.nih.gov/30779596/).
+const REST_STREAK_DAYS = 3;
 const LIMITS = {
   weight: { min: 20, max: 250, step: 2.5 },
   reps: { min: 1, max: 20, step: 1 },
@@ -185,6 +188,13 @@ const sortedSessions = () =>
 const trainingDays = () =>
   [...new Set(state.sessions.map((s) => s.date))].filter((date) => date <= toIsoDate()).sort();
 
+/** Montako päivää peräkkäin on treenattu viimeisimpään treenipäivään asti. */
+function trainingStreak(days) {
+  let streak = 1;
+  while (streak < days.length && daysBetween(days[days.length - 1 - streak], days[days.length - 1]) === streak) streak += 1;
+  return streak;
+}
+
 /** Käynnit viikossa viimeisten 28 päivän ajalta. Alussa jaetaan vain kuluneilla viikoilla. */
 function trainingFrequency(days, today = toIsoDate()) {
   const recent = days.filter((date) => daysBetween(date, today) < FREQUENCY_DAYS).length;
@@ -218,16 +228,34 @@ function renderHeader() {
   $('#avatar').textContent = [...name][0].toLocaleUpperCase('fi');
 }
 
-/** Muistutus, kun edellisestä treenistä on yli viikko. Poistuu, kun uusi treeni tallennetaan. */
+/** Muistutus tauosta tai levosta, tai null. Tauko päättyy uuteen treeniin ja lepomuistutus yhteen lepopäivään. */
+function getReminder(days, today = toIsoDate()) {
+  if (days.length === 0) return null;
+  const sinceLast = daysBetween(days[days.length - 1], today);
+  if (sinceLast >= BREAK_DAYS) {
+    return {
+      title: `Edellisestä treenistä on ${sinceLast} päivää`,
+      text: sinceLast >= LONG_BREAK_DAYS
+        ? 'Voima alkaa yleensä heiketä noin kolmen viikon tauon jälkeen. Aloita tavallista kevyemmillä painoilla.'
+        : 'Yksikin treeni viikossa auttaa pitämään kehitystä yllä.',
+    };
+  }
+  const streak = trainingStreak(days);
+  if (sinceLast <= 1 && streak >= REST_STREAK_DAYS) {
+    return {
+      title: `Treenasit ${streak} päivänä peräkkäin`,
+      text: 'Muista levätäkin, niin tulokset pääsevät kasvamaan. Penkkitreenistä palautuminen vie yleensä 1–2 päivää, raskaasta treenistä joskus 3.',
+    };
+  }
+  return null;
+}
+
 function renderReminder() {
-  const last = trainingDays().pop();
-  const days = last ? daysBetween(last, toIsoDate()) : 0;
-  $('#reminder').hidden = days < BREAK_DAYS;
-  if (days < BREAK_DAYS) return;
-  $('#reminder-title').textContent = `Edellisestä treenistä on ${days} päivää`;
-  $('#reminder-text').textContent = days >= LONG_BREAK_DAYS
-    ? 'Voima alkaa yleensä heiketä noin kolmen viikon tauon jälkeen. Aloita tavallista kevyemmillä painoilla.'
-    : 'Yksikin treeni viikossa auttaa pitämään kehitystä yllä.';
+  const reminder = getReminder(trainingDays());
+  $('#reminder').hidden = reminder === null;
+  if (reminder === null) return;
+  $('#reminder-title').textContent = reminder.title;
+  $('#reminder-text').textContent = reminder.text;
 }
 
 function renderHero() {
@@ -638,7 +666,10 @@ function saveLift(event) {
   if (isRecordBy(sessionWeight)) records.push(`Nosto ${formatPlain(sessionWeight(session))} kg`);
   if (isRecordBy(sessionMax)) records.push(`1RM ${formatKg(max)} kg`);
   const isRecord = records.length > 0;
-  showToast(isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg`, { gold: isRecord });
+  // Lomakkeelta ei näe yläreunan lepomuistutusta, joten siitä kerrotaan myös tässä.
+  const days = trainingDays();
+  const restNote = date >= addDays(toIsoDate(), -1) && trainingStreak(days) >= REST_STREAK_DAYS ? '. Muista myös levätä!' : '';
+  showToast(isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord });
   // Pääkortti on lomakkeen yläpuolella: näytetään uusi ennätys heti.
   if (isRecord && oldBest) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
