@@ -35,7 +35,7 @@
   <script defer src="unusual.js?v=13"></script>
   <script defer src="challenge.js?v=14"></script>
   <script defer src="sync.js?v=9"></script>
-  <script defer src="app.js?v=16"></script>
+  <script defer src="app.js?v=17"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -84,6 +84,19 @@
               <p id="reminder-text" class="mt-1 text-sm"></p>
             </div>
           </aside>
+
+          <!-- Vuoden kooste vuodenvaihteessa (year.js) -->
+          <section id="year-card" class="card" aria-labelledby="year-title" hidden>
+            <div class="install">
+              <span class="flame" aria-hidden="true">🎆</span>
+              <div class="min-w-0 flex-1">
+                <h2 id="year-title" class="text-xl font-extrabold tracking-tight"></h2>
+                <p class="mt-1 text-sm">Katso, paljonko nostit vuoden aikana.</p>
+              </div>
+              <button type="button" id="year-close" class="icon-btn" aria-label="Piilota vuosikooste"><i data-lucide="x"></i></button>
+            </div>
+            <button type="button" id="year-open" class="btn-primary mt-4">Näytä vuoteni</button>
+          </section>
 
           <!-- Teoreettinen 1RM -->
           <article class="hero rounded-2xl bg-hero p-5 text-white" aria-labelledby="hero-title">
@@ -483,7 +496,7 @@
       <h2 id="card-title" class="card-title">Jaa ennätys</h2>
       <button type="button" id="card-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
     </div>
-    <fieldset class="segmented mt-2">
+    <fieldset id="card-metrics" class="segmented mt-2">
       <legend class="sr-only">Kuvan tulos</legend>
       <label><input type="radio" name="card-metric" value="lift" checked><span>Raskain nosto</span></label>
       <label><input type="radio" name="card-metric" value="max"><span>Teoreettinen</span></label>
@@ -554,8 +567,9 @@
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
   <script defer src="social.js?v=14"></script>
 
-  <!-- Jaettava ennätyskortti. Ladataan app.js:n jälkeen. -->
-  <script defer src="card.js?v=14"></script>
+  <!-- Vuoden kooste ja jaettavat kuvat. Ladataan app.js:n jälkeen. -->
+  <script defer src="year.js?v=17"></script>
+  <script defer src="card.js?v=17"></script>
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
   <script defer src="install.js?v=7"></script>
