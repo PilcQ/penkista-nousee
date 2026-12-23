@@ -11,7 +11,8 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
-- Hall of Fame ja Kaverit ovat vielä demo, jossa on esimerkkikäyttäjiä.
+- Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
+- DEMO-kaverit näyttävät mallia, kunnes käyttäjä saa ensimmäisen oikean kaverin.
 
 ## Julkaisu GitHub Pagesiin
 
@@ -46,7 +47,7 @@ Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, j
 
 Koodi on tiedostossa `social.js` ja tietokanta kansiossa `supabase/migrations`. Tietokantana on Supabase-projekti `sveitsi-rinteet-app`, jossa tällä sovelluksella on oma skeema `penkki`. Sovellus käyttää sitä vain `penkki_*`-funktioiden kautta.
 
-Kaverit-välilehti vaihtuu demosta oikeaksi, kun Google-kirjautuminen on päällä Supabasessa:
+Google-kirjautumisen asetukset:
 
 1. Tee [Google Cloudissa](https://console.cloud.google.com/auth/clients) OAuth-tunniste tyyppiä **Web application**. Lisää kohtaan **Authorized redirect URIs** osoite `https://ucdpjogkfwougtswreta.supabase.co/auth/v1/callback`.
 2. Avaa Supabasessa [Sign In / Providers](https://supabase.com/dashboard/project/ucdpjogkfwougtswreta/auth/providers), kytke **Google** päälle ja liitä tunniste (Client ID) ja salaisuus (Client Secret).
@@ -62,8 +63,8 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Ne peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaa `tests/penkki_confirmations.sql`. Testit peruvat kaikki tekemänsä muutokset.
 
 ## Seuraavaksi
 
-Kaverihaku kaupungin mukaan ja oikea kaverivahvistus ennätyksille.
+Kaverihaku kaupungin mukaan.

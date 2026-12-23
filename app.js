@@ -16,14 +16,6 @@ const LIMITS = {
 const HISTORY_PREVIEW = 5;
 const VIEWS = ['treenit', 'hall-of-fame', 'kaverit', 'profiili'];
 
-// Esimerkkidata, joka havainnollistaa vaiheen 2 kaverivahvistusta.
-const DEMO_HOF = [
-  { name: 'Antti', handle: '@antti', kg: 142.5, by: '@sanna' },
-  { name: 'Mikko', handle: '@mikko', kg: 127.5, by: '@antti' },
-  { name: 'Sanna', handle: '@sanna', kg: 82.5, by: '@mikko' },
-];
-const DEMO_REQUEST = { name: 'Ville', handle: '@ville', weight: 105, reps: 5 };
-
 /* ---------- Apufunktiot ---------- */
 
 const $ = (selector) => document.querySelector(selector);
@@ -89,7 +81,6 @@ const defaultState = () => ({
   sessions: [],
   draft: [],              // keskeneräisen treenin sarjat
   mode: 'best',
-  demoConfirmed: false,
 });
 
 const isValidSet = (s) =>
@@ -121,7 +112,6 @@ function normalizeState(raw) {
   }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
   if (raw.mode === 'all') state.mode = 'all';
-  state.demoConfirmed = raw.demoConfirmed === true;
   return state;
 }
 
@@ -407,58 +397,68 @@ function renderChart() {
   });
 }
 
-/* ---------- Hall of Fame ja kaverit (demo) ---------- */
+/* ---------- Hall of Fame ---------- */
 
-function hallOfFame() {
-  const list = [...DEMO_HOF];
-  if (state.demoConfirmed) {
-    list.push({ name: DEMO_REQUEST.name, handle: DEMO_REQUEST.handle, kg: oneRepMax(DEMO_REQUEST), by: 'sinä' });
-  }
-  return list.sort((a, b) => b.kg - a.kg);
+// Esimerkkikaverit näyttävät uudelle käyttäjälle, miltä lista näyttää. Ne häviävät ensimmäisen oikean kaverin myötä.
+const DEMO_FRIENDS = [
+  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, demo: true },
+  { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, demo: true },
+  { nickname: 'Risto Reenaaja', lift: 60, confirmed_lift: null, demo: true },
+];
+const HIDDEN_NAME = 'Nimetön nostaja';
+
+// Tiedot palvelimelta. social.js päivittää ne kutsumalla setSocial-funktiota.
+let social = { friends: [], everyone: null, confirmed: null };   // everyone on null, kun ei ole kirjauduttu
+
+function setSocial(next) {
+  social = next;
+  renderHallOfFame();
 }
 
-const hofRow = (entry, i) => `
+const demoTag = '<span class="demo-tag">DEMO</span>';
+
+/** Onko raskain nosto vahvistettu. Kevyempi vahvistettu nosto kerrotaan erikseen. */
+function confirmationBadge(lift, confirmed) {
+  if (confirmed !== null && confirmed >= lift) return '<span class="badge">Vahvistettu ✓</span>';
+  return `<span class="badge badge-pending">Odottaa vahvistusta</span>${
+    confirmed !== null ? ` <span class="row-sub">Vahvistettu ${formatPlain(confirmed)} kg</span>` : ''}`;
+}
+
+const hofRow = ({ name, lift, status = '' }, i) => `
   <li class="row">
     <span class="medal medal-${i + 1}" aria-label="Sija ${i + 1}">${i + 1}</span>
     <div class="row-main">
-      <p class="font-semibold">${escapeHtml(entry.name)}</p>
-      <p><span class="badge">1RM Vahvistettu ✓</span></p>
-      <p class="row-sub mt-1">Vahvistaja: ${escapeHtml(entry.by)}</p>
+      <p class="font-semibold">${name}</p>
+      ${status ? `<p class="mt-1">${status}</p>` : ''}
     </div>
-    <span class="row-value text-lg">${formatKg(entry.kg)} kg</span>
+    <span class="row-value text-lg">${formatPlain(lift)} kg</span>
   </li>`;
 
-function renderSocial() {
-  const list = hallOfFame();
-  $('#hof-mini').innerHTML = list.slice(0, 3).map(hofRow).join('');
-  $('#hof-full').innerHTML = list.map(hofRow).join('');
+function renderHallOfFame() {
+  const own = getRecord(sessionWeight).best;
+  const demo = social.friends.length === 0;
+  const rows = (demo ? DEMO_FRIENDS : social.friends).filter((f) => f.lift !== null).map((f) => ({
+    name: `${escapeHtml(f.nickname ?? HIDDEN_NAME)}${f.demo ? ` ${demoTag}` : ''}`,
+    lift: f.lift,
+    status: confirmationBadge(f.lift, f.confirmed_lift),
+  }));
+  if (own) rows.push({ name: 'Sinä', lift: sessionWeight(own), status: confirmationBadge(sessionWeight(own), social.confirmed) });
+  rows.sort((a, b) => b.lift - a.lift);
+  const hint = demo ? `
+    <li class="row row-sub"><p>DEMO-kaverit ovat esimerkkejä. Ne häviävät, kun <a href="#kaverit" class="font-semibold text-accent-dark underline">lisäät ensimmäisen kaverin</a>.</p></li>` : '';
+  $('#hof-mini').innerHTML = rows.slice(0, 3).map(hofRow).join('') + hint;
+  $('#hof-full').innerHTML = rows.map(hofRow).join('') + hint;
+
+  $('#hof-everyone').innerHTML = social.everyone === null
+    ? '<li class="row row-sub"><p>Lista näkyy, kun olet <a href="#kaverit" class="font-semibold text-accent-dark underline">kirjautunut</a>.</p></li>'
+    : social.everyone.map((e) => ({ name: e.is_me ? 'Sinä' : escapeHtml(e.nickname ?? HIDDEN_NAME), lift: e.lift })).map(hofRow).join('')
+      || '<li class="row row-sub">Listalla ei ole vielä ketään. Ole ensimmäinen!</li>';
 
   const latest = sortedSessions().pop();
   $('#own-latest').innerHTML = latest ? `
     <p class="text-3xl font-extrabold tracking-tight">${formatKg(sessionMax(latest))} kg</p>
-    <p class="row-sub">${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>
-    <p class="mt-3"><span class="badge badge-pending">Odottaa kaverin vahvistusta</span></p>
-    <p class="row-sub mt-3">Kun kaverivahvistus tulee käyttöön, tulos nousee listalle kaverin hyväksynnän jälkeen.</p>`
+    <p class="row-sub">Teoreettinen 1RM: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>`
     : '<p class="row-sub">Et ole vielä tallentanut nostoja. <a href="#treenit" class="font-semibold text-accent-dark underline">Lisää ensimmäinen nosto</a></p>';
-
-  const r = DEMO_REQUEST;
-  $('#friend-request').innerHTML = state.demoConfirmed
-    ? `<p class="font-semibold">Vahvistit tuloksen: ${r.name}, ${formatKg(oneRepMax(r))} kg.</p>
-       <p class="row-sub mt-1">Se näkyy nyt <a href="#hall-of-fame" class="font-semibold text-accent-dark underline">Hall of Famessa</a>.</p>
-       <button type="button" class="btn-secondary mt-4" data-demo="reset">Kokeile uudelleen</button>`
-    : `<div class="flex items-center justify-between gap-3">
-         <div><p class="font-semibold">${r.name} <span class="row-sub">${r.handle}</span></p>
-         <p class="row-sub">${setLabel(r)}</p></div>
-         <p class="row-value text-lg">${formatKg(oneRepMax(r))} kg</p>
-       </div>
-       <button type="button" class="btn-primary mt-4" data-demo="confirm">Vahvista tulos</button>`;
-
-  const friends = [...DEMO_HOF, DEMO_REQUEST];
-  $('#friends').innerHTML = friends.map((f) => `
-    <li class="row">
-      <span class="medal" aria-hidden="true">${f.name[0]}</span>
-      <p class="row-main font-semibold">${f.name} <span class="row-sub font-normal">${f.handle}</span></p>
-    </li>`).join('');
 }
 
 /* ---------- Profiili ---------- */
@@ -487,7 +487,7 @@ function renderAll() {
   renderForm();
   renderHistory();
   renderChart();
-  renderSocial();
+  renderHallOfFame();
   renderProfile();
   resetDate();
   window.syncMaxes?.();   // omat maksimit kavereille (social.js)
@@ -669,14 +669,6 @@ function bindEvents() {
     if (button) removeSession(button.dataset.removeSession);
   });
   $('#history-more').addEventListener('click', () => { showAllHistory = !showAllHistory; renderHistory(); });
-
-  $('#friend-request').addEventListener('click', (e) => {
-    const button = e.target.closest('[data-demo]');
-    if (!button) return;
-    state.demoConfirmed = button.dataset.demo === 'confirm';
-    saveState();
-    renderSocial();
-  });
 
   $('#profile-form').addEventListener('submit', (e) => {
     e.preventDefault();
