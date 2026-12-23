@@ -5,7 +5,8 @@
 
    Tietomalli:
      session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }],
-                 feeling: fiiliksen id tai null (feeling.js), note: 'muistiinpano' tai '' } */
+                 feeling: fiiliksen id tai null (feeling.js), note: 'muistiinpano' tai '',
+                 other: true, jos tehtiin myös muita rinta- tai olkapääliikkeitä } */
 
 /* ---------- Asetukset ---------- */
 
@@ -17,7 +18,6 @@ const LONG_BREAK_DAYS = 21;  // voima alkaa heiketä noin 3 viikon jälkeen (htt
 // Kolme treenipäivää peräkkäin: lepomuistutus. Penkin voima palautuu tutkimuksissa 1–2 päivässä ja
 // lihasarkuus 2–3 päivässä (https://pubmed.ncbi.nlm.nih.gov/20625191/, https://pubmed.ncbi.nlm.nih.gov/30779596/).
 const REST_STREAK_DAYS = 3;
-const MAX_WEEKLY_DAYS = 3;   // seuraavaa penkkipäivää ehdotettaessa tavoitellaan 2–3 treeniä viikossa
 const LIMITS = {
   weight: { min: 20, max: 250, step: 2.5 },
   reps: { min: 1, max: 20, step: 1 },
@@ -190,6 +190,7 @@ function normalizeState(raw) {
       sets: s.sets.map(({ weight, reps }) => ({ weight, reps })),
       feeling: cleanFeeling(s.feeling),   // puuttuu ennen fiilistä tallennetuista treeneistä
       note: cleanNote(s.note),
+      other: s.other === true,
     }));
   }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
@@ -286,14 +287,28 @@ function trainingStreak(days) {
   return streak;
 }
 
-/** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä. */
+/** Treenipäivät lepopäivien laskentaan (rest.js). */
+function restInput() {
+  const today = toIsoDate();
+  const byDate = new Map();
+  for (const session of sortedSessions()) {
+    if (session.date <= today) byDate.set(session.date, [...(byDate.get(session.date) ?? []), session]);
+  }
+  return [...byDate].map(([date, sessions]) => ({
+    day: dayNumber(date),
+    max: Math.max(...sessions.map(sessionMax)),
+    weight: Math.max(...sessions.map(sessionWeight)),
+    total: sessions.every((s) => s.mode === 'all') ? totalWeight(sessions.flatMap((s) => s.sets)) : null,
+    feelings: sessions.map((s) => s.feeling),
+    other: sessions.some((s) => s.other),
+  }));
+}
+
+/** Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä väliin, tai kaksi, jos siihen on syy (rest.js). */
 function nextTrainingDay(days, today = toIsoDate()) {
-  const last = days[days.length - 1];
-  const earliest = addDays(last, 2);
-  const recent = days.filter((date) => daysBetween(date, earliest) < 7).length;
-  const restDays = recent >= MAX_WEEKLY_DAYS ? 2 : 1;
-  const date = addDays(last, restDays + 1);
-  return { date: date > today ? date : today, restDays };
+  const reason = extraRestReason(restInput());
+  const date = addDays(days[days.length - 1], reason === null ? 2 : 3);
+  return { date: date > today ? date : today, reason };
 }
 
 /** Käynnit viikossa viimeisten 28 päivän ajalta. Alussa jaetaan vain kuluneilla viikoilla. */
@@ -389,19 +404,27 @@ function renderReminder() {
   $('#reminder-text').textContent = reminder.text;
 }
 
+const REST_REASONS = {
+  record: 'Teit ennätyksen',
+  heavy: 'Nostit tavallista enemmän kiloja',
+  tired: 'Edellinen treeni tuntui raskaalta',
+  other: 'Teit myös muita rinta- tai olkapääliikkeitä',
+  frequent: 'Treenejä on kertynyt tiheään',
+};
+
 function renderNextDay() {
   const days = trainingDays();
   $('#next-day').hidden = days.length === 0;
   if (days.length === 0) return;
   const today = toIsoDate();
-  const { date, restDays } = nextTrainingDay(days, today);
+  const { date, reason } = nextTrainingDay(days, today);
   const inDays = daysBetween(today, date);
   const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
   const shortDate = parseIsoDate(date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
   $('#next-day-value').textContent = inDays === 0 ? 'Tänään' : inDays === 1 ? `Huomenna ${shortDate}` : `${dayName} ${shortDate}`;
   $('#next-day-text').textContent = inDays === 0 ? 'Olet ehtinyt palautua edellisestä treenistä.'
-    : restDays === 1 ? 'Yksi lepopäivä väliin, niin voima ehtii palautua.'
-    : 'Treenejä on kertynyt tiheään, joten kaksi lepopäivää väliin.';
+    : reason === null ? 'Yksi lepopäivä väliin, niin voima ehtii palautua.'
+    : `${REST_REASONS[reason]}, joten kaksi lepopäivää väliin.`;
 }
 
 function renderHero() {
@@ -478,20 +501,26 @@ function renderForm() {
   renderTotal();
 }
 
+/** Fiilisvaihtoehdot ja muistiinpanon pituus uuden treenin lomakkeelle ja muokkausikkunaan. */
 function renderFeelings() {
-  $('#feelings').innerHTML = FEELINGS.map(({ id, emoji, label }) => `
+  const buttons = FEELINGS.map(({ id, emoji, label }) => `
     <button type="button" data-feeling="${id}" aria-label="${label}">
       <span class="emoji" aria-hidden="true">${emoji}</span><span>${label.replace('Super', 'Super&shy;')}</span>
     </button>`).join('');
-  $('#note').maxLength = NOTE_MAX;
+  for (const box of ['#feelings', '#edit-feelings']) $(box).innerHTML = buttons;
+  for (const note of ['#note', '#edit-note']) $(note).maxLength = NOTE_MAX;
   setFeeling(null);
+}
+
+function markFeeling(box, id) {
+  $(box).querySelectorAll('[data-feeling]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.feeling === id));
+  });
 }
 
 function setFeeling(id) {
   feeling = id;
-  document.querySelectorAll('[data-feeling]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.feeling === id));
-  });
+  markFeeling('#feelings', id);
 }
 
 function resetDate() {
@@ -507,7 +536,8 @@ function renderHistory() {
 
   list.innerHTML = visible.map((session) => {
     // Kaikki sarjat -treenistä näytetään jokainen sarja, muuten vain paras.
-    const sets = session.sets.map((s) => `${formatPlain(s.weight)} × ${s.reps}`).join(', ');
+    const sets = session.sets.map((s, i) =>
+      `<span class="whitespace-nowrap">${formatPlain(s.weight)} × ${s.reps}${i < session.sets.length - 1 ? ',' : ''}</span>`).join(' ');
     const felt = FEELINGS.find((f) => f.id === session.feeling);
     return `
     <li class="row">
@@ -515,10 +545,16 @@ function renderHistory() {
         <p class="font-semibold">${formatDate(session.date)}${felt ? ` <span role="img" aria-label="${felt.label}" title="${felt.label}">${felt.emoji}</span>` : ''}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Yhteensä' : 'Sarjassa yhteensä'}: <strong class="whitespace-nowrap text-ink">${formatPlain(totalWeight(session.sets))} kg</strong></p>
+        ${session.other ? '<p class="row-sub">+ muita rinta- tai olkapääliikkeitä</p>' : ''}
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
-      <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
-      <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
+      <div class="shrink-0 text-right">
+        <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
+        <div class="flex justify-end gap-3">
+          <button type="button" class="icon-btn" data-edit-session="${escapeHtml(session.id)}" aria-label="Muokkaa treeniä ${formatDate(session.date)}"><i data-lucide="pencil"></i></button>
+          <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
+        </div>
+      </div>
     </li>`;
   }).join('') || '<li class="row row-sub">Tallentamasi treenit näkyvät tässä.</li>';
   drawIcons(list);
@@ -619,17 +655,22 @@ function renderChart() {
   const longDate = (ms) => new Date(ms).toLocaleDateString('fi-FI');
   const showYears = endX - first.x > 300 * DAY;   // lyhyellä jaksolla päivä ja kuukausi riittävät
 
-  const line = (label, data, color) => ({
+  const css = getComputedStyle(document.documentElement);
+  const color = (name) => css.getPropertyValue(name).trim();   // ulkoasun värit: style.css ja themes.css
+  const maxColor = color('--chart-max');
+  const chartFill = color('--chart-fill');
+
+  const line = (label, data, lineColor) => ({
     label,
     data,
-    borderColor: color,
+    borderColor: lineColor,
     clip: 8,                              // reunimmaiset pisteet näkyvät kokonaan
     borderWidth: 2.5,
     cubicInterpolationMode: 'monotone',   // käyrä ei ylitä todellisia arvoja
     pointRadius: points.length > 30 ? 0 : 4,
     pointHoverRadius: 6,
-    pointBackgroundColor: color,
-    pointBorderColor: '#fff',
+    pointBackgroundColor: lineColor,
+    pointBorderColor: color('--chart-point'),
     pointBorderWidth: 2,
   });
   const allValues = [...points, ...lifts, ...ahead].map((p) => p.y);
@@ -640,9 +681,9 @@ function renderChart() {
     type: 'line',
     data: {
       datasets: [
-        line('Teoreettinen 1RM', points, '#007AFF'),
-        line('Raskain nosto', lifts, '#111827'),
-        { ...line('Ennuste', ahead, '#007AFF'), borderDash: [6, 5], pointRadius: 4, pointBackgroundColor: '#fff', pointBorderColor: '#007AFF' },
+        { ...line('Teoreettinen 1RM', points, maxColor), fill: chartFill === 'transparent' ? false : 'start', backgroundColor: chartFill },
+        line('Raskain nosto', lifts, color('--chart-lift')),
+        { ...line('Ennuste', ahead, maxColor), borderDash: [6, 5], pointRadius: 4, pointBackgroundColor: color('--chart-point'), pointBorderColor: maxColor },
       ],
     },
     options: {
@@ -654,7 +695,7 @@ function renderChart() {
         legend: { display: false },
         tooltip: {
           usePointStyle: true,
-          backgroundColor: '#111827',
+          backgroundColor: color('--chart-tooltip'),
           padding: 10,
           footerFont: { weight: 'normal' },
           callbacks: {
@@ -670,7 +711,7 @@ function renderChart() {
           min: first.x - pad,
           max: endX + pad,
           grid: { display: false },
-          border: { color: '#E6E9ED' },
+          border: { color: color('--line') },
           // Enintään neljä päivämäärää tasavälein kokonaisille päiville.
           afterBuildTicks: (axis) => {
             const days = Math.round((endX - first.x) / DAY);
@@ -687,7 +728,7 @@ function renderChart() {
             autoSkip: false,
             align: points.length === 1 ? 'center' : 'inner',
             maxRotation: 0,
-            color: '#5B6472',
+            color: color('--muted'),
             callback: (value) => (showYears
               ? new Date(value).toLocaleDateString('fi-FI', { month: 'numeric', year: 'numeric' })
               : shortDate(value)),
@@ -696,9 +737,9 @@ function renderChart() {
         y: {
           suggestedMin: Math.min(...allValues) - 5,
           suggestedMax: Math.max(...allValues) + 5,
-          grid: { color: '#EEF1F4' },
+          grid: { color: color('--chart-grid') },
           border: { display: false },
-          ticks: { maxTicksLimit: 5, color: '#5B6472', callback: (value) => `${formatPlain(value)} kg` },
+          ticks: { maxTicksLimit: 5, color: color('--muted'), callback: (value) => `${formatPlain(value)} kg` },
         },
       },
     },
@@ -750,7 +791,7 @@ const demoTag = '<span class="demo-tag">DEMO</span>';
 
 /** Onko raskain nosto vahvistettu. Kevyempi vahvistettu nosto kerrotaan erikseen. */
 function confirmationBadge(lift, confirmed) {
-  if (confirmed !== null && confirmed >= lift) return '<span class="badge">Vahvistettu ✓</span>';
+  if (confirmed !== null && confirmed >= lift) return '<span class="badge badge-confirmed">Vahvistettu <span class="tick">✓</span></span>';
   return `<span class="badge badge-pending">Odottaa vahvistusta</span>${
     confirmed !== null ? ` <span class="row-sub">Vahvistettu ${formatPlain(confirmed)} kg</span>` : ''}`;
 }
@@ -999,6 +1040,7 @@ function saveLift(event) {
     sets: all ? state.draft : [{ ...input }],
     feeling,
     note: cleanNote($('#note').value),
+    other: $('#other').checked,
   };
   const oldBest = getRecord().best;
   const previous = state;
@@ -1008,6 +1050,7 @@ function saveLift(event) {
   dateTouched = false;
   setFeeling(null);
   $('#note').value = '';
+  $('#other').checked = false;
   renderAll();
   const max = sessionMax(session);
   // Ennätykset ilmoitetaan samoilla ehdoilla kuin pääkortin merkit.
@@ -1042,6 +1085,126 @@ function removeSession(id) {
       renderAll();
       showToast('Treeni palautettu.');
     },
+  });
+}
+
+/* ---------- Tallennetun treenin muokkaus ---------- */
+
+let editing = null;   // avoinna olevan ikkunan treeni: { id, sets, feeling }
+
+function openEdit(id) {
+  const session = state.sessions.find((s) => s.id === id);
+  if (!session) return;
+  editing = { id, sets: session.sets.map((set) => ({ ...set })), feeling: session.feeling };
+  $('#edit-date').max = toIsoDate();
+  $('#edit-date').value = session.date;
+  $('#edit-note').value = session.note;
+  $('#edit-other').checked = session.other;
+  markFeeling('#edit-feelings', session.feeling);
+  $('#edit-error').hidden = true;
+  renderEditSets();
+  $('#edit-dialog').showModal();
+  $('#edit-dialog').focus();   // muuten kohdistus menisi päivään ja avaisi puhelimessa valitsimen
+  $('#edit-dialog').scrollTop = 0;
+}
+
+function renderEditSets() {
+  const { sets } = editing;
+  $('#edit-sets').innerHTML = sets.map(({ weight, reps }, i) => `
+    <li class="edit-set">
+      <span class="row-sub">${i + 1}.</span>
+      <input type="text" inputmode="decimal" autocomplete="off" class="text-input" data-edit="weight" data-index="${i}" value="${formatPlain(weight)}" aria-label="Sarja ${i + 1}, paino kiloina">
+      <span class="row-sub">kg ×</span>
+      <input type="text" inputmode="numeric" autocomplete="off" class="text-input" data-edit="reps" data-index="${i}" value="${reps}" aria-label="Sarja ${i + 1}, toistot">
+      <button type="button" class="icon-btn" data-remove-edit-set="${i}" aria-label="Poista sarja ${i + 1}"${sets.length === 1 ? ' hidden' : ''}><i data-lucide="x"></i></button>
+    </li>`).join('');
+  drawIcons($('#edit-sets'));
+  renderEditSummary();
+}
+
+function renderEditSummary() {
+  $('#edit-summary').textContent = `1RM ${formatKg(sessionMax(editing))} kg, yhteensä ${formatPlain(totalWeight(editing.sets))} kg`;
+}
+
+/** Lukee muutetun kentän. Virheellinen syöte palautuu edelliseen arvoon kuten uuden noston lomakkeella. */
+function readEditField(field) {
+  const set = editing.sets[Number(field.dataset.index)];
+  const key = field.dataset.edit;
+  // Koskematonta arvoa ei pyöristetä: varmuuskopiosta voi tulla muitakin kuin 2,5 kg:n välein olevia painoja.
+  if (field.value !== formatPlain(set[key])) {
+    const value = parseNumber(field.value);
+    if (Number.isFinite(value)) set[key] = snap(value, LIMITS[key]);
+  }
+  field.value = formatPlain(set[key]);
+  renderEditSummary();
+}
+
+function saveEdit(event) {
+  event.preventDefault();
+  $('#edit-sets').querySelectorAll('[data-edit]').forEach(readEditField);   // myös kenttä, jossa kohdistus on vielä
+  const date = $('#edit-date').value;
+  if (!isIsoDate(date) || date > toIsoDate()) {
+    $('#edit-error').hidden = false;
+    $('#edit-date').focus();
+    return;
+  }
+  const { id, sets } = editing;
+  const original = state.sessions.find((s) => s.id === id);
+  const edited = original && {
+    ...original, date, sets, mode: sets.length > 1 ? 'all' : original.mode, feeling: editing.feeling, note: cleanNote($('#edit-note').value),
+    other: $('#edit-other').checked,
+  };
+  $('#edit-dialog').close();
+  if (!original) {
+    showToast('Treeni on ehtinyt muuttua tai poistua muualla, joten muutosta ei tallennettu.');
+    return;
+  }
+  if (JSON.stringify(edited) === JSON.stringify(original)) return;
+
+  const previous = state;
+  const { owner } = state;
+  state = replaceSession(state, id, edited);
+  const savedId = state.sessions[state.sessions.length - 1].id;
+  if (!saveState()) { state = previous; return; }
+  renderAll();
+  showToast(`Treeni päivitetty. 1RM ${formatKg(sessionMax(edited))} kg`, {
+    undo: () => {
+      if (state.owner !== owner || !state.sessions.some((s) => s.id === savedId)) return;
+      state = replaceSession(state, savedId, original);
+      saveState();
+      renderAll();
+      showToast('Muutos kumottu.');
+    },
+  });
+}
+
+function bindEditEvents() {
+  $('#edit-form').addEventListener('submit', saveEdit);
+  // Näppäimistön Valmis- tai Siirry-painike sulkee näppäimistön eikä tallenna keskeneräistä muokkausta.
+  $('#edit-form').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.matches('.text-input')) return;
+    e.preventDefault();
+    e.target.blur();
+  });
+  $('#edit-cancel').addEventListener('click', () => $('#edit-dialog').close());
+  $('#edit-date').addEventListener('change', () => { $('#edit-error').hidden = true; });
+  $('#edit-sets').addEventListener('change', (e) => { if (e.target.dataset.edit) readEditField(e.target); });
+  $('#edit-sets').addEventListener('focusin', (e) => { if (e.target.dataset.edit) e.target.select(); });
+  $('#edit-sets').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-remove-edit-set]');
+    if (!button) return;
+    editing.sets.splice(Number(button.dataset.removeEditSet), 1);
+    renderEditSets();
+  });
+  $('#edit-add-set').addEventListener('click', () => {
+    editing.sets.push({ ...editing.sets[editing.sets.length - 1] });   // useimmiten sama paino kuin edellisessä
+    renderEditSets();
+  });
+  $('#edit-feelings').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-feeling]');
+    if (!button) return;
+    editing.feeling = button.dataset.feeling === editing.feeling ? null : button.dataset.feeling;
+    markFeeling('#edit-feelings', editing.feeling);
   });
 }
 
@@ -1090,6 +1253,7 @@ async function importData(file) {
 
 function bindEvents() {
   window.addEventListener('hashchange', () => showView());
+  window.addEventListener('themechange', renderChart);   // theme.js: kaavion värit eivät vaihdu tyyleistä
 
   for (const key of ['weight', 'reps']) {
     $(`#${key}-range`).addEventListener('input', (e) => setInput(key, Number(e.target.value)));
@@ -1131,9 +1295,12 @@ function bindEvents() {
   });
 
   $('#history').addEventListener('click', (e) => {
-    const button = e.target.closest('[data-remove-session]');
-    if (button) removeSession(button.dataset.removeSession);
+    const button = e.target.closest('[data-remove-session], [data-edit-session]');
+    if (!button) return;
+    if (button.dataset.editSession !== undefined) openEdit(button.dataset.editSession);
+    else removeSession(button.dataset.removeSession);
   });
+  bindEditEvents();
   $('#history-more').addEventListener('click', () => { showAllHistory = !showAllHistory; renderHistory(); });
 
   $('#profile-form').addEventListener('input', () => { profileFormEdited = true; });

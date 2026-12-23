@@ -12,13 +12,16 @@
   <meta name="theme-color" content="#F4F6F8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Penkistä Nousee">
+  <!-- Valittu ulkoasu käyttöön ennen kuin mitään piirretään -->
+  <script src="theme.js?v=11"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23111827'/%3E%3Cpath d='M8 32h48' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 18v28M46 18v28' stroke='%23007AFF' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <!-- Selain lataa vain valitun ulkoasun käyttämät fontit. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400..800&family=Saira+Stencil+One&display=swap">
 
   <!-- Kirjastot CDN:stä. Versiot on lukittu, jotta päivitys ei riko sovellusta yllättäen. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
@@ -26,35 +29,38 @@
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <script defer src="trend.js?v=5"></script>
-  <script defer src="population.js?v=9"></script>
-  <script defer src="sync.js?v=6"></script>
-  <script defer src="app.js?v=9"></script>
+  <script defer src="rest.js?v=10"></script>
+  <script defer src="population.js?v=12"></script>
+  <script defer src="sync.js?v=9"></script>
+  <script defer src="app.js?v=12"></script>
 
-  <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
+  <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
     @theme {
-      --font-sans: "Inter", system-ui, sans-serif;
-      --color-canvas: #F4F6F8;
-      --color-ink: #111827;
-      --color-muted: #5B6472;
-      --color-accent: #007AFF;
-      --color-accent-dark: #0062CC;
-      --color-gold: #F59E0B;
+      --font-sans: var(--font);
+      --color-canvas: var(--canvas);
+      --color-ink: var(--ink);
+      --color-muted: var(--muted);
+      --color-accent: var(--accent);
+      --color-accent-dark: var(--accent-dark);
+      --color-hero: var(--hero);
+      --color-gold: var(--gold);
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="themes.css?v=11">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
   <!-- Yläpalkki -->
   <header class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 pb-4 pt-5">
     <div class="min-w-0">
-      <p class="text-xl font-extrabold tracking-tight">Penkistä Nousee</p>
+      <p class="wordmark text-xl font-extrabold tracking-tight">Penkistä Nousee</p>
       <p id="user-line" class="truncate text-sm text-muted"></p>
     </div>
     <a href="#profiili" id="avatar" aria-label="Avaa profiili"
-       class="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-white"></a>
+       class="grid size-11 shrink-0 place-items-center rounded-full bg-hero text-sm font-bold text-white"></a>
   </header>
 
   <main class="page mx-auto max-w-5xl px-4">
@@ -77,12 +83,12 @@
           </aside>
 
           <!-- Teoreettinen 1RM -->
-          <article class="rounded-2xl bg-ink p-5 text-white" aria-labelledby="hero-title">
+          <article class="hero rounded-2xl bg-hero p-5 text-white" aria-labelledby="hero-title">
             <div class="flex items-center gap-4 sm:gap-5">
               <div class="relative size-24 shrink-0">
                 <svg viewBox="0 0 80 80" class="size-full -rotate-90" aria-hidden="true">
                   <circle cx="40" cy="40" r="34" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="7"/>
-                  <circle id="ring" class="ring" cx="40" cy="40" r="34" fill="none" stroke="#007AFF" stroke-width="7"
+                  <circle id="ring" class="ring" cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" stroke-width="7"
                           pathLength="100" stroke-dasharray="0 100"/>
                 </svg>
                 <div class="absolute inset-0 grid place-content-center text-center">
@@ -125,7 +131,8 @@
           <section id="next-day" class="card" aria-labelledby="next-day-title" hidden>
             <h2 id="next-day-title" class="text-sm font-medium text-muted">Seuraava hyvä penkkipäivä</h2>
             <p id="next-day-value" class="text-xl font-extrabold tracking-tight first-letter:uppercase"></p>
-            <p id="next-day-text" class="mt-1 text-sm text-muted"></p>
+            <p id="next-day-text" class="mt-1 text-sm"></p>
+            <p class="mt-2 text-sm text-muted">Ehdotus tuntee vain tänne kirjatut treenit. Muu rinta- ja olkapäätreeni lisää levon tarvetta.</p>
           </section>
 
           <!-- Lisää uusi nosto -->
@@ -182,6 +189,7 @@
               <div id="feelings" class="feelings mt-2" role="group" aria-labelledby="feelings-title"></div>
               <label for="note" class="sr-only">Muistiinpano, vapaaehtoinen</label>
               <input id="note" type="text" autocomplete="off" enterkeyhint="done" placeholder="Muistiinpano, esim. nukuin huonosti" class="text-input mt-3">
+              <label class="check mt-3"><input id="other" type="checkbox"><span>Tein myös muita rinta- tai olkapääliikkeitä <span class="row-sub block">Esim. vinopenkki, pystypunnerrus tai vipunostot</span></span></label>
             </div>
 
             <p class="mt-5 flex items-baseline justify-between gap-3"><span id="total-label" class="font-semibold"></span><strong id="total" class="text-xl"></strong></p>
@@ -213,8 +221,8 @@
             <h2 id="chart-title" class="card-title">Kehityskäyrä</h2>
             <p id="chart-sub" class="mt-1 text-sm text-muted"></p>
             <ul id="chart-legend" class="mt-3 grid gap-1 text-sm">
-              <li class="flex items-center gap-2"><span class="legend-line bg-accent"></span>Teoreettinen 1RM <strong id="change-max" class="ml-auto"></strong></li>
-              <li class="flex items-center gap-2"><span class="legend-line bg-ink"></span>Raskain nosto <strong id="change-lift" class="ml-auto"></strong></li>
+              <li class="flex items-center gap-2"><span class="legend-line legend-max"></span>Teoreettinen 1RM <strong id="change-max" class="ml-auto"></strong></li>
+              <li class="flex items-center gap-2"><span class="legend-line legend-lift"></span>Raskain nosto <strong id="change-lift" class="ml-auto"></strong></li>
               <li id="legend-forecast" class="flex items-center gap-2" hidden><span class="legend-line legend-dash"></span>Ennuste nykyisestä maksimista</li>
             </ul>
             <div id="chart-box" class="relative mt-4 h-56"><canvas id="chart" role="img" aria-describedby="forecast"></canvas></div>
@@ -277,6 +285,15 @@
     <!-- ============ PROFIILI ============ -->
     <section class="view" data-view="profiili" aria-label="Profiili" hidden>
       <div class="mx-auto grid max-w-2xl grid-cols-1 gap-4">
+        <!-- Ulkoasun valinta. theme.js hoitaa vaihdon ja muistaa valinnan tällä laitteella. -->
+        <section class="card" aria-labelledby="theme-title">
+          <h2 id="theme-title" class="card-title">Ulkoasu</h2>
+          <div class="themes mt-3" role="radiogroup" aria-labelledby="theme-title">
+            <label><input type="radio" name="theme" value="kirkas" checked><span class="theme-sample sample-kirkas" aria-hidden="true"><b>100</b><i></i></span>Kirkas</label>
+            <label><input type="radio" name="theme" value="neonyo"><span class="theme-sample sample-neon" aria-hidden="true"><b>100</b><i></i></span>Neonyö</label>
+            <label><input type="radio" name="theme" value="raakarauta"><span class="theme-sample sample-rauta" aria-hidden="true"><b>100</b><i></i></span>Raakarauta</label>
+          </div>
+        </section>
         <section id="account" class="card" aria-label="Tili" hidden></section>
         <form id="profile-form" class="card" novalidate>
           <h1 class="card-title">Profiili</h1>
@@ -389,6 +406,32 @@
     </form>
   </dialog>
 
+  <!-- Tallennetun treenin muokkaus. app.js täyttää. -->
+  <dialog id="edit-dialog" class="dialog edit-dialog" tabindex="-1" aria-labelledby="edit-title">
+    <form id="edit-form" novalidate>
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="edit-title" class="card-title">Muokkaa treeniä</h2>
+        <input id="edit-date" type="date" aria-label="Treenin päivä" aria-describedby="edit-error" class="date-input">
+      </div>
+      <p id="edit-error" class="mt-2 text-sm font-semibold text-red-700" role="alert" hidden>Valitse treenin päivä. Se ei voi olla tulevaisuudessa.</p>
+
+      <ol id="edit-sets" class="mt-4 grid gap-2" aria-label="Treenin sarjat"></ol>
+      <button type="button" id="edit-add-set" class="btn-secondary mt-3"><i data-lucide="plus"></i>Lisää sarja</button>
+      <p id="edit-summary" class="mt-3 text-sm text-muted" aria-live="polite"></p>
+
+      <p id="edit-feelings-title" class="mt-5 font-semibold">Miltä tuntui? <span class="font-normal text-muted">Vapaaehtoinen</span></p>
+      <div id="edit-feelings" class="feelings mt-2" role="group" aria-labelledby="edit-feelings-title"></div>
+      <label for="edit-note" class="sr-only">Muistiinpano, vapaaehtoinen</label>
+      <input id="edit-note" type="text" autocomplete="off" enterkeyhint="done" placeholder="Muistiinpano, esim. nukuin huonosti" class="text-input mt-3">
+      <label class="check mt-3"><input id="edit-other" type="checkbox"><span>Tein myös muita rinta- tai olkapääliikkeitä <span class="row-sub block">Esim. vinopenkki, pystypunnerrus tai vipunostot</span></span></label>
+
+      <div class="mt-5 grid grid-cols-2 gap-2">
+        <button type="button" id="edit-cancel" class="btn-secondary">Peruuta</button>
+        <button type="submit" class="btn-primary edit-save">Tallenna</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Ohje, kun selain ei avaa asennusta itse (iPhone aina, Android joskus) -->
   <dialog id="install-dialog" class="dialog" tabindex="-1" aria-labelledby="install-dialog-title">
     <h2 id="install-dialog-title" class="card-title">Tallenna sovellus puhelimeen</h2>
@@ -431,7 +474,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
-  <script defer src="social.js?v=6"></script>
+  <script defer src="social.js?v=7"></script>
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
   <script defer src="install.js?v=7"></script>
