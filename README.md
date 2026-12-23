@@ -9,6 +9,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - 1RM Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla 1RM on nostettu paino.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Nostetut kilot yhteensä (toistot × paino) jokaisessa tallennetussa treenissä ja kertyvänä summana lomakkeen alareunassa.
+- Tallennetun treenin voi muokata (sarjat, päivä, fiilis ja muistiinpano) tai poistaa. Molemmat voi perua heti ilmoituksesta.
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
 - Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
 - Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä edellisen treenin jälkeen, tai kaksi, jos 7 päivään tulisi muuten yli 3 treeniä.
@@ -43,6 +44,7 @@ Ilman kirjautumista treenit ovat vain sen selaimen `localStorage`-muistissa, jos
 Kirjautuneena treenit, fiilikset, muistiinpanot, nimi, tavoite, sukupuoli, syntymävuosi ja paino tallentuvat myös tilille. Laite lähettää omat muutoksensa heti ja hakee muiden laitteiden muutokset, kun sovellus avataan tai siihen palataan. Ilman verkkoa kirjatut treenit lähtevät myöhemmin.
 
 - Treenit yhdistetään tunnisteen mukaan. Poisto voittaa aina, joten poistettu treeni ei palaa toiselta laitteelta.
+- Tilillä muokattu treeni on uusi treeni, joka korvaa vanhan. Jos samaa treeniä muokataan kahdella laitteella ilman verkkoa, ensin perille ehtinyt muutos jää voimaan.
 - Omista tiedoista jokaisen kentän uusin muutos voittaa. Tyhjä kenttä ei korvaa toisella laitteella täytettyä.
 - Laitteella ennestään olevat treenit liitetään tiliin vasta, kun käyttäjä vahvistaa ne omikseen. Uloskirjautuminen piilottaa tilin treenit, joten saman selaimen käyttäjien treenit eivät sekoitu.
 

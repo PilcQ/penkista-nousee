@@ -7,7 +7,7 @@
      owner        tili, jolle tilan treenit kuuluvat, tai null, jos ne ovat vain tällä laitteella
      seq          viimeisin palvelimelta haettu muutosnumero
      deleted      poistettujen treenien tunnisteet: poistettu ei palaa toiselta laitteelta
-     unsent       treenit, joiden lisäys tai poisto pitää vielä lähettää
+     unsent       treenit, joiden lisäys tai poisto (muokkaus on molemmat) pitää vielä lähettää
      unsentProfile { kenttä: muutoksen aika ms }, omien tietojen lähettämättömät muutokset
      skipDevice   true, kun käyttäjä on kertonut, etteivät laitteen tilittömät treenit ole hänen */
 
@@ -47,6 +47,11 @@ function removeSessions(state, ids) {
   if (state.owner === null) return next;
   return { ...next, deleted: union(state.deleted, ids), unsent: union(state.unsent, ids) };
 }
+
+/** Korvaa treenin muokatulla. Tilillä muokattu treeni saa uuden tunnisteen ja vanha poistuu, joten muutos kulkee
+    muille laitteille samoilla säännöillä kuin lisäys ja poisto. Jos sama treeni muokataan kahdella laitteella
+    ilman verkkoa, molemmat saavat saman tunnisteen: ensin perille ehtinyt jää voimaan eikä treeni monistu. */
+const replaceSession = (state, id, session) => addSessions(removeSessions(state, [id]), [{ ...session, id }]);
 
 /** Muuttaa omia tietoja ja merkitsee muuttuneet kentät lähetettäviksi. */
 function setProfileFields(state, values, now) {
@@ -100,7 +105,7 @@ function applySync(state, batch, { seq, rows, profile }, clean) {
       deleted.add(id);
       unsent.delete(id);
     } else if (!deleted.has(id)) {   // lähetyksen aikana poistettu odottaa vielä poiston lähetystä
-      if (incoming.has(id) && !sessions.has(id)) sessions.set(id, incoming.get(id));
+      if (incoming.has(id)) sessions.set(id, incoming.get(id));   // palvelimen versio on kaikille laitteille sama
       unsent.delete(id);
     }
   }
@@ -126,5 +131,5 @@ function applySync(state, batch, { seq, rows, profile }, clean) {
 
 // Selaimessa nämä ovat app.js:n ja social.js:n käytössä sellaisinaan, Nodessa testit lataavat ne tästä.
 if (typeof module !== 'undefined') {
-  module.exports = { SYNC_BATCH, addSessions, removeSessions, setProfileFields, adoptState, releaseState, nextBatch, applySync };
+  module.exports = { SYNC_BATCH, addSessions, removeSessions, replaceSession, setProfileFields, adoptState, releaseState, nextBatch, applySync };
 }
