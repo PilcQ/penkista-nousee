@@ -18,7 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -33,7 +33,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä ja app.js-rivillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -130,6 +130,7 @@
             </div>
 
             <p class="mt-4 text-sm text-muted">Tästä sarjasta laskettu 1RM: <strong id="estimate" class="text-ink"></strong><span id="estimate-note"></span></p>
+            <p class="youth-note mt-3" hidden>Älä kokeile maksimia yksin. Alle 18-vuotiaan maksiminostoon tarvitaan osaava aikuinen valvomaan.</p>
 
             <!-- Näkyy vain Kaikki sarjat -tilassa -->
             <div id="sets-panel" class="mt-4" hidden>
@@ -221,8 +222,38 @@
           <label for="goal" class="mt-4 block font-semibold">1RM-tavoite <span class="font-normal text-muted">kg</span></label>
           <input id="goal" type="text" inputmode="decimal" autocomplete="off" aria-describedby="goal-help" class="text-input mt-1">
           <p id="goal-help" class="mt-1 text-sm text-muted">Pääkortin rengas näyttää, kuinka lähellä tavoitetta olet.</p>
+
+          <h2 class="mt-6 font-bold">Vertailua varten</h2>
+          <p class="text-sm text-muted">Vapaaehtoisia. Tiedot pysyvät tällä laitteella eivätkä muuta maksimin laskentaa.</p>
+          <label for="sex" class="mt-3 block font-semibold">Sukupuoli</label>
+          <select id="sex" class="text-input mt-1">
+            <option value="">Ei valittu</option>
+            <option value="female">Nainen tai tyttö</option>
+            <option value="male">Mies tai poika</option>
+          </select>
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <div>
+              <label for="birth-year" class="block font-semibold">Syntymävuosi</label>
+              <input id="birth-year" type="text" inputmode="numeric" maxlength="4" autocomplete="bday-year" class="text-input mt-1">
+            </div>
+            <div>
+              <label for="body-weight" class="block font-semibold">Oma paino <span class="font-normal text-muted">kg</span></label>
+              <input id="body-weight" type="text" inputmode="decimal" autocomplete="off" class="text-input mt-1">
+            </div>
+          </div>
           <button type="submit" class="btn-primary mt-4">Tallenna profiili</button>
         </form>
+
+        <section class="card" aria-labelledby="compare-title">
+          <h2 id="compare-title" class="card-title">Vertailu kisanostajiin</h2>
+          <p id="compare-summary" class="mt-1"></p>
+          <div id="compare-details" hidden>
+            <p id="compare-group" class="mt-3 text-sm text-muted"></p>
+            <ul id="compare-limits" class="mt-1"></ul>
+            <p class="mt-3 text-sm text-muted">Luvut ovat voimanostokisoista, joten ne ovat tavalliselle salikävijälle kovia. Rajat on laskettu oman painosi mukaan ja ovat suuntaa antavia. <a href="https://pubmed.ncbi.nlm.nih.gov/39060209/" target="_blank" rel="noopener" class="font-semibold text-accent-dark underline">Lähde: van den Hoek ym. 2024</a></p>
+          </div>
+          <p class="youth-note mt-3" hidden>Älä kokeile maksimia yksin. Alle 18-vuotiaan maksiminostoon tarvitaan osaava aikuinen valvomaan.</p>
+        </section>
 
         <section class="card" aria-labelledby="stats-title">
           <h2 id="stats-title" class="card-title">Yhteenveto</h2>

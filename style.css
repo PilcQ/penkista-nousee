@@ -54,6 +54,15 @@ button { cursor: pointer; }
   font-weight: 600;
 }
 
+.youth-note {
+  padding: .75rem .875rem;
+  border-radius: 12px;
+  background: #FEF3C7;
+  color: #7A4300;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
 /* Painikkeet */
 .btn-primary, .btn-secondary, .btn-danger {
   display: flex;

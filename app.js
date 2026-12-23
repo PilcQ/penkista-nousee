@@ -16,6 +16,20 @@ const LIMITS = {
 const HISTORY_PREVIEW = 5;
 const VIEWS = ['treenit', 'hall-of-fame', 'kaverit', 'profiili'];
 
+/* Vertailuluvut: penkkitulos jaettuna omalla painolla, kun 10, 25, 50, 75 ja 90 % kisanostajista jää alle.
+   Lähde: van den Hoek ym. 2024, 809 986 kisatulosta ilman varusteita (https://pubmed.ncbi.nlm.nih.gov/39060209/),
+   taulukkona https://fitnessnorms.com/strength/bench-press/. Kohdat 25 ja 75 ovat viereisten kymmenysten keskiarvoja. */
+const NORM_PERCENTILES = [10, 25, 50, 75, 90];
+const NORMS = [
+  { minAge: 12, label: '12–17-vuotiaat', male: [0.85, 1.04, 1.24, 1.45, 1.63], female: [0.56, 0.67, 0.81, 0.98, 1.14] },
+  { minAge: 18, label: '18–35-vuotiaat', male: [1.19, 1.36, 1.56, 1.76, 1.96], female: [0.67, 0.81, 0.96, 1.15, 1.35] },
+  { minAge: 36, label: '36–59-vuotiaat', male: [1.13, 1.31, 1.51, 1.72, 1.92], female: [0.62, 0.74, 0.90, 1.09, 1.28] },
+  { minAge: 60, label: '60–79-vuotiaat', male: [0.88, 1.05, 1.23, 1.43, 1.60], female: [0.49, 0.59, 0.72, 0.89, 1.04] },
+  { minAge: 80, label: '80 vuotta täyttäneet', male: [0.61, 0.77, 0.93, 1.16, 1.31], female: [0.41, 0.45, 0.55, 0.71, 0.92] },
+];
+const SEX_LABELS = { male: 'miehet', female: 'naiset' };
+const YOUTH_LABELS = { male: 'pojat', female: 'tytöt' };
+
 // Esimerkkidata, joka havainnollistaa vaiheen 2 kaverivahvistusta.
 const DEMO_HOF = [
   { name: 'Antti', handle: '@antti', kg: 142.5, by: '@sanna' },
@@ -32,6 +46,8 @@ const kgFormat = new Intl.NumberFormat('fi-FI', { minimumFractionDigits: 1, maxi
 const plainFormat = new Intl.NumberFormat('fi-FI', { maximumFractionDigits: 1 });
 const formatKg = (n) => kgFormat.format(n);        // 118,5 / 120,0
 const formatPlain = (n) => plainFormat.format(n);  // 102,5 / 100
+const ratioFormat = new Intl.NumberFormat('fi-FI', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatRatio = (n) => ratioFormat.format(n);  // 1,25
 
 /** Muuntaa käyttäjän syöttämän tekstin HTML:ään turvalliseksi. */
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -86,6 +102,9 @@ function drawIcons(root = document) {
 const defaultState = () => ({
   name: '',
   goal: 100,
+  sex: null,              // 'male' | 'female' | null
+  birthYear: null,        // ikä lasketaan tästä, joten se pysyy ajan tasalla
+  bodyWeight: null,       // kg
   sessions: [],
   draft: [],              // keskeneräisen treenin sarjat
   mode: 'best',
@@ -104,12 +123,18 @@ const isValidSession = (s) =>
 
 const isValidGoal = (n) => Number.isFinite(n) && n >= 20 && n <= 500;
 
+const isValidBirthYear = (y) => Number.isInteger(y) && y >= 1900 && y <= new Date().getFullYear() - 5;
+const isValidBodyWeight = (n) => Number.isFinite(n) && n >= 20 && n <= 300;
+
 /** Rakentaa ehjän tilan mistä tahansa JSON-datasta ja ohittaa vialliset rivit. */
 function normalizeState(raw) {
   const state = defaultState();
   if (raw === null || typeof raw !== 'object') return state;
   if (typeof raw.name === 'string') state.name = raw.name.trim().slice(0, 30);
   if (isValidGoal(raw.goal)) state.goal = raw.goal;
+  if (Object.hasOwn(SEX_LABELS, raw.sex)) state.sex = raw.sex;
+  if (isValidBirthYear(raw.birthYear)) state.birthYear = raw.birthYear;
+  if (isValidBodyWeight(raw.bodyWeight)) state.bodyWeight = raw.bodyWeight;
   if (Array.isArray(raw.sessions)) {
     state.sessions = raw.sessions.filter(isValidSession).map((s) => ({
       id: s.id,
@@ -174,6 +199,21 @@ function getRecord(metric = sessionMax) {
 
 /** Taso nousee 20 kg:n välein: alle 60 kg = 1, 60 = 2, 80 = 3, 100 = 4 ja niin edelleen. */
 const levelFor = (max) => 1 + Math.max(0, Math.floor((max - 40) / 20));
+
+/** Ikä, joka täyttyy tänä vuonna, tai null. */
+const ageThisYear = () => (state.birthYear === null ? null : new Date().getFullYear() - state.birthYear);
+
+/** Oman ikäryhmän rajat kiloina, tai null jos tietoja puuttuu tai ikäryhmälle ei ole vertailulukuja. */
+function normLimits() {
+  const age = ageThisYear();
+  if (state.sex === null || state.bodyWeight === null || age === null) return null;
+  const group = NORMS.findLast((g) => age >= g.minAge);
+  if (!group) return null;
+  return {
+    label: `${(age < 18 ? YOUTH_LABELS : SEX_LABELS)[state.sex]}, ${group.label}`,
+    limits: group[state.sex].map((ratio, i) => ({ percentile: NORM_PERCENTILES[i], kg: ratio * state.bodyWeight })),
+  };
+}
 
 const repsLabel = (reps) => `${reps} ${reps === 1 ? 'toisto' : 'toistoa'}`;
 const setLabel = ({ weight, reps }) => `${formatPlain(weight)} kg × ${repsLabel(reps)}`;
@@ -461,11 +501,54 @@ function renderSocial() {
     </li>`).join('');
 }
 
+/* ---------- Vertailu muihin nostajiin ---------- */
+
+function renderComparison() {
+  const age = ageThisYear();
+  // Tänä vuonna 18 täyttävä voi olla vielä 17, joten huomautus näytetään hänellekin.
+  document.querySelectorAll('.youth-note').forEach((note) => { note.hidden = age === null || age > 18; });
+
+  const norm = normLimits();
+  const { best } = getRecord();
+  const summary = $('#compare-summary');
+  $('#compare-details').hidden = norm === null;
+  if (norm === null) {
+    summary.textContent = age !== null && age < NORMS[0].minAge
+      ? 'Alle 12-vuotiaille ei ole vertailulukuja.'
+      : 'Täytä yllä sukupuoli, syntymävuosi ja oma paino, niin näet, miten tuloksesi vertautuu kisanostajiin.';
+    return;
+  }
+
+  const max = best ? sessionMax(best) : 0;
+  const passed = norm.limits.filter((l) => max >= l.kg);
+  const next = norm.limits[passed.length];
+  const parts = [];
+  if (!best) parts.push('Tallenna ensimmäinen nostosi, niin näet, mihin tuloksesi sijoittuu.');
+  else {
+    parts.push(`Teoreettinen maksimisi on ${formatRatio(max / state.bodyWeight)} × oma painosi.`);
+    parts.push(passed.length > 0
+      ? `Se on enemmän kuin noin ${passed[passed.length - 1].percentile} prosentilla vertailuryhmästä.`
+      : 'Se jää vielä vertailun alimman rajan alle. Se on tavallista, koska mukana on vain kilpailijoita.');
+    if (next) parts.push(`Seuraavaan rajaan on ${formatKg(Math.ceil((next.kg - max) * 10) / 10)} kg.`);
+  }
+  summary.textContent = parts.join(' ');
+  $('#compare-group').textContent = `Vertailuryhmä: ${norm.label}`;
+  $('#compare-limits').innerHTML = [...norm.limits].reverse().map(({ percentile, kg }) => `
+    <li class="row">
+      <span class="row-main">Vahvempi kuin ${percentile} %</span>
+      ${best && max >= kg ? '<span class="badge">Ylitetty ✓</span>' : ''}
+      <span class="row-value">${formatKg(kg)} kg</span>
+    </li>`).join('');
+}
+
 /* ---------- Profiili ---------- */
 
 function renderProfile() {
   $('#name').value = state.name;
   $('#goal').value = formatPlain(state.goal);
+  $('#sex').value = state.sex ?? '';
+  $('#birth-year').value = state.birthYear ?? '';
+  $('#body-weight').value = state.bodyWeight === null ? '' : formatPlain(state.bodyWeight);
   const { best } = getRecord();
   const max = best ? sessionMax(best) : 0;
   const heavy = getRecord(sessionWeight).best;
@@ -489,6 +572,7 @@ function renderAll() {
   renderChart();
   renderSocial();
   renderProfile();
+  renderComparison();
   resetDate();
 }
 
@@ -623,6 +707,9 @@ async function importData(file) {
     sessions: [...state.sessions, ...added],
     name: state.name || incoming.name,
     goal: isEmpty ? incoming.goal : state.goal,
+    sex: state.sex ?? incoming.sex,
+    birthYear: state.birthYear ?? incoming.birthYear,
+    bodyWeight: state.bodyWeight ?? incoming.bodyWeight,
   };
   if (!saveState()) { state = previous; return; }
   renderAll();
@@ -685,6 +772,23 @@ function bindEvents() {
       $('#goal').focus();
       return;
     }
+    // Vertailutiedot ovat vapaaehtoisia: tyhjä kenttä poistaa tiedon.
+    const readOptional = (selector) => ($(selector).value.trim() === '' ? null : parseNumber($(selector).value));
+    const birthYear = readOptional('#birth-year');
+    const bodyWeight = readOptional('#body-weight');
+    if (birthYear !== null && !isValidBirthYear(birthYear)) {
+      showToast('Tarkista syntymävuosi. Anna se neljällä numerolla.');
+      $('#birth-year').focus();
+      return;
+    }
+    if (bodyWeight !== null && !isValidBodyWeight(bodyWeight)) {
+      showToast('Anna oma paino väliltä 20–300 kg.');
+      $('#body-weight').focus();
+      return;
+    }
+    state.sex = $('#sex').value || null;
+    state.birthYear = birthYear;
+    state.bodyWeight = bodyWeight;
     state.name = $('#name').value.trim();
     state.goal = goal;
     if (saveState()) showToast('Profiili tallennettu.');
