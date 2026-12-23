@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Penkistä Nousee</title>
   <meta name="description" content="Penkkipunnerruksen treenipäiväkirja: laske 1RM ja seuraa kehitystäsi.">
+  <!-- Esikatselu, kun kutsulinkki jaetaan viestisovelluksessa -->
+  <meta property="og:title" content="Penkistä Nousee">
+  <meta property="og:description" content="Penkkipunnerruksen treenipäiväkirja: laske maksimisi, seuraa kehitystäsi ja vertaa tuloksia kavereiden kanssa.">
+  <meta property="og:type" content="website">
   <meta name="theme-color" content="#F4F6F8">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Penkistä Nousee">
@@ -193,14 +197,16 @@
     <!-- ============ KAVERIT ============ -->
     <section class="view" data-view="kaverit" aria-label="Kaverit" hidden>
       <div class="mx-auto grid max-w-2xl grid-cols-1 gap-4">
-        <section class="card" aria-labelledby="req-title">
+        <!-- Kutsu, kirjautuminen ja oikeat kaverit. social.js täyttää, kun tilit ovat käytössä. -->
+        <div id="social" class="grid gap-4" hidden></div>
+        <section class="card" data-demo-section aria-labelledby="req-title">
           <div class="flex items-center justify-between gap-3">
             <h1 id="req-title" class="card-title">Odottaa vahvistustasi</h1>
             <span class="demo-tag">Demo</span>
           </div>
           <div id="friend-request" class="mt-3"></div>
         </section>
-        <section class="card" aria-labelledby="friends-title">
+        <section class="card" data-demo-section aria-labelledby="friends-title">
           <div class="flex items-center justify-between gap-3">
             <h2 id="friends-title" class="card-title">Kaverit</h2>
             <span class="demo-tag">Demo</span>
@@ -214,6 +220,7 @@
     <!-- ============ PROFIILI ============ -->
     <section class="view" data-view="profiili" aria-label="Profiili" hidden>
       <div class="mx-auto grid max-w-2xl grid-cols-1 gap-4">
+        <section id="account" class="card" aria-label="Tili" hidden></section>
         <form id="profile-form" class="card" novalidate>
           <h1 class="card-title">Profiili</h1>
           <label for="name" class="mt-4 block font-semibold">Nimi</label>
@@ -262,6 +269,20 @@
       <button value="wipe" class="btn-danger">Poista treenit</button>
     </form>
   </dialog>
+
+  <!-- Tilin ja kavereiden varmistukset. social.js täyttää tekstit. -->
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title" class="card-title"></h2>
+    <p id="confirm-text" class="mt-2 text-muted"></p>
+    <form method="dialog" class="mt-5 grid grid-cols-2 gap-2">
+      <button value="cancel" class="btn-secondary">Peruuta</button>
+      <button value="ok" id="confirm-ok" class="btn-danger"></button>
+    </form>
+  </dialog>
+
+  <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+  <script defer src="social.js?v=1"></script>
 
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>

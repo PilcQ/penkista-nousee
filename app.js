@@ -490,6 +490,7 @@ function renderAll() {
   renderSocial();
   renderProfile();
   resetDate();
+  window.syncMaxes?.();   // omat maksimit kavereille (social.js)
 }
 
 /* ---------- Ilmoitukset ---------- */
