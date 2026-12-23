@@ -10,6 +10,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
+- Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan. Tiedot ovat vapaaehtoisia eivätkä muuta 1RM-laskentaa. Luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
 - DEMO-kaverit näyttävät mallia, kunnes käyttäjä saa ensimmäisen oikean kaverin.
