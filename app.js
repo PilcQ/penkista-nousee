@@ -828,6 +828,7 @@ function renderAll() {
   renderProfile();
   renderComparison();
   resetDate();
+  window.renderInstall?.();   // kortti sovelluksen tallentamiseen (install.js)
   window.syncMaxes?.();   // omat maksimit kavereille (social.js)
 }
 
