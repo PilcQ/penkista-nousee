@@ -19,9 +19,13 @@ Kuvissa on esimerkkitietoja.
 - Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle.
 - Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
 - Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä edellisen treenin jälkeen, tai kaksi, jos teit ennätyksen, nostit vähintään 20 % tavallista enemmän kiloja, fiilis oli Väsynyt tai Ei kulkenut, teit myös muita rinta- tai olkapääliikkeitä tai 7 päivään tulisi muuten yli 3 treeniä. Säännöt ja lähteet ovat `rest.js`-tiedostossa.
+- Treeniehdotus penkkipäivän kortissa: 3 × 5 toistoa 80 prosentilla viimeisten 6 viikon parhaasta teoreettisesta maksimista. Alle 18-vuotiaalle, tai jos ikää ei ole annettu, 3 × 8 toistoa 70 prosentilla. Paino nousee 2,5 kg, kun edellinen treeni tuntui hyvältä, ja kevenee noin 10 % väsyneen treenin tai yli 3 viikon tauon jälkeen. Tarvitaan vähintään 3 treenipäivää 6 viikon sisällä. Säännöt ja lähteet ovat `workout.js`-tiedostossa.
+- Levyt ja lämmittely: kuva tangon päähän tulevista levyistä ja lämmittelysarjat lomakkeella valittuun painoon. Tangon paino on 20, 15 tai 10 kg.
+- Lepoajastin (2 min, +30 s): oletuksena pois päältä. Kun se on valittu, se käynnistyy, kun treeniin lisää sarjan. Ajastimessa ei ole ääntä.
 - Viikkoputki 🔥: peräkkäiset kalenteriviikot, joilla on vähintään yksi treeni. Lepopäivät eivät katkaise putkea, ja kesken olevalla viikolla on aikaa sunnuntaihin.
 - Merkit: 40, 60, 80 ja 100 kg, oma paino, kehitys, viikkoputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös teoreettisella maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Rajat ovat `badges.js`-tiedostossa.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai teoreettinen maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
+- Penkkivuosi: jaettava kuva vuoden kiloista, treeneistä kuukausittain, viikkoputkesta, raskaimmasta nostosta ja kehityksestä. Kortti näkyy Treenit-välilehdellä 27.12.–15.1. Vasta aloittanut saa oman version, jossa on tanko ja lähtötaso seuraavaan vuoteen. Rajat ovat `year.js`-tiedostossa.
 - Varmistajamuistutus lomakkeella, kun paino on vähintään 90 % nykyisestä maksimista. Nuorella on sen tilalla muistutus aikuisesta valvojasta.
 - Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
 - Nykyinen maksimi: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [1RM-arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
@@ -82,8 +86,11 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `population.js` | Suomalaisvertailun arvio, oletukset ja lähteet tiedoston alussa |
 | `unusual.js` | Milloin tulos on epätavallisen kova tai mahdoton, rajat ja lähteet tiedoston alussa |
 | `rest.js` | Lepopäivät ennen seuraavaa penkkipäivää, säädettävät arvot tiedoston alussa |
+| `workout.js` | Treeniehdotuksen, lämmittelysarjojen ja levyjen laskenta, säädettävät arvot tiedoston alussa |
+| `guide.js` | Treeniehdotuksen ja levyjen ikkuna sekä lepoajastin |
 | `badges.js` | Viikkoputki, merkit ja varmistajamuistutuksen raja |
-| `card.js` | Jaettavan ennätyskortin piirto ja jakaminen |
+| `card.js` | Jaettavien kuvien pohja, ennätyskortti ja jakaminen |
+| `year.js` | Penkkivuosi: vuoden luvut, tekstit ja kuvan sisältö |
 | `challenge.js` | Kuukauden kaverihaasteen laskenta, säädettävät arvot tiedoston alussa |
 | `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |

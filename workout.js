@@ -56,8 +56,8 @@ function warmupSets(weight, bar = 20) {
   return sets;
 }
 
-/** Levyt tangon toiseen päähän raskaimmasta kevyimpään. null, jos painoa ei saa näillä levyillä. */
-function platesPerSide(weight, bar = 20) {
+/** Levyt tangon toiseen päähän raskaimmasta kevyimpään (card.js:llä on oma versionsa 20 kg:n tangolle). null, jos painoa ei saa näillä levyillä. */
+function barPlates(weight, bar = 20) {
   let left = (weight - bar) / 2;
   if (left < 0) return null;
   const plates = [];
@@ -66,4 +66,4 @@ function platesPerSide(weight, bar = 20) {
 }
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { suggestWorkout, warmupSets, platesPerSide, BARS };
+if (typeof module !== 'undefined') module.exports = { suggestWorkout, warmupSets, barPlates, BARS };

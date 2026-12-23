@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { suggestWorkout, warmupSets, platesPerSide } = require('../workout.js');
+const { suggestWorkout, warmupSets, barPlates } = require('../workout.js');
 
 const last = (weight, reps, feeling = null, record = false) => ({ sets: [{ weight, reps }], feelings: [feeling], record });
 const suggest = (over) => suggestWorkout({ best: 100, last: last(80, 5), daysOff: 2, adult: true, ...over });
@@ -50,11 +50,11 @@ test('lämmittely nousee eikä yllä treenipainoon', () => {
 });
 
 test('levyt laskevat aina täsmälleen oikeaan painoon', () => {
-  assert.deepEqual(platesPerSide(82.5), [25, 5, 1.25]);
-  assert.deepEqual(platesPerSide(20), []);
-  assert.equal(platesPerSide(20, 25), null);
-  assert.equal(platesPerSide(81), null);
+  assert.deepEqual(barPlates(82.5), [25, 5, 1.25]);
+  assert.deepEqual(barPlates(20), []);
+  assert.equal(barPlates(20, 25), null);
+  assert.equal(barPlates(81), null);
   for (const bar of [20, 15, 10]) for (let kg = bar; kg <= 250; kg += 2.5) {
-    assert.equal(bar + 2 * platesPerSide(kg, bar).reduce((a, b) => a + b, 0), kg);
+    assert.equal(bar + 2 * barPlates(kg, bar).reduce((a, b) => a + b, 0), kg);
   }
 });

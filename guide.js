@@ -78,7 +78,7 @@ function renderGuide() {
   ];
   guide.picked = Math.min(guide.picked ?? steps.length - 1, steps.length - 1);
   const shown = steps[guide.picked];
-  const plates = platesPerSide(shown.weight, bar);
+  const plates = barPlates(shown.weight, bar);
 
   $('#guide-title').textContent = why ? 'Treeniehdotus' : 'Levyt ja lämmittely';
   $('#guide-why').hidden = !why;

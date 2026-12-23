@@ -1,7 +1,7 @@
 'use strict';
 
-/* Jaettava ennätyskortti: ennätyksestä piirretään kuva, jonka käyttäjä näkee ennen jakamista.
-   Ladataan app.js:n jälkeen. Kuva tehdään laitteessa, eikä sitä lähetetä palvelimelle.
+/* Jaettavat kuvat: ennätyskortti ja vuoden kooste (year.js). Käyttäjä näkee kuvan ennen jakamista.
+   Ladataan app.js:n ja year.js:n jälkeen. Kuva tehdään laitteessa, eikä sitä lähetetä palvelimelle.
    Kuvassa on vain tulos, sovelluksen osoite ja nimi, jos käyttäjä valitsee sen näkyviin. */
 
 const CARD_LINK = 'www.kulppalabs.fi/penkki';   // lyhyt osoite, ohjaa sovellukseen
@@ -55,6 +55,7 @@ if (typeof window !== 'undefined') {
 
   const dialog = $('#card-dialog');
   const look = () => LOOKS[document.documentElement.dataset.theme ?? 'kirkas'];
+  let kind = 'record';    // 'record' = ennätyskortti, 'year' = vuoden kooste
   let metric = 'lift';
   let file = null;        // valmis kuva: jakovalikko avautuu vain suoraan napautuksesta, joten kuva tehdään etukäteen
   let imageUrl = null;
@@ -82,7 +83,8 @@ if (typeof window !== 'undefined') {
     return Promise.race([loaded, new Promise((resolve) => { setTimeout(resolve, 2500); })]);
   }
 
-  function drawCard(canvas, texts, plates, style) {
+  /** Molempien kuvien pohja: tausta ja sovelluksen nimi. Palauttaa piirtovälineet. */
+  function prepareCanvas(canvas, style, { titleY, titleSize, glowY }) {
     const { width, height } = CARD_SIZE;
     canvas.width = width;
     canvas.height = height;
@@ -103,14 +105,14 @@ if (typeof window !== 'undefined') {
       ctx.fill();
     };
     /** Keskitetty rivi. Pienentää tekstiä, jos se ei mahdu. Palauttaa leveyden. */
-    const line = (text, y, size, { font = style.font, weight = 600, color = '#FFFFFF', max = 920 } = {}) => {
+    const line = (text, y, size, { font = style.font, weight = 600, color = '#FFFFFF', max = 920, x = middle } = {}) => {
       const setFont = (px) => { ctx.font = `${weight} ${px}px "${font}", system-ui, sans-serif`; };
       setFont(size);
       const natural = ctx.measureText(text).width;
       if (natural > max) setFont(Math.floor((size * max) / natural));
       const w = Math.min(natural, max);
-      ctx.fillStyle = Array.isArray(color) ? fill(color, middle - w / 2, middle + w / 2) : color;
-      ctx.fillText(text, middle, y);
+      ctx.fillStyle = Array.isArray(color) ? fill(color, x - w / 2, x + w / 2) : color;
+      ctx.fillText(text, x, y);
       return w;
     };
 
@@ -121,7 +123,7 @@ if (typeof window !== 'undefined') {
     ctx.fillStyle = back;
     ctx.fillRect(0, 0, width, height);
     if (style.noise) drawConcrete(ctx, width, height);
-    const glow = ctx.createRadialGradient(middle, 900, 0, middle, 900, 820);
+    const glow = ctx.createRadialGradient(middle, glowY, 0, middle, glowY, 820);
     glow.addColorStop(0, style.glow);
     glow.addColorStop(1, 'transparent');
     ctx.fillStyle = glow;
@@ -129,33 +131,48 @@ if (typeof window !== 'undefined') {
 
     // Ylimpänä ja alimpana on tyhjää, koska tarinoissa sovelluksen omat painikkeet peittävät reunat.
     const upper = style.title !== 'Inter';
-    line(upper ? 'PENKISTÄ NOUSEE' : 'Penkistä Nousee', 330, 76, { font: style.wordmark ?? style.title, weight: style.wordmark ? 400 : style.weight });
+    line(upper ? 'PENKISTÄ NOUSEE' : 'Penkistä Nousee', titleY, titleSize, { font: style.wordmark ?? style.title, weight: style.wordmark ? 400 : style.weight });
 
-    drawBarbell(ctx, plates, middle, 560, box);
+    /** Iso luku ja yksikkö samalla rivillä, yhdessä keskitettynä. */
+    const amount = (value, y, size, unitSize) => {
+      const big = (px) => `${style.weight} ${px}px "${style.title}", system-ui, sans-serif`;
+      const gap = Math.round(unitSize / 4);
+      ctx.font = big(size);
+      const numberWidth = ctx.measureText(value).width;
+      ctx.font = big(unitSize);
+      const unitWidth = ctx.measureText('kg').width;
+      const scale = Math.min(1, 940 / (numberWidth + gap + unitWidth));
+      const total = (numberWidth + gap + unitWidth) * scale;
+      const left = middle - total / 2;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = fill(style.value, left, left + total);
+      ctx.font = big(size * scale);
+      ctx.fillText(value, left, y);
+      ctx.font = big(unitSize * scale);
+      ctx.fillText('kg', left + (numberWidth + gap) * scale, y);
+      ctx.textAlign = 'center';
+    };
+    const barbell = (weight, y) => drawBarbell(ctx, platesPerSide(weight), middle, y, box);
+    /** Sovelluksen osoite */
+    const link = (y) => {
+      ctx.fillStyle = fill(style.accent, 120, width - 120);
+      box(120, y, width - 240, 124, Math.min(style.radius, 62));
+      line(CARD_LINK, y + 80, 54, { weight: style.weight, color: style.onAccent, max: width - 320 });
+    };
+    return { ctx, fill, box, line, amount, barbell, link };
+  }
+
+  function drawRecord({ ctx, fill, box, line, amount, barbell, link }, weight, texts, style) {
+    barbell(weight, 560);
 
     // Merkki
     ctx.font = `${style.weight} 50px "${style.font}", system-ui, sans-serif`;
     const badgeWidth = ctx.measureText(texts.badge).width + 88;
-    ctx.fillStyle = fill(style.badge, 0, width);
-    box(middle - badgeWidth / 2, 780, badgeWidth, 92, Math.min(style.radius, 46));
+    ctx.fillStyle = fill(style.badge, 0, CARD_SIZE.width);
+    box((CARD_SIZE.width - badgeWidth) / 2, 780, badgeWidth, 92, Math.min(style.radius, 46));
     line(texts.badge, 844, 50, { weight: style.weight, color: style.onBadge });
 
-    // Tulos ja yksikkö samalla rivillä, yhdessä keskitettynä
-    const big = (px) => `${style.weight} ${px}px "${style.title}", system-ui, sans-serif`;
-    ctx.font = big(300);
-    const numberWidth = ctx.measureText(texts.value).width;
-    ctx.font = big(110);
-    const unitWidth = ctx.measureText('kg').width;
-    const scale = Math.min(1, 940 / (numberWidth + 28 + unitWidth));
-    const total = (numberWidth + 28 + unitWidth) * scale;
-    const left = middle - total / 2;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = fill(style.value, left, left + total);
-    ctx.font = big(300 * scale);
-    ctx.fillText(texts.value, left, 1138);
-    ctx.font = big(110 * scale);
-    ctx.fillText('kg', left + (numberWidth + 28) * scale, 1138);
-    ctx.textAlign = 'center';
+    amount(texts.value, 1138, 300, 110);
 
     // Tekstirivit: puuttuvat jäävät pois eivätkä jätä aukkoa
     let y = 1282;
@@ -165,10 +182,7 @@ if (typeof window !== 'undefined') {
     if (texts.gain) { y += 74; line(texts.gain, y, 48, { weight: style.weight, color: style.gain }); }
     if (texts.name) { y += 84; line(texts.name, y, 56, { weight: style.weight }); }
 
-    // Sovelluksen osoite
-    ctx.fillStyle = fill(style.accent, 120, width - 120);
-    box(120, 1560, width - 240, 124, Math.min(style.radius, 62));
-    line(CARD_LINK, 1640, 54, { weight: style.weight, color: style.onAccent, max: width - 320 });
+    link(1560);
   }
 
   /** Tanko, jossa on oikeasti nostettu paino. */
@@ -218,30 +232,33 @@ if (typeof window !== 'undefined') {
   const setStatus = (text) => { $('#card-status').textContent = text; };
 
   async function renderCard() {
-    const record = cardRecord(metric);
-    if (record === null) { dialog.close(); return; }
+    const content = kind === 'year' ? getYearSummary() : cardRecord(metric);
+    if (content === null) { dialog.close(); return; }
     const turn = drawing += 1;
     const style = look();
-    const texts = cardTexts({ ...record, name: $('#card-show-name').checked ? state.name : '' });
+    const name = $('#card-show-name').checked ? state.name : '';
+    const texts = kind === 'year' ? yearTexts(content, name) : cardTexts({ ...content, name });
     file = null;
     $('#card-share').disabled = $('#card-save').disabled = true;
-    await loadFonts(style, `${Object.values(texts).join('')}${CARD_LINK}PENKISTÄ NOUSEE Penkistä kg`);
+    await loadFonts(style, `${Object.values(texts).flat(2).join('')}${CARD_LINK}PENKISTÄ NOUSEE Penkistä kg`);
     if (turn !== drawing) return;
     const canvas = document.createElement('canvas');
     let blob = null;
     try {
-      drawCard(canvas, texts, platesPerSide(record.set.weight), style);
+      if (kind === 'year') drawYearCard(prepareCanvas(canvas, style, { titleY: 300, titleSize: 58, glowY: 640 }), content, texts, style);
+      else drawRecord(prepareCanvas(canvas, style, { titleY: 330, titleSize: 76, glowY: 900 }), content.set.weight, texts, style);
       blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/png'); });
     } catch (error) {
-      console.error('Ennätyskortin piirto epäonnistui', error);
+      console.error('Kuvan piirto epäonnistui', error);
     }
     if (turn !== drawing) return;
     if (blob === null) { setStatus('Kuvan teko ei onnistunut tällä selaimella.'); return; }
-    file = new File([blob], 'penkista-nousee-ennatys.png', { type: 'image/png' });
+    file = new File([blob], kind === 'year' ? `penkkivuosi-${content.year}.png` : 'penkista-nousee-ennatys.png', { type: 'image/png' });
     if (imageUrl !== null) URL.revokeObjectURL(imageUrl);
     imageUrl = URL.createObjectURL(blob);
     $('#card-image').src = imageUrl;
-    $('#card-image').alt = `Ennätyskortti: ${[texts.badge, `${texts.value} kg`, texts.title, texts.basis, texts.gain, texts.name, CARD_LINK].filter(Boolean).join(', ')}`;
+    const details = kind === 'year' ? [texts.comparison, ...texts.tiles.map((tile) => tile.join(' ')), texts.start?.join(', ')] : [texts.basis, texts.gain];
+    $('#card-image').alt = `Jaettava kuva: ${[texts.badge, `${texts.value} kg`, texts.title, ...details, texts.name, CARD_LINK].filter(Boolean).join(', ')}`;
     $('#card-share').hidden = !canShare();
     // Tietokoneella tallennus on pääpainike, kun jakovalikkoa ei ole.
     $('#card-save').className = canShare() ? 'btn-secondary' : 'btn-primary';
@@ -276,12 +293,10 @@ if (typeof window !== 'undefined') {
     }
   }
 
-  /** Avaa kortin. Näyttää sen ennätyksen, joka juuri syntyi; muuten raskaimman noston. */
-  window.openRecordCard = () => {
-    const lift = cardRecord('lift');
-    if (lift === null) return;
-    metric = !lift.isNew && cardRecord('max').isNew ? 'max' : 'lift';
-    $(`input[name="card-metric"][value="${metric}"]`).checked = true;
+  function openDialog(nextKind, title) {
+    kind = nextKind;
+    $('#card-title').textContent = title;
+    $('#card-metrics').hidden = kind !== 'record';
     // Profiilin nimi näkyy muuten vain käyttäjälle itselleen, joten sen lisääminen on oma valinta joka kerta.
     $('#card-show-name').checked = false;
     $('#card-name-row').hidden = state.name === '';
@@ -294,6 +309,21 @@ if (typeof window !== 'undefined') {
     dialog.focus();
     dialog.scrollTop = 0;
     renderCard();
+  }
+
+  /** Avaa ennätyskortin. Näyttää sen ennätyksen, joka juuri syntyi; muuten raskaimman noston. */
+  window.openRecordCard = () => {
+    const lift = cardRecord('lift');
+    if (lift === null) return;
+    metric = !lift.isNew && cardRecord('max').isNew ? 'max' : 'lift';
+    $(`input[name="card-metric"][value="${metric}"]`).checked = true;
+    openDialog('record', 'Jaa ennätys');
+  };
+
+  /** Avaa vuoden koosteen (year.js). */
+  window.openYearCard = () => {
+    const summary = getYearSummary();
+    if (summary !== null) openDialog('year', `Penkkivuosi ${summary.year}`);
   };
 
   document.querySelectorAll('input[name="card-metric"]').forEach((radio) => {
