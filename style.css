@@ -52,6 +52,24 @@ button { cursor: pointer; }
 .view { animation: view-in .22s ease-out; }
 @keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
 
+/* Tekijä ja tuki sivun lopussa: Kulppa Labs, PilcQ, Buy Me a Coffee */
+.signature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 42rem;
+  margin: 1.5rem auto 0;
+  padding: 0 .375rem;
+}
+.signature a { display: grid; place-items: center; min-height: 44px; border-radius: 10px; }
+.signature .signature-round {
+  width: 44px;
+  border-radius: 50%;
+  background: #fff;   /* logot on tehty valkoiselle, siksi sama joka ulkoasussa */
+  box-shadow: 0 4px 20px rgba(0, 0, 0, .05);
+}
+.signature .on-dark { display: none; }
+
 /* Kortit */
 .card {
   min-width: 0;

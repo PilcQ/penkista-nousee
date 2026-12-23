@@ -11,6 +11,8 @@
 [data-theme] .card { box-shadow: none; }
 [data-theme] .dialog { border: 1px solid var(--field-line); background: var(--card); color: var(--ink); }
 [data-theme] #avatar { border: 2px solid var(--accent); }
+[data-theme] .signature .on-light { display: none; }
+[data-theme] .signature .on-dark { display: block; }
 [data-theme] .toast { border: 1px solid var(--accent); }
 [data-theme] .medal-2, [data-theme] .medal-3 { background: var(--canvas); color: var(--ink); }
 

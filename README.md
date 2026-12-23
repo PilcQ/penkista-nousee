@@ -31,6 +31,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
 - Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
 - Kolme ulkoasua: Kirkas (oletus), Neonyö ja Raakarauta. Valinta on Profiilissa ja koskee vain kyseistä laitetta.
+- Jokaisen välilehden lopussa linkit: [Kulppa Labs](https://www.kulppalabs.fi/), [PilcQ](https://github.com/PilcQ) ja [Buy Me a Coffee](https://buymeacoffee.com/pilcq).
 - DEMO-kaverit näyttävät mallia, kunnes käyttäjä saa ensimmäisen oikean kaverin.
 
 ## Julkaisu GitHub Pagesiin
