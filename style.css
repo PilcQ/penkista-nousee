@@ -350,6 +350,7 @@ input[type="range"]::-moz-range-thumb {
 .guide-step strong { min-width: 4.25rem; text-align: right; }
 .guide-step[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
 .guide-main { font-weight: 700; }
+@media (max-width: 359px) { .guide-step { gap: .25rem; padding: 0 .375rem; font-size: .9375rem; } .guide-step strong { min-width: 3.75rem; } }
 .bars { grid-template-columns: 1.5fr 1fr 1fr; }
 .bars span { font-size: .875rem; }
 .rest-timer {
