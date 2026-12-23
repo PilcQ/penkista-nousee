@@ -45,6 +45,11 @@ function oneRepMax({ weight, reps }) {
 const bestSet = (sets) => sets.reduce((a, b) => (oneRepMax(b) > oneRepMax(a) ? b : a));
 const sessionMax = (session) => oneRepMax(bestSet(session.sets));
 
+/** Sarja, jossa oli eniten kiloja tangossa. Samalla painolla enemmän toistoja voittaa. */
+const heaviestSet = (sets) =>
+  sets.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a));
+const sessionWeight = (session) => heaviestSet(session.sets).weight;
+
 /** Lukee numeron, jossa voi olla pilkku tai piste. Palauttaa NaN, jos teksti ei ole luku. */
 function parseNumber(text) {
   const clean = String(text).trim().replace(',', '.');
@@ -156,12 +161,13 @@ const input = { weight: 60, reps: 5 };
 const sortedSessions = () =>
   [...state.sessions].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
 
-/** Paras treeni ja tieto siitä, onko uusin treeni ennätys. */
-function getRecord(sessions = sortedSessions()) {
+/** Ennätystreeni valitulla mittarilla (sessionMax tai sessionWeight) ja tieto siitä, onko uusin treeni ennätys. */
+function getRecord(metric = sessionMax) {
+  const sessions = sortedSessions();
   let best = null;
   for (const session of sessions) {
     // Tasatuloksessa ennätys pysyy ensin tehdyllä.
-    if (!best || sessionMax(session) > sessionMax(best) + 1e-9) best = session;
+    if (!best || metric(session) > metric(best) + 1e-9) best = session;
   }
   return { best, isNew: best !== null && best === sessions[sessions.length - 1] };
 }
@@ -169,8 +175,8 @@ function getRecord(sessions = sortedSessions()) {
 /** Taso nousee 20 kg:n välein: alle 60 kg = 1, 60 = 2, 80 = 3, 100 = 4 ja niin edelleen. */
 const levelFor = (max) => 1 + Math.max(0, Math.floor((max - 40) / 20));
 
-const setLabel = ({ weight, reps }) =>
-  `${formatPlain(weight)} kg × ${reps} ${reps === 1 ? 'toisto' : 'toistoa'}`;
+const repsLabel = (reps) => `${reps} ${reps === 1 ? 'toisto' : 'toistoa'}`;
+const setLabel = ({ weight, reps }) => `${formatPlain(weight)} kg × ${repsLabel(reps)}`;
 
 /* ---------- Näkymien piirto ---------- */
 
@@ -192,6 +198,13 @@ function renderHero() {
     ? `Laskettu: ${setLabel(bestSet(best.sets))}`
     : 'Tallenna ensimmäinen nostosi.';
   $('#hero-pr').hidden = !isNew;
+
+  const heavy = getRecord(sessionWeight);
+  $('#lift-value').textContent = heavy.best ? `${formatPlain(sessionWeight(heavy.best))} kg` : '–';
+  $('#lift-basis').textContent = heavy.best
+    ? `${repsLabel(heaviestSet(heavy.best.sets).reps)}, ${formatDate(heavy.best.date)}`
+    : 'Suurin paino, jonka olet nostanut.';
+  $('#lift-pr').hidden = !heavy.isNew;
   $('#ring').setAttribute('stroke-dasharray', `${Math.min(100, pct)} 100`);
   $('#ring').style.visibility = pct > 0 ? 'visible' : 'hidden';
   $('#ring-pct').textContent = `${pct} %`;
@@ -252,7 +265,7 @@ function renderHistory() {
         <p class="font-semibold">${formatDate(session.date)}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
       </div>
-      <span class="row-value">${formatKg(sessionMax(session))} kg</span>
+      <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
       <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
     </li>`;
   }).join('') || '<li class="row row-sub">Tallentamasi treenit näkyvät tässä.</li>';
@@ -267,35 +280,43 @@ function renderHistory() {
 
 let chart = null;
 
-/** Yksi piste päivää kohti: päivän paras 1RM. */
-function chartPoints() {
+/** Yksi piste päivää kohti: päivän suurin arvo valitulla mittarilla. */
+function chartPoints(metric) {
   const byDate = new Map();
   for (const session of sortedSessions()) {
-    byDate.set(session.date, Math.max(byDate.get(session.date) ?? 0, sessionMax(session)));
+    byDate.set(session.date, Math.max(byDate.get(session.date) ?? 0, metric(session)));
   }
-  return [...byDate].map(([date, max]) => ({ x: parseIsoDate(date).getTime(), y: Math.round(max * 10) / 10 }));
+  return [...byDate].map(([date, value]) => ({ x: parseIsoDate(date).getTime(), y: Math.round(value * 10) / 10 }));
 }
 
+const formatChange = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${formatPlain(Math.abs(n))} kg`;
+
 function renderChart() {
-  const points = chartPoints();
+  const points = chartPoints(sessionMax);
+  const lifts = chartPoints(sessionWeight);   // samat päivät kuin points
   const box = $('#chart-box');
   const canvas = $('#chart');
   const sub = $('#chart-sub');
 
   box.hidden = points.length === 0 || !window.Chart;
+  $('#chart-legend').hidden = box.hidden;
   if (points.length === 0) {
     sub.textContent = 'Käyrä alkaa ensimmäisestä tallennetusta treenistä.';
     return;
   }
   const first = points[0];
   const last = points[points.length - 1];
-  const change = last.y - first.y;
+  const firstLift = lifts[0].y;
+  const lastLift = lifts[lifts.length - 1].y;
   sub.textContent = !window.Chart ? 'Kaaviota ei voitu ladata. Tarkista verkkoyhteys ja päivitä sivu.'
-    : points.length === 1 ? 'Seuraava treenipäivä piirtää käyrän.'
-    : `${change > 0 ? '+' : change < 0 ? '−' : '±'}${formatKg(Math.abs(change))} kg ensimmäisestä treenistä`;
+    : points.length === 1 ? 'Seuraava treenipäivä piirtää käyrät.'
+    : 'Muutos ensimmäisestä treenipäivästä viimeisimpään';
   if (!window.Chart) return;
+  $('#change-max').textContent = points.length > 1 ? formatChange(last.y - first.y) : '';
+  $('#change-lift').textContent = points.length > 1 ? formatChange(lastLift - firstLift) : '';
   canvas.setAttribute('aria-label',
-    `1RM-kehitys, ${points.length} treenipäivää. Ensimmäinen ${formatKg(first.y)} kg, viimeisin ${formatKg(last.y)} kg.`);
+    `Kehitys, ${points.length} treenipäivää. Teoreettinen 1RM: ensin ${formatKg(first.y)} kg, viimeksi ${formatKg(last.y)} kg. `
+    + `Raskain nosto: ensin ${formatPlain(firstLift)} kg, viimeksi ${formatPlain(lastLift)} kg.`);
 
   const DAY = 86400000;
   const pad = points.length === 1 ? DAY : 0;
@@ -303,42 +324,45 @@ function renderChart() {
   const longDate = (ms) => new Date(ms).toLocaleDateString('fi-FI');
   const spansYears = new Date(first.x).getFullYear() !== new Date(last.x).getFullYear();
 
+  const line = (label, data, color) => ({
+    label,
+    data,
+    borderColor: color,
+    clip: 8,                              // reunimmaiset pisteet näkyvät kokonaan
+    borderWidth: 2.5,
+    cubicInterpolationMode: 'monotone',   // käyrä ei ylitä todellisia arvoja
+    pointRadius: points.length > 30 ? 0 : 4,
+    pointHoverRadius: 6,
+    pointBackgroundColor: color,
+    pointBorderColor: '#fff',
+    pointBorderWidth: 2,
+  });
+  const allValues = [...points, ...lifts].map((p) => p.y);
+
   if (chart) chart.destroy();
   Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
   chart = new Chart(canvas, {
     type: 'line',
     data: {
-      datasets: [{
-        label: '1RM',
-        data: points,
-        borderColor: '#007AFF',
-        backgroundColor: 'rgba(0, 122, 255, .08)',
-        fill: 'start',
-        clip: 8,                              // reunimmaiset pisteet näkyvät kokonaan
-        borderWidth: 2.5,
-        tension: 0.25,
-        cubicInterpolationMode: 'monotone',   // käyrä ei ylitä todellisia arvoja
-        pointRadius: points.length > 30 ? 0 : 4,
-        pointHoverRadius: 6,
-        pointBackgroundColor: '#007AFF',
-        pointBorderColor: '#fff',
-        pointBorderWidth: 2,
-      }],
+      datasets: [
+        line('Teoreettinen 1RM', points, '#007AFF'),
+        line('Raskain nosto', lifts, '#111827'),
+      ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 400 },
-      interaction: { mode: 'nearest', axis: 'x', intersect: false },
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
-          displayColors: false,
+          usePointStyle: true,
           backgroundColor: '#111827',
           padding: 10,
           callbacks: {
             title: ([item]) => longDate(item.parsed.x),
-            label: (item) => `1RM ${formatKg(item.parsed.y)} kg`,
+            label: (item) => ` ${item.dataset.label}: ${formatPlain(item.parsed.y)} kg`,
           },
         },
       },
@@ -372,9 +396,8 @@ function renderChart() {
           },
         },
         y: {
-          grace: '15%',
-          suggestedMin: Math.min(...points.map((p) => p.y)) - 5,
-          suggestedMax: Math.max(...points.map((p) => p.y)) + 5,
+          suggestedMin: Math.min(...allValues) - 5,
+          suggestedMax: Math.max(...allValues) + 5,
           grid: { color: '#EEF1F4' },
           border: { display: false },
           ticks: { maxTicksLimit: 5, color: '#5B6472', callback: (value) => `${formatPlain(value)} kg` },
@@ -445,10 +468,11 @@ function renderProfile() {
   $('#goal').value = formatPlain(state.goal);
   const { best } = getRecord();
   const max = best ? sessionMax(best) : 0;
+  const heavy = getRecord(sessionWeight).best;
   const level = levelFor(max);
   const stats = [
-    ['Paras 1RM', best ? `${formatKg(max)} kg` : '–'],
-    ['Ennätyspäivä', best ? formatDate(best.date) : '–'],
+    ['Paras teoreettinen 1RM', best ? `${formatKg(max)} kg` : '–'],
+    ['Raskain nosto', heavy ? `${formatPlain(sessionWeight(heavy))} kg` : '–'],
     ['Treenejä', state.sessions.length],
     ['Taso', `${level} (seuraava: ${40 + level * 20} kg)`],
   ];
@@ -537,10 +561,16 @@ function saveLift(event) {
   dateTouched = false;
   renderAll();
   const max = sessionMax(session);
-  // Ennätys ilmoitetaan samalla ehdolla kuin pääkortin merkki.
-  const record = getRecord();
-  const isRecord = record.isNew && record.best.id === session.id;
-  showToast(isRecord ? `Uusi Ennätys! 🔥 ${formatKg(max)} kg` : `Tallennettu. 1RM ${formatKg(max)} kg`, { gold: isRecord });
+  // Ennätykset ilmoitetaan samoilla ehdoilla kuin pääkortin merkit.
+  const isRecordBy = (metric) => {
+    const record = getRecord(metric);
+    return record.isNew && record.best.id === session.id;
+  };
+  const records = [];
+  if (isRecordBy(sessionWeight)) records.push(`Nosto ${formatPlain(sessionWeight(session))} kg`);
+  if (isRecordBy(sessionMax)) records.push(`1RM ${formatKg(max)} kg`);
+  const isRecord = records.length > 0;
+  showToast(isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg`, { gold: isRecord });
   // Pääkortti on lomakkeen yläpuolella: näytetään uusi ennätys heti.
   if (isRecord && oldBest) window.scrollTo({ top: 0, behavior: 'smooth' });
 }

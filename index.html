@@ -18,7 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -32,7 +32,8 @@
       --color-gold: #F59E0B;
     }
   </style>
-  <link rel="stylesheet" href="style.css">
+  <!-- Kasvata v-numeroa tässä ja app.js-rivillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -77,6 +78,16 @@
               </div>
             </div>
             <p id="hero-pr" class="badge mt-4" hidden>Uusi Ennätys! 🔥</p>
+
+            <!-- Raskain oikeasti nostettu paino -->
+            <div class="mt-4 flex items-end justify-between gap-3 border-t border-white/15 pt-4">
+              <div class="min-w-0">
+                <h2 class="text-sm font-medium text-white/70">Raskain nosto</h2>
+                <p id="lift-basis" class="text-sm text-white/70"></p>
+                <p id="lift-pr" class="badge mt-2" hidden>Uusi Ennätys! 🔥</p>
+              </div>
+              <p id="lift-value" class="whitespace-nowrap text-3xl font-extrabold leading-none tracking-tight"></p>
+            </div>
           </article>
 
           <!-- Lisää uusi nosto -->
@@ -142,8 +153,12 @@
 
           <!-- Kehityskäyrä -->
           <section class="card" aria-labelledby="chart-title">
-            <h2 id="chart-title" class="card-title">Kehityskäyrä (1RM)</h2>
+            <h2 id="chart-title" class="card-title">Kehityskäyrä</h2>
             <p id="chart-sub" class="mt-1 text-sm text-muted"></p>
+            <ul id="chart-legend" class="mt-3 grid gap-1 text-sm">
+              <li class="flex items-center gap-2"><span class="legend-line bg-accent"></span>Teoreettinen 1RM <strong id="change-max" class="ml-auto"></strong></li>
+              <li class="flex items-center gap-2"><span class="legend-line bg-ink"></span>Raskain nosto <strong id="change-lift" class="ml-auto"></strong></li>
+            </ul>
             <div id="chart-box" class="relative mt-4 h-56"><canvas id="chart" role="img"></canvas></div>
           </section>
 
