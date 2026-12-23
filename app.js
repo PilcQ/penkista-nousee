@@ -706,6 +706,70 @@ function forecastPoints({ status, perWeek, daysToGoal }, firstTime) {
   return [{ x: start.getTime(), y: from }, { x: end.getTime(), y: to }];
 }
 
+const BADGE_RADIUS = 13;   // merkin koko kehityskäyrällä, pikseleinä
+
+/** Käyrällä näkyvät merkit: [{ index: pisteen järjestysnumero, time, badges }] vanhimmasta uusimpaan. */
+function chartBadges(points) {
+  const earned = getBadges().filter((b) => b.date !== null);
+  return points
+    .map(({ x }, index) => ({ index, time: x, badges: earned.filter((b) => b.date === toIsoDate(new Date(x))) }))
+    .filter((day) => day.badges.length > 0);
+}
+
+/** Merkit ryhmiteltyinä sen mukaan, miten ne mahtuvat käyrälle. Reunimmaiset pysyvät kaavion sisällä. */
+function chartBadgeGroups({ chartArea, scales }, days) {
+  const inside = (x) => Math.min(Math.max(x, chartArea.left + BADGE_RADIUS), chartArea.right - BADGE_RADIUS);
+  return badgeGroups(days.map((day) => ({ ...day, x: inside(scales.x.getPixelForValue(day.time)) })), 2 * BADGE_RADIUS + 8);
+}
+
+/** Kaavion selitteeseen pisteen kohdalla olevan ryhmän merkit, kaksi rivillä. Lähekkäiset treenipäivät ovat niin tiheässä,
+    että merkin alla oleva päiväkin kelpaa. Jos merkit ovat eri päiviltä, otsikossa on aikaväli. */
+function badgeLines(target, days, time) {
+  const x = target.scales.x.getPixelForValue(time);
+  const groups = chartBadgeGroups(target, days);
+  const group = groups.find((g) => g.days.some((day) => day.time === time)) ?? groups.find((g) => Math.abs(g.x - x) <= BADGE_RADIUS);
+  if (!group) return [];
+  const [from, to] = [group.days[0], group.days[group.days.length - 1]].map((day) => formatDate(toIsoDate(new Date(day.time))));
+  const names = group.days.flatMap((day) => day.badges.map(({ emoji, name }) => `${emoji} ${name}`));
+  const title = `${names.length === 1 ? 'Merkki' : 'Merkit'} ${from === to ? from : `${from}–${to}`}`;
+  return [title, ...names.flatMap((name, i) => (i % 2 === 0 ? [names.slice(i, i + 2).join('   ')] : []))];
+}
+
+/** Piirtää ansaitut merkit teoreettisen maksimin käyrän yläpuolelle, selitteen alle. */
+const badgePlugin = (days, color) => ({
+  id: 'badges',
+  afterDatasetsDraw(target) {
+    const { ctx } = target;
+    const circle = (x, y, radius, fill, stroke) => {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, 2 * Math.PI);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    };
+    const text = (value, x, y, font, fill) => {
+      ctx.font = `${font} ${Chart.defaults.font.family}`;
+      ctx.fillStyle = fill;
+      ctx.fillText(value, x, y);
+    };
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const { x, days: [first], main, count } of chartBadgeGroups(target, days)) {
+      const y = target.getDatasetMeta(0).data[first.index].y - BADGE_RADIUS - 8;
+      circle(x, y, BADGE_RADIUS, color('--card'), color('--chart-max'));
+      text(main.emoji, x, y + 1, '15px', color('--ink'));
+      if (count > 1) {
+        circle(x + 11, y - 10, 8, color('--ink'), color('--card'));
+        text(count, x + 11, y - 9.5, '700 10px', color('--card'));
+      }
+    }
+    ctx.restore();
+  },
+});
+
 function renderChart() {
   const points = chartPoints(sessionMax);
   const lifts = chartPoints(sessionWeight);   // samat päivät kuin points
@@ -763,12 +827,15 @@ function renderChart() {
     pointBorderColor: color('--chart-point'),
     pointBorderWidth: 2,
   });
+  const badgeDays = chartBadges(points);
+  $('#legend-badges').hidden = badgeDays.length === 0;
   const allValues = [...points, ...lifts, ...ahead].map((p) => p.y);
 
   if (chart) chart.destroy();
   Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
   chart = new Chart(canvas, {
     type: 'line',
+    plugins: [badgePlugin(badgeDays, color)],
     data: {
       datasets: [
         { ...line('Teoreettinen 1RM', points, maxColor), fill: chartFill === 'transparent' ? false : 'start', backgroundColor: chartFill },
@@ -779,6 +846,7 @@ function renderChart() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: { padding: { top: badgeDays.length ? 2 * BADGE_RADIUS : 0 } },   // tilaa ylimmän pisteen merkille
       animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 400 },
       interaction: { mode: 'nearest', axis: 'x', intersect: false },   // ennusteella on omat päivänsä
       plugins: {
@@ -791,7 +859,7 @@ function renderChart() {
           callbacks: {
             title: ([item]) => longDate(item.parsed.x),
             label: (item) => ` ${item.dataset.label}: ${formatPlain(item.parsed.y)} kg`,
-            footer: ([item]) => (item ? dayFeelings(item.parsed.x) : []),
+            footer: ([item]) => (item ? [...badgeLines(item.chart, badgeDays, item.parsed.x), ...dayFeelings(item.parsed.x)] : []),
           },
         },
       },

@@ -17,6 +17,8 @@ const BADGES = [
   { id: 'kg60', kind: 'weight', target: 60, emoji: '🥈', name: '60 kg' },
   { id: 'kg80', kind: 'weight', target: 80, emoji: '🥇', name: '80 kg' },
   { id: 'kg100', kind: 'weight', target: 100, emoji: '💯', name: '100 kg' },
+  { id: 'kg120', kind: 'weight', target: 120, emoji: '💎', name: '120 kg' },
+  { id: 'kg140', kind: 'weight', target: 140, emoji: '🦍', name: '140 kg' },
   { id: 'body', kind: 'body', target: 1, emoji: '🤸', name: 'Oma paino' },
   { id: 'growth10', kind: 'growth', target: 10, emoji: '🌱', name: 'Kehitys +10\u00a0%' },
   { id: 'growth25', kind: 'growth', target: 25, emoji: '🚀', name: 'Kehitys +25\u00a0%' },
@@ -75,8 +77,21 @@ function newBadges(before, after) {
   return after.filter((b) => b.date !== null && !had.has(b.id));
 }
 
+/** Kehityskäyrän merkit ryhminä, jotta lähekkäiset eivät mene päällekkäin.
+    `days` on lista { x: paikka pikseleinä, badges } vasemmalta oikealle. Alle `gap` pikselin päässä ryhmän alusta
+    olevat päivät yhdistetään, ja ryhmästä näytetään ensimmäisen päivän raskain painomerkki tai viimeinen muu merkki. */
+function badgeGroups(days, gap) {
+  const groups = [];
+  for (const day of days) {
+    const group = groups[groups.length - 1];
+    if (group && day.x - group.x < gap) group.days.push(day);
+    else groups.push({ x: day.x, days: [day], main: day.badges.filter((b) => b.kind === 'weight').pop() ?? day.badges[day.badges.length - 1] });
+  }
+  return groups.map((group) => ({ ...group, count: group.days.reduce((sum, day) => sum + day.badges.length, 0) }));
+}
+
 /** Onko paino niin lähellä omaa maksimia, että varmistaja on tarpeen. */
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, weekStreak, badgeProgress, newBadges, needsSpotter };
+if (typeof module !== 'undefined') module.exports = { BADGES, weekStreak, badgeProgress, newBadges, badgeGroups, needsSpotter };

@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, weekStreak, badgeProgress, newBadges, needsSpotter } = require('../badges.js');
+const { BADGES, weekStreak, badgeProgress, newBadges, badgeGroups, needsSpotter } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -71,4 +71,17 @@ test('varmistajasta muistutetaan 90 prosentista alkaen', () => {
   assert.equal(needsSpotter(90, 100), true);
   assert.equal(needsSpotter(87.5, 100), false);
   assert.equal(needsSpotter(200, null), false);
+});
+
+test('käyrällä lähekkäiset merkit yhdistyvät, ja kaukana olevat pysyvät erillään', () => {
+  const day = (x, ...ids) => ({ x, badges: ids.map((id) => BADGES.find((b) => b.id === id)) });
+  const groups = badgeGroups([day(0, 'kg40', 'kg60', 'body'), day(20, 'car'), day(34, 'streak4'), day(100, 'growth10', 'elephant')], 34);
+  assert.deepEqual(groups.map(({ x, main, count }) => [x, main.id, count]), [[0, 'kg60', 4], [34, 'streak4', 1], [100, 'elephant', 2]]);
+  assert.deepEqual(badgeGroups([], 34), []);
+});
+
+test('120 ja 140 kg ovat omat merkkinsä', () => {
+  const weights = (max) => earned([session(1, { max })]).filter((id) => id.startsWith('kg'));
+  assert.deepEqual(weights(139.9), ['kg40', 'kg60', 'kg80', 'kg100', 'kg120']);
+  assert.deepEqual(weights(140), ['kg40', 'kg60', 'kg80', 'kg100', 'kg120', 'kg140']);
 });
