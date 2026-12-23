@@ -20,11 +20,12 @@
 
   <!-- Kirjastot CDN:stä. Versiot on lukittu, jotta päivitys ei riko sovellusta yllättäen. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
-  <script defer src="feeling.js?v=5"></script>
+  <script defer src="feeling.js?v=6"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <script defer src="trend.js?v=5"></script>
-  <script defer src="app.js?v=5"></script>
+  <script defer src="sync.js?v=6"></script>
+  <script defer src="app.js?v=6"></script>
 
   <!-- Suunnitelman värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. -->
   <style type="text/tailwindcss">
@@ -54,6 +55,9 @@
   </header>
 
   <main class="page mx-auto max-w-5xl px-4">
+
+    <!-- Kysymys treenien tallentamisesta tilille. social.js täyttää. -->
+    <section id="sync-offer" class="card mx-auto mb-4 max-w-2xl" aria-label="Synkronointi" hidden></section>
 
     <!-- ============ TREENIT ============ -->
     <section class="view" data-view="treenit" aria-label="Treenit">
@@ -268,7 +272,7 @@
           <p id="goal-help" class="mt-1 text-sm text-muted">Pääkortin rengas näyttää, kuinka lähellä tavoitetta olet.</p>
 
           <h2 class="mt-6 font-bold">Vertailua varten</h2>
-          <p class="text-sm text-muted">Vapaaehtoisia. Tiedot pysyvät tällä laitteella eivätkä muuta maksimin laskentaa.</p>
+          <p class="text-sm text-muted">Vapaaehtoisia. Tiedot näkyvät vain sinulle eivätkä muuta maksimin laskentaa.</p>
           <label for="sex" class="mt-3 block font-semibold">Sukupuoli</label>
           <select id="sex" class="text-input mt-1">
             <option value="">Ei valittu</option>
@@ -316,7 +320,7 @@
 
         <section class="card" aria-labelledby="data-title">
           <h2 id="data-title" class="card-title">Omat tiedot</h2>
-          <p class="mt-1 text-sm text-muted">Treenit ovat vain tämän laitteen selaimessa. Lataa varmuuskopio ennen kuin vaihdat puhelinta tai tyhjennät selaimen tiedot.</p>
+          <p class="mt-1 text-sm text-muted">Kirjautuneena treenisi tallentuvat tilillesi. Ilman tiliä ne ovat vain tämän laitteen selaimessa: lataa silloin varmuuskopio ennen kuin vaihdat puhelinta tai tyhjennät selaimen tiedot.</p>
           <div class="mt-4 grid gap-2 sm:grid-cols-2">
             <button type="button" id="export" class="btn-secondary"><i data-lucide="download"></i>Lataa varmuuskopio</button>
             <button type="button" id="import" class="btn-secondary"><i data-lucide="upload"></i>Palauta varmuuskopio</button>
@@ -341,7 +345,7 @@
 
   <dialog id="wipe-dialog" class="dialog" aria-labelledby="wipe-title">
     <h2 id="wipe-title" class="card-title">Poistetaanko kaikki treenit?</h2>
-    <p class="mt-2 text-muted">Poistoa ei voi perua, ellei sinulla ole varmuuskopiota.</p>
+    <p id="wipe-text" class="mt-2 text-muted"></p>
     <form method="dialog" class="mt-5 grid grid-cols-2 gap-2">
       <button value="cancel" class="btn-secondary">Peruuta</button>
       <button value="wipe" class="btn-danger">Poista treenit</button>
@@ -361,7 +365,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
-  <script defer src="social.js?v=5"></script>
+  <script defer src="social.js?v=6"></script>
 
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>

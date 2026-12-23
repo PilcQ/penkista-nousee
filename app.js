@@ -1,7 +1,7 @@
 'use strict';
 
-/* Penkistä Nousee, vaihe 1.
-   Tiedot ovat selaimen localStoragessa, palvelinta ei ole.
+/* Penkistä Nousee.
+   Tiedot ovat selaimen localStoragessa. Kirjautuneena social.js synkronoi treenit ja omat tiedot tilille (sync.js).
 
    Tietomalli:
      session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }],
@@ -145,6 +145,13 @@ const defaultState = () => ({
   sessions: [],
   draft: [],              // keskeneräisen treenin sarjat
   mode: 'best',
+  // Synkronointi, selitykset sync.js:ssä.
+  owner: null,
+  seq: 0,
+  deleted: [],
+  unsent: [],
+  unsentProfile: {},
+  skipDevice: false,
 });
 
 const isValidSet = (s) =>
@@ -184,6 +191,16 @@ function normalizeState(raw) {
   }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
   if (raw.mode === 'all') state.mode = 'all';
+  if (typeof raw.owner === 'string') {
+    const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
+    state.owner = raw.owner;
+    if (Number.isInteger(raw.seq) && raw.seq > 0) state.seq = raw.seq;
+    state.deleted = ids(raw.deleted);
+    state.unsent = ids(raw.unsent);
+    state.unsentProfile = Object.fromEntries(Object.entries(raw.unsentProfile ?? {})
+      .filter(([key, at]) => PROFILE_FIELDS.includes(key) && Number.isFinite(at)));
+    state.skipDevice = raw.skipDevice === true;
+  }
   return state;
 }
 
@@ -210,6 +227,37 @@ function saveState() {
     showToast('Tallennus ei onnistunut. Onko selain yksityisessä tilassa tai muisti täynnä?');
     return false;
   }
+}
+
+/* Samassa selaimessa voi olla useamman käyttäjän treenejä. Näkyvissä ovat vain yhden, muut odottavat omassa lokerossaan:
+   tilin treenit tilin tunnisteella ja ilman tiliä kirjatut lokerossa "laite". */
+const slotKey = (owner) => `${STORAGE_KEY}:${owner ?? 'laite'}`;
+
+function readSlot(owner) {
+  try {
+    const text = localStorage.getItem(slotKey(owner));
+    return text === null ? null : normalizeState(JSON.parse(text));
+  } catch (error) {
+    console.error('Tallessa olevien treenien luku epäonnistui', error);
+    return null;
+  }
+}
+
+/** Vaihtaa näkyvät tiedot. Vanhat jäävät lokeroonsa, ja ne tallennetaan ennen kuin mitään korvataan. */
+function switchState(next) {
+  const previous = state;
+  try {
+    localStorage.setItem(slotKey(previous.owner), JSON.stringify(previous));
+  } catch (error) {
+    console.error('Treenien siirto talteen epäonnistui', error);
+    showToast('Tallennus ei onnistunut. Onko selaimen muisti täynnä?');
+    return false;
+  }
+  state = next;
+  if (!saveState()) { state = previous; return false; }
+  localStorage.removeItem(slotKey(next.owner));
+  renderAll();
+  return true;
 }
 
 /* ---------- Tila ja siitä johdetut tiedot ---------- */
@@ -792,12 +840,18 @@ function renderComparison() {
 
 /* ---------- Profiili ---------- */
 
-function renderProfile() {
+let profileFormEdited = false;   // keskeneräistä lomaketta ei korvata toiselta laitteelta tulleilla tiedoilla
+
+function renderProfileForm() {
+  profileFormEdited = false;
   $('#name').value = state.name;
   $('#goal').value = formatPlain(state.goal);
   $('#sex').value = state.sex ?? '';
   $('#birth-year').value = state.birthYear ?? '';
   $('#body-weight').value = state.bodyWeight === null ? '' : formatPlain(state.bodyWeight);
+}
+
+function renderStats() {
   const { best } = getRecord();
   const max = best ? sessionMax(best) : 0;
   const heavy = getRecord(sessionWeight).best;
@@ -814,21 +868,27 @@ function renderProfile() {
     `<div class="row"><dt class="row-main text-muted">${label}</dt><dd class="font-bold">${value}</dd></div>`).join('');
 }
 
-function renderAll() {
+/** Treeneistä ja omista tiedoista riippuvat osat. Kesken oleviin lomakkeisiin ei kosketa. */
+function renderResults() {
   renderHeader();
   renderReminder();
   renderNextDay();
   renderHero();
-  renderInputs();
-  renderForm();
   renderHistory();
   renderChart();
   renderFrequency();
   renderHallOfFame();
-  renderProfile();
+  renderStats();
   renderComparison();
+}
+
+function renderAll() {
+  renderResults();
+  renderInputs();
+  renderForm();
+  renderProfileForm();
   resetDate();
-  window.syncMaxes?.();   // omat maksimit kavereille (social.js)
+  window.syncAccount?.();   // treenit tilille ja omat maksimit kavereille (social.js)
 }
 
 /* ---------- Ilmoitukset ---------- */
@@ -896,7 +956,7 @@ function saveLift(event) {
   };
   const oldBest = getRecord().best;
   const previous = state;
-  state = { ...state, sessions: [...state.sessions, session], draft: all ? [] : state.draft };
+  state = { ...addSessions(state, [session]), draft: all ? [] : state.draft };
   if (!saveState()) { state = previous; return; }
 
   dateTouched = false;
@@ -924,12 +984,14 @@ function saveLift(event) {
 function removeSession(id) {
   const removed = state.sessions.find((s) => s.id === id);
   if (!removed) return;
-  state.sessions = state.sessions.filter((s) => s.id !== id);
+  const { owner } = state;
+  state = removeSessions(state, [id]);
   saveState();
   renderAll();
   showToast('Treeni poistettu.', {
     undo: () => {
-      state.sessions = [...state.sessions, removed];
+      if (state.owner !== owner) return;   // käyttäjä on ehtinyt vaihtua
+      state = addSessions(state, [removed]);
       saveState();
       renderAll();
       showToast('Treeni palautettu.');
@@ -938,7 +1000,9 @@ function removeSession(id) {
 }
 
 function exportData() {
-  const data = JSON.stringify({ app: 'penkista-nousee', version: 1, ...state }, null, 2);
+  // Synkronoinnin tiedot koskevat vain tätä laitetta ja tiliä, joten ne jäävät pois.
+  const { owner, seq, deleted, unsent, unsentProfile, skipDevice, ...own } = state;
+  const data = JSON.stringify({ app: 'penkista-nousee', version: 1, ...own }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
@@ -960,23 +1024,20 @@ async function importData(file) {
     return;
   }
   const incoming = normalizeState(raw);
-  const known = new Set(state.sessions.map((s) => s.id));
-  const added = incoming.sessions.filter((s) => !known.has(s.id) && known.add(s.id));
   const isEmpty = state.sessions.length === 0;
   const previous = state;
-  state = {
-    ...state,
-    sessions: [...state.sessions, ...added],
+  state = setProfileFields(addSessions(state, incoming.sessions), {
     name: state.name || incoming.name,
     goal: isEmpty ? incoming.goal : state.goal,
     sex: state.sex ?? incoming.sex,
     birthYear: state.birthYear ?? incoming.birthYear,
     bodyWeight: state.bodyWeight ?? incoming.bodyWeight,
-  };
+  }, Date.now());
+  const added = state.sessions.length - previous.sessions.length;
   if (!saveState()) { state = previous; return; }
   renderAll();
-  showToast(added.length === 0 ? 'Varmuuskopion treenit ovat jo tallessa.'
-    : `Palautettu ${added.length} ${added.length === 1 ? 'treeni' : 'treeniä'}.`);
+  showToast(added === 0 ? 'Varmuuskopion treenit ovat jo tallessa.'
+    : `Palautettu ${added} ${added === 1 ? 'treeni' : 'treeniä'}.`);
 }
 
 /* ---------- Tapahtumat ---------- */
@@ -1029,6 +1090,7 @@ function bindEvents() {
   });
   $('#history-more').addEventListener('click', () => { showAllHistory = !showAllHistory; renderHistory(); });
 
+  $('#profile-form').addEventListener('input', () => { profileFormEdited = true; });
   $('#profile-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const goal = parseNumber($('#goal').value);
@@ -1051,11 +1113,9 @@ function bindEvents() {
       $('#body-weight').focus();
       return;
     }
-    state.sex = $('#sex').value || null;
-    state.birthYear = birthYear;
-    state.bodyWeight = bodyWeight;
-    state.name = $('#name').value.trim();
-    state.goal = goal;
+    state = setProfileFields(state, {
+      name: $('#name').value.trim(), goal, sex: $('#sex').value || null, birthYear, bodyWeight,
+    }, Date.now());
     if (saveState()) showToast('Profiili tallennettu.');
     renderAll();
   });
@@ -1068,12 +1128,15 @@ function bindEvents() {
     e.target.value = '';   // saman tiedoston voi valita uudelleen
   });
 
-  $('#wipe').addEventListener('click', () => { $('#wipe-dialog').returnValue = ''; $('#wipe-dialog').showModal(); });
+  $('#wipe').addEventListener('click', () => {
+    $('#wipe-text').textContent = state.owner === null ? 'Poistoa ei voi perua, ellei sinulla ole varmuuskopiota.'
+      : 'Treenit poistuvat tililtäsi ja kaikilta laitteilta, joilla olet kirjautuneena. Poistoa ei voi perua, ellei sinulla ole varmuuskopiota.';
+    $('#wipe-dialog').returnValue = ''; $('#wipe-dialog').showModal();
+  });
   $('#wipe-dialog').addEventListener('close', (e) => {
     if (e.target.returnValue !== 'wipe') return;
     // Poistetaan myös kumoamisvaihtoehto, ettei yksi treeni palaa vahingossa.
-    state.sessions = [];
-    state.draft = [];
+    state = { ...removeSessions(state, state.sessions.map((s) => s.id)), draft: [] };
     saveState();
     renderAll();
     showToast('Kaikki treenit poistettu.');
