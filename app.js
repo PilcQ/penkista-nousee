@@ -840,22 +840,28 @@ function renderPopulation(max) {
   $('#population-card').hidden = !known;
   if (!known) return;
 
-  const group = populationGroup(age);
   const youth = age < 18;
+  const supported = populationModel(state.sex, age) !== null;
   const people = youth ? { male: 'pojista', female: 'tytöistä' }[state.sex] : { male: 'miehistä', female: 'naisista' }[state.sex];
   const share = max === null ? null : populationShare({ sex: state.sex, age, ratio: max / state.bodyWeight });
-  $('#population-result').hidden = share === null;
-  $('#population-note').hidden = group === null;
-  $('#population-summary').textContent = group === null
-    ? `Suomalaisista ${youth ? people : `yli 64-vuotiaista ${people}`} ei ole riittävästi mitattuja tuloksia, joten arviota ei voi laskea.`
+  // Nuorelle ei näytetä matalaa sijoitusta, vaan kannustetaan seuraamaan omaa kehitystä.
+  const encourage = youth && share !== null && share.mid < 50;
+  $('#population-result').hidden = share === null || encourage;
+  $('#population-note').hidden = !supported || youth;
+  $('#population-youth-note').hidden = !youth || share === null || encourage;
+  $('#population-summary').textContent = !supported
+    ? `Suomalaisista ${youth ? '' : 'yli 64-vuotiaista '}${people} ei ole tässä iässä riittävästi mitattuja tuloksia, joten arviota ei voi laskea.`
     : share === null ? 'Tallenna ensimmäinen nostosi, niin näet arvion.'
-    : `Nostat omaan painoosi nähden arviolta enemmän kuin näin moni samanikäisistä suomalaisista ${people}:`;
-  if (share === null) return;
+    : encourage ? 'Hyvä alku! Voima kasvaa murrosiässä paljon, ja jokainen kehittyy omaan tahtiinsa. Oma kehityskäyräsi kertoo sinulle enemmän kuin vertailu muihin.'
+    : `${youth ? 'Hienoa! ' : ''}Nostat omaan painoosi nähden arviolta enemmän kuin näin moni samanikäisistä suomalaisista ${people}:`;
+  if (share === null || encourage) return;
 
-  // Alle 1 ja yli 99 prosentin tarkkuuteen arvio ei riitä.
-  const clamp = (n) => Math.min(99, Math.max(1, Math.round(n)));
+  // Alle 1 ja yli 99 prosentin tarkkuuteen arvio ei riitä. Nuorilla tarkkuus on 5 prosenttiyksikköä.
+  const step = youth ? 5 : 1;
+  const [min, top] = youth ? [5, 95] : [1, 99];
+  const clamp = (n) => Math.min(top, Math.max(min, Math.round(n / step) * step));
   const [low, mid, high] = [share.low, share.mid, share.high].map(clamp);
-  $('#population-value').textContent = mid === 99 ? 'yli 99 %' : mid === 1 ? 'alle 1 %' : `noin ${mid} %`;
+  $('#population-value').textContent = mid === top ? `yli ${top} %` : mid === min ? `alle ${min} %` : `noin ${mid} %`;
   $('#population-range').textContent = low === high ? '' : `Oletuksista riippuen ${low}–${high} %`;
 }
 

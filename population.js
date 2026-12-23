@@ -19,6 +19,30 @@ const POPULATION = {
   male: { untrained: [0.75, 0.93], untrainedSd: [0.13, 0.22], trained: [1.00, 1.20], trainedSd: [0.22, 0.32] },
   female: { untrained: [0.43, 0.54], untrainedSd: [0.08, 0.13], trained: [0.55, 0.73], trainedSd: [0.15, 0.23] },
 };
+/* Nuoret: karkea arvio, koska mitattuja nuoria on alle 200 ja useimmat heistä harrastavat urheilua.
+   Vaihteluvälit iän mukaan, väli-iät lasketaan näiden välistä ja 18 vuoden kohdalla käytetään aikuisten lukuja.
+   Tulos jaettuna omalla painolla, ryhmien keskiarvoista laskettuna:
+   - pojat 11 v 0,55 ja 13-14 v 0,67 (Faigenbaum 2008, https://pubmed.ncbi.nlm.nih.gov/19168922/), 10-16 v kymmenen toiston sarjoista
+     noin 0,56 ja 0,84 (PMC12355766), 13 v judo 0,69-0,73 (mdpi.com/2075-4663/12/12/352, lähes kaikki poikia),
+     16 v urheilijat ilman voimaharjoittelua 1,08 (doi 10.3390/sports13060164)
+   - pojat ja tytöt yhdessä, 14 v, ei voimaharjoittelua: 0,51-0,57 (PMC4979886)
+   - tytöt 16 v käsipallo 0,63-0,64 (PMC11167473)
+   Harjoittelevien osuus: 15-17-vuotiaista 42 % harjoittaa lihaskuntoa ainakin joskus ja 19 % kolmesti viikossa
+   (28 Euroopan maata, doi 10.1177/14034948211031392). Vaihteluvälit ovat oma arvio näiden ympärillä. */
+const YOUTH = {
+  male: [
+    { age: 12, untrained: [0.42, 0.56], untrainedSd: [0.08, 0.14], trained: [0.52, 0.64], trainedSd: [0.10, 0.18] },
+    { age: 14, untrained: [0.52, 0.66], untrainedSd: [0.09, 0.16], trained: [0.62, 0.78], trainedSd: [0.12, 0.20] },
+    { age: 16, untrained: [0.64, 0.82], untrainedSd: [0.11, 0.19], trained: [0.80, 1.02], trainedSd: [0.16, 0.26] },
+    { age: 18, ...POPULATION.male },
+  ],
+  female: [
+    { age: 13, untrained: [0.40, 0.54], untrainedSd: [0.08, 0.14], trained: [0.50, 0.68], trainedSd: [0.12, 0.20] },
+    { age: 18, ...POPULATION.female },
+  ],
+};
+const YOUTH_SHARE = [0.20, 0.50];
+
 const POPULATION_AGES = [
   { min: 18, max: 40, share: [0.20, 0.50] },
   { min: 41, max: 64, share: [0.15, 0.35] },
@@ -49,16 +73,35 @@ function ageFactor(age) {
   return [factor - error, factor + error];
 }
 
-const populationGroup = (age) => POPULATION_AGES.find((g) => age >= g.min && age <= g.max) ?? null;
+/** Nuoren vaihteluvälit iän mukaan, tai null, jos sen ikäisiä ei ole mitattu. */
+function youthModel(sex, age) {
+  const points = YOUTH[sex];
+  if (!points || age < points[0].age || age >= 18) return null;
+  const next = points.findIndex((p) => age < p.age);
+  const [a, b] = [points[next - 1], points[next]];
+  const p = (age - a.age) / (b.age - a.age);
+  const between = (key) => a[key].map((value, i) => value + p * (b[key][i] - value));
+  return {
+    share: YOUTH_SHARE,
+    untrained: between('untrained'), untrainedSd: between('untrainedSd'),
+    trained: between('trained'), trainedSd: between('trainedSd'),
+  };
+}
+
+/** Laskennan vaihteluvälit iän ja sukupuolen mukaan, tai null, jos tietoa on liian vähän. */
+function populationModel(sex, age) {
+  if (age < 18) return youthModel(sex, age);
+  const group = POPULATION_AGES.find((g) => age >= g.min && age <= g.max);
+  return group && POPULATION[sex] ? { ...POPULATION[sex], share: group.share } : null;
+}
 
 /** Osuus prosentteina, jonka tulos ylittää: { low, mid, high }. Null, jos ikäryhmälle ei ole riittävästi tietoa. */
 function populationShare({ sex, age, ratio }) {
-  const group = populationGroup(age);
-  const model = POPULATION[sex];
-  if (!group || !model || !(ratio > 0)) return null;
+  const model = populationModel(sex, age);
+  if (!model || !(ratio > 0)) return null;
   const results = [];
   for (const factor of spread(ageFactor(age))) {
-    for (const share of spread(group.share)) {
+    for (const share of spread(model.share)) {
       for (const um of spread(model.untrained)) {
         for (const us of spread(model.untrainedSd)) {
           for (const tm of spread(model.trained)) {
@@ -77,4 +120,4 @@ function populationShare({ sex, age, ratio }) {
 }
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { normalCdf, populationGroup, populationShare };
+if (typeof module !== 'undefined') module.exports = { normalCdf, populationModel, populationShare };

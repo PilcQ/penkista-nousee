@@ -30,9 +30,9 @@
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
   <script defer src="trend.js?v=5"></script>
   <script defer src="rest.js?v=10"></script>
-  <script defer src="population.js?v=8"></script>
+  <script defer src="population.js?v=12"></script>
   <script defer src="sync.js?v=9"></script>
-  <script defer src="app.js?v=11"></script>
+  <script defer src="app.js?v=12"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -342,6 +342,8 @@
             <p id="population-range" class="mt-1 text-sm text-muted"></p>
           </div>
           <p id="population-note" class="mt-3 text-sm text-muted" hidden>Tämä on laskennallinen arvio, ei mittaus. Se yhdistää tutkimusten penkkitulokset ja sen, että <a href="https://tuotostietokanta.kihunet.fi/tuotokset/download/?file=2025_mki_aikuisvest_sel83_84202.pdf" target="_blank" rel="noopener" class="font-semibold text-accent-dark underline">vajaa neljännes suomalaisista käy kuntosalilla</a>. Koko maailmasta tietoa on liian vähän.</p>
+          <p id="population-youth-note" class="mt-3 text-sm text-muted" hidden>Tämä on karkea arvio. Se perustuu alle 200 mitattuun nuoreen eri maista, ja moni heistä urheilee. Murrosikä alkaa eri aikaan, joten samanikäisten voimissa on isoja eroja.</p>
+          <p class="youth-note mt-3" hidden>Älä kokeile maksimia yksin. Alle 18-vuotiaan maksiminostoon tarvitaan osaava aikuinen valvomaan.</p>
         </section>
 
         <section id="levels-card" class="card" aria-labelledby="levels-title" hidden>
