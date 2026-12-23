@@ -2,6 +2,7 @@
    Asettelu (välit, sarakkeet) on index.html:n Tailwind-luokissa. */
 
 :root {
+  --font: "Inter", system-ui, sans-serif;
   --canvas: #F4F6F8;
   --card: #FFFFFF;
   --ink: #111827;
@@ -10,7 +11,35 @@
   --accent: #007AFF;
   --accent-dark: #0062CC;   /* pieni sininen teksti: riittävä kontrasti valkoisella */
   --gold: #F59E0B;
+  --on-accent: #FFFFFF;     /* teksti korostusvärin päällä */
+  --on-gold: #111827;
+  --hero: #111827;          /* pääkortti */
+  --field: #FFFFFF;
+  --field-line: #C9D0D8;
+  --track: #E1E5EA;         /* liukusäätimen tausta ja pois päältä oleva painike */
+  --thumb: #FFFFFF;
+  --soft: #EAF3FF;          /* toissijainen painike ja valittu fiilis */
+  --soft-hover: #DCEBFF;
+  --accent-hover: #006DE5;
+  --selected: #FFFFFF;
+  --notice: #FEF3C7;
+  --on-notice: #7A4300;
+  --nav: #FFFFFF;
+  --nav-active: var(--accent);
+  --bar: var(--accent);     /* treenitiheyden pylväät */
+  --toast: #111827;
+  --backdrop: rgba(17, 24, 39, .5);
+  /* Kehityskäyrä: app.js lukee nämä */
+  --chart-max: var(--accent);
+  --chart-lift: var(--ink);
+  --chart-point: #FFFFFF;
+  --chart-fill: transparent;
+  --chart-grid: #EEF1F4;
+  --chart-tooltip: #111827;
 }
+
+/* Tausta heti näkyviin, ennen kuin Tailwind on valmis */
+html { background: var(--canvas); }
 
 body { min-height: 100dvh; font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
@@ -40,11 +69,11 @@ button { cursor: pointer; }
   padding: .25rem .625rem;
   border-radius: 999px;
   background: var(--gold);
-  color: var(--ink);
+  color: var(--on-gold);
   font-size: .8125rem;
   font-weight: 700;
 }
-.badge-pending { background: #FEF3C7; color: #7A4300; }
+.badge-pending { background: var(--notice); color: var(--on-notice); }
 .demo-tag {
   padding: .125rem .5rem;
   border-radius: 6px;
@@ -57,8 +86,8 @@ button { cursor: pointer; }
 .youth-note {
   padding: .75rem .875rem;
   border-radius: 12px;
-  background: #FEF3C7;
-  color: #7A4300;
+  background: var(--notice);
+  color: var(--on-notice);
   font-size: .875rem;
   font-weight: 600;
 }
@@ -76,17 +105,17 @@ button { cursor: pointer; }
   font-weight: 700;
   transition: background-color .15s, transform .1s;
 }
-.btn-primary { min-height: 56px; background: var(--accent); color: #fff; font-size: 1.1875rem; }
-.btn-primary:hover { background: #006DE5; }
-.btn-primary:disabled { background: #E1E5EA; color: var(--muted); cursor: not-allowed; }
-.btn-secondary { background: #EAF3FF; color: var(--accent-dark); }
-.btn-secondary:hover { background: #DCEBFF; }
+.btn-primary { min-height: 56px; background: var(--accent); color: var(--on-accent); font-size: 1.1875rem; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:disabled { background: var(--track); color: var(--muted); cursor: not-allowed; }
+.btn-secondary { background: var(--soft); color: var(--accent-dark); }
+.btn-secondary:hover { background: var(--soft-hover); }
 .btn-danger { background: #B91C1C; color: #fff; }
 .btn-primary:active:not(:disabled), .btn-secondary:active, .btn-danger:active { transform: scale(.98); }
 .btn-secondary svg { width: 20px; height: 20px; }
 
 /* Kentät */
-.text-input, .date-input { border: 1px solid #C9D0D8; border-radius: 12px; background: #fff; }
+.text-input, .date-input { border: 1px solid var(--field-line); border-radius: 12px; background: var(--field); }
 .text-input { width: 100%; min-height: 48px; padding: 0 .875rem; font-size: 1rem; }
 .date-input { min-height: 44px; padding: 0 .625rem; font-size: 1rem; font-weight: 600; }
 
@@ -109,7 +138,7 @@ button { cursor: pointer; }
   font-weight: 600;
   transition: background-color .15s, color .15s;
 }
-.segmented input:checked + span { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.segmented input:checked + span { background: var(--selected); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
 .segmented input:focus-visible + span { outline: 3px solid var(--accent); }
 
 /* Miltä tuntui? */
@@ -134,7 +163,7 @@ button { cursor: pointer; }
   touch-action: manipulation;
 }
 .feelings button:hover { background: var(--line); }
-.feelings button[aria-pressed="true"] { border-color: var(--accent); background: #EAF3FF; color: var(--ink); }
+.feelings button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); color: var(--ink); }
 .feelings .emoji { font-size: 1.625rem; line-height: 1.2; }
 @media (max-width: 359px) { .feelings button { font-size: .625rem; letter-spacing: -.02em; } }
 
@@ -175,7 +204,7 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: 4px;
-  background: linear-gradient(to right, var(--accent) var(--fill, 0%), #E1E5EA var(--fill, 0%));
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%));
 }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -184,17 +213,17 @@ input[type="range"]::-webkit-slider-thumb {
   margin-top: -10px;
   border: 0;
   border-radius: 50%;
-  background: #fff;
+  background: var(--thumb);
   box-shadow: 0 1px 6px rgba(0, 0, 0, .28);
 }
-input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: #E1E5EA; }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--track); }
 input[type="range"]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--accent); }
 input[type="range"]::-moz-range-thumb {
   width: 28px;
   height: 28px;
   border: 0;
   border-radius: 50%;
-  background: #fff;
+  background: var(--thumb);
   box-shadow: 0 1px 6px rgba(0, 0, 0, .28);
 }
 .range-ends { display: flex; justify-content: space-between; margin-top: -.375rem; color: var(--muted); font-size: .75rem; }
@@ -209,7 +238,7 @@ input[type="range"]::-moz-range-thumb {
 .icon-btn:hover { background: var(--canvas); color: var(--ink); }
 .icon-btn svg { width: 18px; height: 18px; }
 
-.reminder { display: flex; gap: .75rem; background: #FEF3C7; color: #7A4300; }
+.reminder { display: flex; gap: .75rem; background: var(--notice); color: var(--on-notice); }
 .reminder svg { flex: none; width: 24px; height: 24px; }
 
 /* Sovelluksen tallentaminen puhelimeen */
@@ -224,11 +253,13 @@ input[type="range"]::-moz-range-thumb {
 /* Treenipäivät viikoittain */
 .weeks { display: grid; grid-template-columns: repeat(8, 1fr); align-items: end; gap: .375rem; text-align: center; }
 .week-count { display: block; font-size: .8125rem; font-weight: 700; }
-.week-bar { display: block; margin: 2px auto 4px; width: 100%; max-width: 28px; border-radius: 4px; background: var(--accent); }
+.week-bar { display: block; margin: 2px auto 4px; width: 100%; max-width: 28px; border-radius: 4px; background: var(--bar); }
 .week-number { display: block; color: var(--muted); font-size: .75rem; }
 
 .legend-line { flex: none; width: 18px; height: 4px; border-radius: 2px; }
-.legend-dash { background: linear-gradient(90deg, var(--accent) 7px, transparent 7px 11px, var(--accent) 11px); }
+.legend-max { background: var(--chart-max); }
+.legend-lift { background: var(--chart-lift); }
+.legend-dash { background: linear-gradient(90deg, var(--chart-max) 7px, transparent 7px 11px, var(--chart-max) 11px); }
 
 .medal {
   display: grid;
@@ -244,6 +275,34 @@ input[type="range"]::-moz-range-thumb {
 .medal-2 { background: #D3D9E0; }
 .medal-3 { background: #E3B48C; }
 
+/* Ulkoasun valinta profiilissa */
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .625rem; }
+.themes label { position: relative; min-width: 0; text-align: center; font-weight: 600; cursor: pointer; }
+.themes input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.theme-sample {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  height: 104px;
+  margin-bottom: .375rem;
+  padding: 10px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+}
+.themes input:checked + .theme-sample { outline: 3px solid var(--accent); outline-offset: 2px; }
+.themes input:focus-visible + .theme-sample { outline: 3px dashed var(--accent); outline-offset: 2px; }
+.theme-sample b { display: grid; place-items: center; height: 46px; border-radius: 8px; font-size: 1.125rem; font-weight: 800; }
+.theme-sample i { height: 14px; border-radius: 5px; }
+.sample-kirkas { background: #F4F6F8; }
+.sample-kirkas b { background: #111827; color: #fff; }
+.sample-kirkas i { background: #007AFF; }
+.sample-neon { background: #0B1016; }
+.sample-neon b { border: 2px solid #19E3E8; background: #18212A; color: #3DF56B; box-shadow: 0 0 10px rgba(25, 227, 232, .45); }
+.sample-neon i { background: linear-gradient(90deg, #12E6F5, #45F72E); }
+.sample-rauta { background: #1B1B1B; }
+.sample-rauta b { border: 1px solid #6B6B6B; border-inline: 5px solid #FF5A0A; border-radius: 3px; background: #4A4A49; color: #fff; }
+.sample-rauta i { border-radius: 2px; background: #E65100; }
+
 /* Alapalkki */
 .bottom-nav {
   position: fixed;
@@ -253,7 +312,7 @@ input[type="range"]::-moz-range-thumb {
   grid-template-columns: repeat(4, 1fr);
   padding: .375rem max(.5rem, calc((100vw - 34rem) / 2)) calc(.375rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
-  background: #fff;
+  background: var(--nav);
 }
 .bottom-nav a {
   display: grid;
@@ -267,7 +326,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
   white-space: nowrap;
 }
-.bottom-nav a[aria-current="page"] { color: var(--accent); font-weight: 700; }
+.bottom-nav a[aria-current="page"] { color: var(--nav-active); font-weight: 700; }
 .bottom-nav svg { width: 24px; height: 24px; }
 
 /* Ilmoitus alapalkin yläpuolella */
@@ -283,7 +342,7 @@ input[type="range"]::-moz-range-thumb {
   max-width: calc(100vw - 2rem);
   padding: .75rem 1.125rem;
   border-radius: 12px;
-  background: var(--ink);
+  background: var(--toast);
   color: #fff;
   font-weight: 600;
   opacity: 0;
@@ -292,7 +351,7 @@ input[type="range"]::-moz-range-thumb {
   transition: opacity .2s, transform .2s, visibility .2s;
 }
 .toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
-.toast.gold { background: var(--gold); color: var(--ink); }
+.toast.gold { background: var(--gold); color: var(--on-gold); }
 .toast button { min-height: 32px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 .dialog { width: min(24rem, calc(100vw - 2rem)); margin: auto; padding: 1.5rem; border-radius: 20px; }
@@ -303,7 +362,7 @@ input[type="range"]::-moz-range-thumb {
 .edit-set .text-input { min-width: 0; text-align: center; font-weight: 700; }
 .edit-save { min-height: 48px; font-size: 1rem; }
 .dialog:focus { outline: none; }   /* avattu ikkuna saa kohdistuksen, ei sen ensimmäinen painike */
-.dialog::backdrop { background: rgba(17, 24, 39, .5); }
+.dialog::backdrop { background: var(--backdrop); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

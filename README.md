@@ -26,6 +26,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
 - Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
+- Kolme ulkoasua: Kirkas (oletus), Neonyö ja Raakarauta. Valinta on Profiilissa ja koskee vain kyseistä laitetta.
 - DEMO-kaverit näyttävät mallia, kunnes käyttäjä saa ensimmäisen oikean kaverin.
 
 ## Julkaisu GitHub Pagesiin
@@ -58,6 +59,8 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `social.js` | Tilit, kutsulinkit ja kaverit |
 | `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
+| `themes.css` | Ulkoasujen Neonyö ja Raakarauta värit, fontit ja koristeet. Kirkkaan arvot ovat `style.css`:n alussa |
+| `theme.js` | Ulkoasun valinta ja muistaminen, testit: `node --test` |
 | `sync.js` | Treenien ja omien tietojen yhdistäminen laitteen ja tilin välillä |
 | `population.js` | Suomalaisvertailun arvio, oletukset ja lähteet tiedoston alussa |
 | `rest.js` | Lepopäivät ennen seuraavaa penkkipäivää, säädettävät arvot tiedoston alussa |
@@ -68,7 +71,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `manifest.webmanifest`, `icons/` | Tallennetun sovelluksen nimi, värit ja kuvakkeet |
 | `feeling.js` | Treenifiilikset ja muistiinpanon käsittely, testit: `node --test` |
 
-Kirjastot: Tailwind CSS, Chart.js, Lucide ja Inter (Google Fonts). Paikallinen kokeilu: avaa `index.html` selaimessa.
+Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Roboto Condensed ja Saira Stencil One (Google Fonts). Paikallinen kokeilu: avaa `index.html` selaimessa.
 
 ## Tilit ja kaverit
 

@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tietosuoja – Penkistä Nousee</title>
   <meta name="theme-color" content="#F4F6F8">
+  <script src="theme.js?v=11"></script>
+  <link rel="stylesheet" href="themes.css?v=11">
   <style>
-    body { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; background: #F4F6F8; color: #111827; font: 1rem/1.6 system-ui, sans-serif; }
+    :root:not([data-theme]) { --canvas: #F4F6F8; --ink: #111827; --accent-dark: #0062CC; }
+    html { background: var(--canvas); }
+    body { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; background: var(--canvas); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
     h1 { font-size: 1.75rem; line-height: 1.2; }
     h2 { margin: 2rem 0 .25rem; font-size: 1.125rem; }
-    a { color: #0062CC; }
+    a { color: var(--accent-dark); }
     li + li { margin-top: .25rem; }
   </style>
 </head>
