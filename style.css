@@ -134,7 +134,21 @@ button { cursor: pointer; }
 .btn-secondary:hover { background: var(--soft-hover); }
 .btn-danger { background: #B91C1C; color: #fff; }
 .btn-primary:active:not(:disabled), .btn-secondary:active, .btn-danger:active { transform: scale(.98); }
-.btn-secondary svg { width: 20px; height: 20px; }
+.btn-secondary svg, .btn-primary svg, .btn-hero svg { width: 20px; height: 20px; }
+/* Toissijainen painike tummalla pääkortilla */
+.btn-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  font-weight: 700;
+}
+.btn-hero:hover { background: rgba(255, 255, 255, .2); }
 
 /* Kentät */
 input[type="checkbox"] { accent-color: var(--accent); }
@@ -463,6 +477,9 @@ input[type="range"]::-moz-range-thumb {
 .edit-set .icon-btn { margin: 0; }
 .edit-set .text-input { min-width: 0; text-align: center; font-weight: 700; }
 .edit-save { min-height: 48px; font-size: 1rem; }
+/* Ennätyskortti: kuva pienenee niin, että painikkeet mahtuvat näytölle */
+.card-dialog { max-height: calc(100dvh - 1rem); padding: 1rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+.card-image { width: auto; height: min(26rem, calc(100dvh - 24rem)); min-height: 14rem; aspect-ratio: 9 / 16; margin-inline: auto; border-radius: 14px; background: var(--canvas); }
 .dialog:focus { outline: none; }   /* avattu ikkuna saa kohdistuksen, ei sen ensimmäinen painike */
 .dialog::backdrop { background: var(--backdrop); }
 

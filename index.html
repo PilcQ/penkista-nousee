@@ -34,7 +34,7 @@
   <script defer src="population.js?v=12"></script>
   <script defer src="unusual.js?v=13"></script>
   <script defer src="sync.js?v=9"></script>
-  <script defer src="app.js?v=14"></script>
+  <script defer src="app.js?v=15"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -50,8 +50,8 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=14">
-  <link rel="stylesheet" href="themes.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="themes.css?v=15">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -127,6 +127,9 @@
               </div>
               <p id="current-value" class="whitespace-nowrap text-3xl font-extrabold leading-none tracking-tight"></p>
             </div>
+
+            <!-- Ennätyskortti kuvana (card.js). Piilossa, kun muille näytettävää ennätystä ei ole. -->
+            <button type="button" id="share-record" class="btn-hero mt-5" hidden><i data-lucide="share-2"></i>Jaa ennätys</button>
           </article>
 
           <!-- Viikkoputki ja seuraava merkki -->
@@ -467,6 +470,27 @@
     </form>
   </dialog>
 
+  <!-- Jaettava ennätyskortti. card.js piirtää kuvan. -->
+  <dialog id="card-dialog" class="dialog card-dialog" tabindex="-1" aria-labelledby="card-title">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="card-title" class="card-title">Jaa ennätys</h2>
+      <button type="button" id="card-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
+    </div>
+    <fieldset class="segmented mt-2">
+      <legend class="sr-only">Kuvan tulos</legend>
+      <label><input type="radio" name="card-metric" value="lift" checked><span>Raskain nosto</span></label>
+      <label><input type="radio" name="card-metric" value="max"><span>Teoreettinen</span></label>
+    </fieldset>
+    <img id="card-image" class="card-image mt-3" alt="" width="1080" height="1920">
+    <label id="card-name-row" class="check mt-2"><input id="card-show-name" type="checkbox"><span class="min-w-0 break-words">Näytä nimi: <span id="card-name" class="font-semibold"></span></span></label>
+    <div class="mt-2 grid gap-2">
+      <button type="button" id="card-share" class="btn-primary" hidden><i data-lucide="share-2"></i>Jaa kuva</button>
+      <button type="button" id="card-save" class="btn-secondary"><i data-lucide="download"></i>Tallenna kuva</button>
+      <button type="button" id="card-copy" class="min-h-11 text-sm font-semibold text-accent-dark">Kopioi sovelluksen linkki</button>
+    </div>
+    <p id="card-status" class="min-h-5 text-center text-sm text-muted" role="status"></p>
+  </dialog>
+
   <!-- Uuden merkin juhla. app.js täyttää. -->
   <dialog id="celebrate-dialog" class="dialog celebrate" tabindex="-1" aria-labelledby="celebrate-title">
     <div id="confetti" class="confetti" aria-hidden="true"></div>
@@ -522,6 +546,9 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
   <script defer src="social.js?v=9"></script>
+
+  <!-- Jaettava ennätyskortti. Ladataan app.js:n jälkeen. -->
+  <script defer src="card.js?v=14"></script>
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
   <script defer src="install.js?v=7"></script>
