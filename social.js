@@ -85,18 +85,6 @@
     }
   }
 
-  function confirmDialog(title, text, action) {
-    const dialog = $('#confirm-dialog');
-    $('#confirm-title').textContent = title;
-    $('#confirm-text').textContent = text;
-    $('#confirm-ok').textContent = action;
-    dialog.returnValue = '';
-    dialog.showModal();
-    return new Promise((resolve) => {
-      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
-    });
-  }
-
   /* ---------- Piirto ---------- */
 
   // Suomessa lapsi voi itse suostua tietojensa käsittelyyn 13-vuotiaana (tietosuojalaki 5 §).
@@ -155,6 +143,19 @@
     </section>`;
   }
 
+  const isDeclined = (f) => f.lift !== null && f.declined_lift === f.lift;
+
+  function confirmButtons(f) {
+    const id = escapeHtml(f.id);
+    if (isDeclined(f)) {
+      return `<button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="undo-decline" data-id="${id}">Peru valintasi</button>`;
+    }
+    return `<div class="mt-2 grid gap-2">
+      <button type="button" class="btn-secondary" data-social="confirm" data-id="${id}">Vahvista ${formatPlain(f.lift)} kg</button>
+      <button type="button" class="btn-secondary" data-social="decline" data-id="${id}">En vahvista</button>
+    </div>`;
+  }
+
   const friendRow = (f) => {
     const name = f.nickname ?? HIDDEN_NAME;
     const results = [
@@ -166,8 +167,8 @@
       <div class="row-main">
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
         <p class="row-sub">${results.join(' • ') || 'Ei jaettuja tuloksia'}</p>
-        ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift)}</p>` : ''}
-        ${!f.demo && f.lift !== null && f.confirmed_lift !== f.lift ? `<button type="button" class="btn-secondary mt-2" data-social="confirm" data-id="${escapeHtml(f.id)}">Vahvista ${formatPlain(f.lift)} kg</button>` : ''}
+        ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
+        ${!f.demo && f.lift !== null && f.confirmed_lift !== f.lift ? confirmButtons(f) : ''}
       </div>
       ${f.demo ? demoTag : `<button type="button" class="icon-btn" data-social="remove-friend" data-id="${escapeHtml(f.id)}" aria-label="Poista kaveri ${escapeHtml(name)}"><i data-lucide="user-minus"></i></button>`}
     </li>`;
@@ -238,7 +239,7 @@
     if ($('#friend-code')) $('#friend-code').value = typed;
     if (typing) $('#friend-code')?.focus({ preventScroll: true });
     drawIcons($('#social'));
-    setSocial({ friends, everyone, confirmed: profile?.confirmed_lift ?? null });
+    setSocial({ friends, everyone, confirmed: profile?.confirmed_lift ?? null, declined: profile?.declined_lift ?? null });
   }
 
   function renderAccount() {
@@ -471,8 +472,8 @@
   async function sendMaxes() {
     if (!profile) return;
     const round = (n) => Math.round(n * 10) / 10;
-    const lift = getRecord(sessionWeight).best;
-    const max = getRecord().best;
+    const lift = getSharedRecord(sessionWeight).best;
+    const max = getSharedRecord().best;
     const sent = readStored(SENT_KEY);
     const previous = sent?.user === user.id ? sent : null;
     // Uusi laite ilman treenejä ei saa nollata toisella laitteella tallennettuja tuloksia.
@@ -673,6 +674,30 @@
     renderAll();
   }
 
+  /** Näyttää vastauksen kaverin nostoon heti ja lähettää sen. Jos palvelin ei hyväksy sitä, vanha tilanne palaa. */
+  async function answer(friend, change, send) {
+    const show = (next) => {
+      friends = friends.map((f) => (f.id === friend.id ? next : f));
+      renderFriends();
+    };
+    show({ ...friend, ...change });
+    let result;
+    try {
+      result = await send();
+    } catch (error) {
+      show(friend);
+      throw error;
+    }
+    await loadFriends();
+    renderFriends();
+    if (result !== 'ok') {
+      const now = friends.find((f) => f.id === friend.id);
+      showToast(now?.lift === friend.lift && now.confirmed_lift === now.lift ? 'Toinen kaveri ehti jo vahvistaa noston.'
+        : 'Tulos ehti muuttua. Tarkista uusi tulos.');
+    }
+    return result;
+  }
+
   const ACTIONS = {
     attach: acceptOffer,
     'not-mine': declineOffer,
@@ -694,27 +719,26 @@
     confirm: async (button) => {
       const friend = friends.find((f) => f.id === button.dataset.id);
       const name = friend.nickname ?? HIDDEN_NAME;
-      if (!await confirmDialog(`Nostiko ${name} ${formatPlain(friend.lift)} kg?`, 'Vahvista vain nosto, jonka olet nähnyt. Vahvistusta ei voi perua.', 'Vahvista')) return;
-      // Merkki vaihtuu heti. Jos palvelin ei hyväksy vahvistusta, vanha merkki palaa.
-      const show = (kg) => {
-        friends = friends.map((f) => (f.id === friend.id ? { ...f, confirmed_lift: kg } : f));
-        renderFriends();
-      };
-      show(friend.lift);
-      let result;
-      try {
-        result = await call('penkki_confirm_lift', { p_id: friend.id, p_kg: friend.lift });
-      } catch (error) {
-        show(friend.confirmed_lift);
-        throw error;
-      }
+      const kg = `${formatPlain(friend.lift)} kg`;
+      const unusual = unusualFriendLift(friend.lift, friend.confirmed_lift);
+      const reason = unusual === 'jump' ? `${name}: ${kg}. Edellinen vahvistettu nosto on ${formatPlain(friend.confirmed_lift)} kg. `
+        : unusual === 'hard' ? `${name}: ${kg}. Se on epätavallisen kova nosto. ` : '';
+      if (!await confirmDialog(unusual ? 'Onko tämä varmasti oikein?' : `Nostiko ${name} ${kg}?`,
+        `${reason}Vahvista vain nosto, jonka olet nähnyt. Vahvistusta ei voi perua.`, 'Vahvista')) return;
+      const result = await answer(friend, { confirmed_lift: friend.lift, declined_lift: null },
+        () => call('penkki_confirm_lift', { p_id: friend.id, p_kg: friend.lift }));
       if (result === 'ok') showToast('Nosto vahvistettu.');
-      await loadFriends();
-      renderFriends();
-      if (result === 'ok') return;
-      const now = friends.find((f) => f.id === friend.id);
-      showToast(now?.lift === friend.lift && now.confirmed_lift === now.lift ? 'Toinen kaveri ehti jo vahvistaa noston.'
-        : 'Tulos ehti muuttua. Tarkista uusi tulos.');
+    },
+    decline: async (button) => {
+      const friend = friends.find((f) => f.id === button.dataset.id);
+      const result = await answer(friend, { declined_lift: friend.lift },
+        () => call('penkki_decline_lift', { p_id: friend.id, p_kg: friend.lift }));
+      if (result === 'ok') showToast('Et vahvistanut nostoa. Voit perua valintasi.');
+    },
+    'undo-decline': async (button) => {
+      const friend = friends.find((f) => f.id === button.dataset.id);
+      await answer(friend, { declined_lift: null },
+        () => call('penkki_decline_lift', { p_id: friend.id, p_kg: friend.lift, p_undo: true }));
     },
     'remove-friend': async (button) => {
       const friend = friends.find((f) => f.id === button.dataset.id);

@@ -319,8 +319,7 @@ function trainingFrequency(days, today = toIsoDate()) {
 }
 
 /** Ennätystreeni valitulla mittarilla (sessionMax tai sessionWeight) ja tieto siitä, onko uusin treeni ennätys. */
-function getRecord(metric = sessionMax) {
-  const sessions = sortedSessions();
+function getRecord(metric = sessionMax, sessions = sortedSessions()) {
   let best = null;
   for (const session of sessions) {
     // Tasatuloksessa ennätys pysyy ensin tehdyllä.
@@ -328,6 +327,13 @@ function getRecord(metric = sessionMax) {
   }
   return { best, isNew: best !== null && best === sessions[sessions.length - 1] };
 }
+
+/** Mahdottoman kova tulos (unusual.js) näkyy vain nostajalle itselleen, merkinnän kanssa. */
+const isImpossible = (session) => sessionMax(session) > possibleMax(state.sex, state.bodyWeight) + 1e-9;
+const claimHtml = '<p class="mt-1"><span class="badge badge-pending">Kova väite 🤔</span></p><p class="row-sub mt-1">Tarkista tulos. Näin kovaa nostoa ei näytetä muille.</p>';
+
+/** Ennätystreeni niistä, jotka voi näyttää muille. */
+const getSharedRecord = (metric = sessionMax) => getRecord(metric, sortedSessions().filter((s) => !isImpossible(s)));
 
 /** Treenien parhaat sarjat nykyisen maksimin ja ennusteen laskentaan (trend.js). */
 const trendSets = () => state.sessions.map((session) => {
@@ -435,16 +441,16 @@ function renderHero() {
   $('#hero-value').textContent = best ? formatKg(max) : '–';
   $('#hero-unit').hidden = !best;
   $('#hero-basis').textContent = best
-    ? `Laskettu: ${setLabel(bestSet(best.sets))}`
+    ? `Laskettu: ${setLabel(bestSet(best.sets))}${isImpossible(best) ? '. Kova väite 🤔' : ''}`
     : 'Tallenna ensimmäinen nostosi.';
-  $('#hero-pr').hidden = !isNew;
+  $('#hero-pr').hidden = !isNew || isImpossible(best);
 
   const heavy = getRecord(sessionWeight);
   $('#lift-value').textContent = heavy.best ? `${formatPlain(sessionWeight(heavy.best))} kg` : '–';
   $('#lift-basis').textContent = heavy.best
     ? `${repsLabel(heaviestSet(heavy.best.sets).reps)}, ${formatDate(heavy.best.date)}`
     : 'Suurin paino, jonka olet nostanut.';
-  $('#lift-pr').hidden = !heavy.isNew;
+  $('#lift-pr').hidden = !heavy.isNew || isImpossible(heavy.best);
 
   const current = currentMax(trendSets(), toIsoDate());
   const missing = TREND.minCurrentDays - current.days;
@@ -545,6 +551,7 @@ function renderHistory() {
         <p class="font-semibold">${formatDate(session.date)}${felt ? ` <span role="img" aria-label="${felt.label}" title="${felt.label}">${felt.emoji}</span>` : ''}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Yhteensä' : 'Sarjassa yhteensä'}: <strong class="whitespace-nowrap text-ink">${formatPlain(totalWeight(session.sets))} kg</strong></p>
+        ${isImpossible(session) ? claimHtml : ''}
         ${session.other ? '<p class="row-sub">+ muita rinta- tai olkapääliikkeitä</p>' : ''}
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
@@ -780,7 +787,7 @@ const DEMO_FRIENDS = [
 const HIDDEN_NAME = 'Nimetön nostaja';
 
 // Tiedot palvelimelta. social.js päivittää ne kutsumalla setSocial-funktiota.
-let social = { friends: [], everyone: null, confirmed: null };   // everyone on null, kun ei ole kirjauduttu
+let social = { friends: [], everyone: null, confirmed: null, declined: null };   // everyone on null, kun ei ole kirjauduttu
 
 function setSocial(next) {
   social = next;
@@ -790,9 +797,9 @@ function setSocial(next) {
 const demoTag = '<span class="demo-tag">DEMO</span>';
 
 /** Onko raskain nosto vahvistettu. Kevyempi vahvistettu nosto kerrotaan erikseen. */
-function confirmationBadge(lift, confirmed) {
+function confirmationBadge(lift, confirmed, waiting = 'Odottaa vahvistusta') {
   if (confirmed !== null && confirmed >= lift) return '<span class="badge badge-confirmed">Vahvistettu <span class="tick">✓</span></span>';
-  return `<span class="badge badge-pending">Odottaa vahvistusta</span>${
+  return `<span class="badge badge-pending">${waiting}</span>${
     confirmed !== null ? ` <span class="row-sub">Vahvistettu ${formatPlain(confirmed)} kg</span>` : ''}`;
 }
 
@@ -806,14 +813,15 @@ const hofRow = ({ name, lift, status = '' }, i) => `
   </li>`;
 
 function renderHallOfFame() {
-  const own = getRecord(sessionWeight).best;
+  const own = getSharedRecord(sessionWeight).best;
   const demo = social.friends.length === 0;
   const rows = (demo ? DEMO_FRIENDS : social.friends).filter((f) => f.lift !== null).map((f) => ({
     name: `${escapeHtml(f.nickname ?? HIDDEN_NAME)}${f.demo ? ` ${demoTag}` : ''}`,
     lift: f.lift,
     status: confirmationBadge(f.lift, f.confirmed_lift),
   }));
-  if (own) rows.push({ name: 'Sinä', lift: sessionWeight(own), status: confirmationBadge(sessionWeight(own), social.confirmed) });
+  if (own) rows.push({ name: 'Sinä', lift: sessionWeight(own), status: confirmationBadge(
+    sessionWeight(own), social.confirmed, social.declined === sessionWeight(own) ? 'Kaveri ei vahvistanut' : undefined) });
   rows.sort((a, b) => b.lift - a.lift);
   const hint = demo ? `
     <li class="row row-sub"><p>DEMO-kaverit ovat esimerkkejä. Ne häviävät, kun <a href="#kaverit" class="font-semibold text-accent-dark underline">lisäät ensimmäisen kaverin</a>.</p></li>` : '';
@@ -828,7 +836,7 @@ function renderHallOfFame() {
   const latest = sortedSessions().pop();
   $('#own-latest').innerHTML = latest ? `
     <p class="text-3xl font-extrabold tracking-tight">${formatKg(sessionMax(latest))} kg</p>
-    <p class="row-sub">Teoreettinen 1RM: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>`
+    <p class="row-sub">Teoreettinen 1RM: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>${isImpossible(latest) ? claimHtml : ''}`
     : '<p class="row-sub">Et ole vielä tallentanut nostoja. <a href="#treenit" class="font-semibold text-accent-dark underline">Lisää ensimmäinen nosto</a></p>';
 }
 
@@ -1014,7 +1022,36 @@ function setInput(key, value) {
   renderInputs();   // virheellinen syöte palautuu edelliseen arvoon
 }
 
-function saveLift(event) {
+/** Kysyy vahvistuksen ikkunassa. Palauttaa true, kun käyttäjä hyväksyy. */
+function confirmDialog(title, text, action, cancel = 'Peruuta') {
+  const dialog = $('#confirm-dialog');
+  $('#confirm-title').textContent = title;
+  $('#confirm-text').textContent = text;
+  $('#confirm-ok').textContent = action;
+  $('#confirm-cancel').textContent = cancel;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+  });
+}
+
+/** Kysyy epätavallisen kovasta tuloksesta, onko se oikein (unusual.js). Muokattavaa treeniä ei verrata itseensä. */
+async function acceptsResult(sets, editedId = null) {
+  const set = bestSet(sets);
+  const max = oneRepMax(set);
+  const others = state.sessions.filter((s) => s.id !== editedId && !isImpossible(s)).map(sessionMax);
+  const previous = others.length === 0 ? null : Math.max(...others);
+  const impossible = isImpossible({ sets });
+  const reason = impossible ? 'impossible' : unusualResult({ max, previous, sex: state.sex, age: ageThisYear(), topKg: normLimits()?.limits.at(-1).kg ?? null });
+  if (reason === null) return true;
+  return confirmDialog('Onko tämä varmasti oikein?', `${setLabel(set)}, teoreettinen maksimi ${formatKg(max)} kg. ${
+    reason === 'jump' ? `Se on ${formatKg(max - previous)} kg enemmän kuin aiempi ennätyksesi.`
+      : impossible ? 'Näin kovaa nostoa ei näytetä muille.' : 'Se on epätavallisen kova tulos.'}`,
+  'Kyllä', 'Korjaan');
+}
+
+async function saveLift(event) {
   event.preventDefault();
   // Enter kentässä ei laukaise change-tapahtumaa kaikissa selaimissa, joten luetaan arvot tässä.
   // Molemmat luetaan ennen setInput-kutsuja, koska setInput piirtää kentät uudelleen.
@@ -1032,12 +1069,15 @@ function saveLift(event) {
     return;
   }
 
+  const sets = all ? state.draft : [{ ...input }];
+  if (!await acceptsResult(sets)) return;
+
   const session = {
     id: newId(),
     date,
     createdAt: Date.now(),
-    mode: state.mode,
-    sets: all ? state.draft : [{ ...input }],
+    mode: all ? 'all' : 'best',
+    sets,
     feeling,
     note: cleanNote($('#note').value),
     other: $('#other').checked,
@@ -1061,11 +1101,12 @@ function saveLift(event) {
   const records = [];
   if (isRecordBy(sessionWeight)) records.push(`Nosto ${formatPlain(sessionWeight(session))} kg`);
   if (isRecordBy(sessionMax)) records.push(`1RM ${formatKg(max)} kg`);
-  const isRecord = records.length > 0;
+  const impossible = isImpossible(session);
+  const isRecord = records.length > 0 && !impossible;
   // Lomakkeelta ei näe yläreunan lepomuistutusta, joten siitä kerrotaan myös tässä.
   const days = trainingDays();
   const restNote = date >= addDays(toIsoDate(), -1) && trainingStreak(days) >= REST_STREAK_DAYS ? '. Muista myös levätä!' : '';
-  showToast(isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord });
+  showToast(impossible ? 'Tallennettu. Kova väite 🤔 Tulosta ei näytetä muille.' : isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord });
   // Pääkortti on lomakkeen yläpuolella: näytetään uusi ennätys heti.
   if (isRecord && oldBest) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1139,7 +1180,7 @@ function readEditField(field) {
   renderEditSummary();
 }
 
-function saveEdit(event) {
+async function saveEdit(event) {
   event.preventDefault();
   $('#edit-sets').querySelectorAll('[data-edit]').forEach(readEditField);   // myös kenttä, jossa kohdistus on vielä
   const date = $('#edit-date').value;
@@ -1149,6 +1190,8 @@ function saveEdit(event) {
     return;
   }
   const { id, sets } = editing;
+  const changed = JSON.stringify(sets) !== JSON.stringify(state.sessions.find((s) => s.id === id)?.sets);
+  if (changed && !await acceptsResult(sets, id)) return;
   const original = state.sessions.find((s) => s.id === id);
   const edited = original && {
     ...original, date, sets, mode: sets.length > 1 ? 'all' : original.mode, feeling: editing.feeling, note: cleanNote($('#edit-note').value),

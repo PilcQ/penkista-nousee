@@ -31,8 +31,9 @@
   <script defer src="trend.js?v=5"></script>
   <script defer src="rest.js?v=10"></script>
   <script defer src="population.js?v=12"></script>
+  <script defer src="unusual.js?v=13"></script>
   <script defer src="sync.js?v=9"></script>
-  <script defer src="app.js?v=12"></script>
+  <script defer src="app.js?v=13"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -466,7 +467,7 @@
     <h2 id="confirm-title" class="card-title"></h2>
     <p id="confirm-text" class="mt-2 text-muted"></p>
     <form method="dialog" class="mt-5 grid grid-cols-2 gap-2">
-      <button value="cancel" class="btn-secondary">Peruuta</button>
+      <button value="cancel" id="confirm-cancel" class="btn-secondary">Peruuta</button>
       <button value="ok" id="confirm-ok" class="btn-danger"></button>
     </form>
   </dialog>
@@ -474,7 +475,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
-  <script defer src="social.js?v=7"></script>
+  <script defer src="social.js?v=8"></script>
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
   <script defer src="install.js?v=7"></script>
