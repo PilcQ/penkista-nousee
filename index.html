@@ -37,7 +37,7 @@
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=34"></script>
   <script defer src="periods.js?v=45"></script>
-  <script defer src="app.js?v=51"></script>
+  <script defer src="app.js?v=52"></script>
   <script defer src="badge-info.js?v=1"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=45"></script>
@@ -412,6 +412,24 @@
           <label class="check mt-2"><input id="care-on" type="checkbox"><span>Välipäivän huolto <span class="row-sub block">Näytä kevyet liikkeet treenittöminä päivinä</span></span></label>
         </section>
         <section id="account" class="card" aria-label="Tili" hidden></section>
+        <!-- Ilmoitukset, myös kun sovellus on kiinni (notify.js) -->
+        <section id="notify-card" class="card" aria-labelledby="notify-title" hidden>
+          <h2 id="notify-title" class="card-title">Ilmoitukset</h2>
+          <p id="notify-status" class="mt-2" role="status"></p>
+          <button type="button" id="notify-install" class="btn-secondary mt-4" data-install hidden>Tallenna sovellus</button>
+          <button type="button" id="notify-on" class="btn-primary mt-4" hidden>Ota käyttöön</button>
+          <fieldset id="notify-kinds" class="mt-4" hidden>
+            <legend class="text-sm text-muted">Valinnat koskevat kaikkia laitteitasi.</legend>
+            <label class="check mt-2"><input type="checkbox" name="notify-kind" value="year"><span>Penkkivuosi <span class="row-sub block">Vuoden kooste on valmis 27.12.</span></span></label>
+            <label class="check mt-2"><input type="checkbox" name="notify-kind" value="break"><span>Treenitauko <span class="row-sub block">Kun edellisestä penkkitreenistä on 8 päivää, ja vielä 21 päivän jälkeen</span></span></label>
+            <label class="check mt-2"><input type="checkbox" name="notify-kind" value="friends"><span>Kaverit <span class="row-sub block">Kaveri tsemppaa sinua tai pyytää vahvistusta</span></span></label>
+            <label class="check mt-2"><input type="checkbox" name="notify-kind" value="day"><span>Merkkipäivät <span class="row-sub block">Päivää ennen, esimerkiksi Ei aprillipila</span></span></label>
+          </fieldset>
+          <div id="notify-actions" class="mt-2 flex flex-wrap gap-x-6" hidden>
+            <button type="button" id="notify-test" class="min-h-11 text-sm font-semibold text-accent-dark">Lähetä kokeilu</button>
+            <button type="button" id="notify-off" class="min-h-11 text-sm font-semibold text-accent-dark">Ota pois tältä laitteelta</button>
+          </div>
+        </section>
         <form id="profile-form" class="card" novalidate>
           <h1 class="card-title">Profiili</h1>
           <label for="name" class="mt-4 block font-semibold">Nimi</label>
@@ -729,18 +747,21 @@
     </form>
   </dialog>
 
+  <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
+  <script defer src="install.js?v=9"></script>
+
+  <!-- Ilmoitukset. Ladataan install.js:n jälkeen ja ennen social.js:ää. -->
+  <script defer src="notify.js?v=1"></script>
+
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="vendor/supabase-2.121.0.js"></script>
   <script defer src="vendor/qrcode-generator-2.0.4.js"></script>
-  <script defer src="social.js?v=50"></script>
+  <script defer src="social.js?v=51"></script>
 
   <!-- Vuoden kooste ja jaettavat kuvat. Ladataan app.js:n jälkeen. -->
   <script defer src="year.js?v=42"></script>
   <script defer src="birthday.js?v=44"></script>
   <script defer src="card.js?v=42"></script>
-
-  <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
-  <script defer src="install.js?v=9"></script>
 
   <!-- Käyttäjämäärä sivun alareunassa -->
   <script defer src="users.js?v=1"></script>

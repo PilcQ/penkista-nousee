@@ -65,6 +65,7 @@ Kuvissa on esimerkkitietoja.
 - Vertailu suomalaisiin (pojat 12 ja tytöt 13 vuodesta alkaen, yläraja 64): laskennallinen arvio siitä, kuinka moni samanikäinen nostaa vähemmän. Nuorilla arvio on karkea, eikä keskitasoa pienempää lukua näytetä. Oletukset ja lähteet ovat `population.js`-tiedoston alussa. Sama arvio on tiiviinä Kehitys-välilehdellä, ja sieltä pääsee kaikkiin vertailuihin.
 - Kirjautuneen käyttäjän treenit ja omat tiedot synkronoituvat kaikille hänen laitteilleen.
 - Toimii ilman verkkoa ensimmäisen avauksen jälkeen. Kaverit ja tili tarvitsevat verkon, ja treenit lähtevät tilille, kun yhteys palaa.
+- Ilmoitukset puhelimeen ja tietokoneelle, myös kun sovellus on kiinni: Penkkivuosi 27.12., venynyt treenitauko, kaverin tsemppi tai vahvistuspyyntö ja halutessa huominen merkkipäivä. Kavereiden viestien lisäksi enintään yksi päivässä. Vaatii tilin ja laitteen luvan, iPhonessa myös sovelluksen tallentamisen aloitusnäytölle (iOS 16.4 tai uudempi).
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Treenihistorian lähetys: **Lähetä treenihistoria** Kehitys-välilehdellä ja Profiilissa kokoaa kaikki treenit, huollot ja aerobiset tekstiksi. Viesti avautuu omaan sähköpostisovellukseen tai laitteen jakovalikkoon, joten se ei kulje sovelluksen palvelimen kautta. Fiilikset ja muistiinpanot voi jättää pois. Jos historia ei mahdu sähköpostilinkkiin, puhelin ohjaa jakovalikkoon ja tietokone kopioi tekstin liitettäväksi.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
@@ -150,6 +151,15 @@ Koodi on tiedostossa `social.js` ja tietokanta kansiossa `supabase/migrations`. 
 
 Sivun alareunassa näkyy, monellako laitteella sovellusta on käytetty viimeisen 7 päivän aikana (`users.js`). Laite luo satunnaisen tunnisteen ja kirjaa käynnin enintään kerran päivässä. Tunnistetta ei yhdistetä tiliin. Sama ihminen puhelimella ja tietokoneella on kaksi käyttäjää.
 
+### Ilmoitukset
+
+Tietokanta päättää, mitä ilmoitetaan ja kenelle (`supabase/migrations`, `penkki_push`). Ajastus tarkistaa jonon minuutin välein ja kutsuu tarvittaessa Edge Functionia `penkki-push` (`supabase/functions/penkki-push`), joka salaa viestit ja lähettää ne selainten push-palveluille. Sovelluksen puolella ovat `notify.js` ja `sw.js`.
+
+- Kerran päivässä klo 10 alkaen valitaan enintään yksi ilmoitus: Penkkivuosi, merkkipäivä tai treenitauko. Kaverin viesti odottaa 2 minuuttia, jotta perutusta tsempistä tai korjatusta nostosta ei ilmoiteta. Klo 22–8 ei lähetetä mitään.
+- Lähettäjän avainpari syntyy palvelimella ensimmäisellä kutsulla, ja yksityinen avain pysyy tietokannassa. Avaimia ei tarvitse asettaa, eikä niitä ole tässä repossa. Jos avainpari vaihtuu, laitteet tilaavat ilmoitukset uudelleen seuraavalla avauksella.
+- Käyttöönotto: aja migraatio ja julkaise funktio `penkki-push` asetuksella `verify_jwt = false`. Funktio tunnistaa kutsujan itse.
+- Merkkipäivät ovat sekä `badges.js`:ssä että tietokannassa (`penkki.badge_days`). Muuta molempia.
+
 Google-kirjautumisen asetukset:
 
 1. Tee [Google Cloudissa](https://console.cloud.google.com/auth/clients) OAuth-tunniste tyyppiä **Web application**. Lisää kohtaan **Authorized redirect URIs** osoite `https://ucdpjogkfwougtswreta.supabase.co/auth/v1/callback`.
@@ -166,4 +176,4 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Yhteiset treenipäivät testaa `tests/penkki_joint_training.sql` ja viimeisimmän treenipäivän `tests/penkki_last_day.sql`. Käyttäjämäärän testaa `tests/penkki_user_counter.sql`. Tilin poiston testaa `tests/penkki_delete_account.sql`, ja se tarvitsee myös [MukiMuistin](https://github.com/PilcQ/mukimuisti) migraatiot. Testit peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Yhteiset treenipäivät testaa `tests/penkki_joint_training.sql` ja viimeisimmän treenipäivän `tests/penkki_last_day.sql`. Käyttäjämäärän testaa `tests/penkki_user_counter.sql` ja ilmoitukset `tests/penkki_push.sql`. Tilin poiston testaa `tests/penkki_delete_account.sql`, ja se tarvitsee myös [MukiMuistin](https://github.com/PilcQ/mukimuisti) migraatiot. Testit peruvat kaikki tekemänsä muutokset.
