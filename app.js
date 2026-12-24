@@ -1624,6 +1624,7 @@ async function saveLift(event) {
   const days = trainingDays();
   const restNote = date >= addDays(toIsoDate(), -1) && trainingStreak(days) >= REST_STREAK_DAYS ? '. Muista myös levätä!' : '';
   showToast(impossible ? 'Tallennettu. Kova väite 🤔 Tulosta ei näytetä muille.' : isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. Arvio ${formatKg(max)} kg${restNote}`, { gold: isRecord, share: isRecord ? () => window.openRecordCard?.() : null });
+  window.offerNotify?.();   // notify.js
   location.replace('#treenit');   // Takaisin-painike ei palaa tyhjään lomakkeeseen
   celebrate(newBadges(oldBadges, getBadges()), isRecord ? records : []);
 }

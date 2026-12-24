@@ -505,6 +505,7 @@
     hideCode();
     if (!user) return;
     profile = (await call('penkki_my_profile'))[0] ?? null;
+    if (profile) window.setNotifyAccount?.(call);   // ei odoteta: ilmoitukset eivät saa hidastaa avausta (notify.js)
     await loadFriends();
   }
 
@@ -770,6 +771,7 @@
   }
 
   async function endSession() {
+    await window.setNotifyAccount?.(null);   // ennen uloskirjautumista, jotta laite poistuu palvelimelta
     const { error } = await db.auth.signOut({ scope: 'local' });
     if (error) throw error;
     if (isAttached()) {
@@ -870,6 +872,7 @@
         : unusual === 'hard' ? `${name}: ${kg}. Se on epätavallisen kova nosto. ` : '';
       if (!await confirmDialog(unusual ? 'Onko tämä varmasti oikein?' : `Nostiko ${name} ${kg}?`,
         `${reason}Vahvista vain nosto, jonka olet nähnyt. Vahvistusta ei voi perua.`, 'Vahvista')) return;
+      window.offerNotify?.();
       const result = await answer(friend, {
         confirmed_lift: friend.lift, declined_lift: null, asks_me: false, can_confirm: false,
         confirm_count: friend.confirmed_lift === friend.lift ? friend.confirm_count + 1 : 1,
@@ -892,6 +895,7 @@
       const friend = friends.find((f) => f.id === button.dataset.id);
       const { emoji } = button.dataset;
       const cheer = friend.cheer === emoji ? null : emoji;
+      if (cheer) window.offerNotify?.();
       await answer(friend, { cheer }, () => call('penkki_cheer', { p_id: friend.id, p_kg: friend.lift, p_emoji: cheer }));
       document.querySelector(`[data-social="cheer"][data-id="${CSS.escape(friend.id)}"][data-emoji="${emoji}"]`)?.focus({ preventScroll: true });
     },

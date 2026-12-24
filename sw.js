@@ -8,6 +8,7 @@
      ja jos numero unohtui kasvattaa, muutos tulee käyttöön seuraavalla avauksella.
    - vendor/-kansion tiedostojen nimessä on versio, joten ne haetaan vain kerran.
    - Tilit ja kaverit (Supabase) menevät aina suoraan verkkoon.
+   - Ilmoitukset (notify.js) tulevat tänne myös silloin, kun sovellus on kiinni.
 
    Tiedostoluetteloa ei tarvitse ylläpitää: se luetaan index.html:stä ja fontit.css:stä. */
 
@@ -19,6 +20,23 @@ const FILE_TIMEOUT = 10000;  // sen jälkeen avataan tiedoston edellinen versio,
 function pageFiles(html) {
   const urls = [...html.matchAll(/\s(?:src|href)="([^"#]+)"/g)].map((m) => m[1]);
   return [...new Set(urls)].filter((url) => !/^[a-z]+:|\.html$/i.test(url));
+}
+
+/** Ilmoitus palvelimen viestistä { title, body, url, tag }. Rikkinäisestäkin viestistä näytetään jotain,
+    koska Safari peruu luvan, jos ilmoitusta ei näytetä. */
+function pushNotification(text) {
+  let message = {};
+  try { message = JSON.parse(text) ?? {}; } catch { /* näytetään yleinen teksti */ }
+  return {
+    title: message.title || 'Penkistä Nousee',
+    options: {
+      body: message.body || 'Avaa sovellus, niin näet uutiset.',
+      tag: message.tag || 'penkista-nousee',
+      icon: 'icons/icon-192.png',
+      badge: 'icons/ilmoitus.png',   // Androidin tilapalkki: vain muoto näkyy
+      data: { url: /^#[a-z-]+$/.test(message.url) ? message.url : '#treenit' },
+    },
+  };
 }
 
 /** Fonttitiedostot. Laajennettu merkistö (latin-ext) haetaan vasta tarvittaessa. */
@@ -98,6 +116,27 @@ if (typeof self !== 'undefined' && 'clients' in self) {
     }
   };
 
+  self.addEventListener('push', (event) => {
+    const { title, options } = pushNotification(event.data?.text() ?? '');
+    event.waitUntil(self.registration.showNotification(title, options));
+  });
+
+  /** Avaa sovelluksen oikealta välilehdeltä: jo auki oleva ikkuna ensin. */
+  self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const url = new URL(event.notification.data.url, self.registration.scope).href;
+    event.waitUntil((async () => {
+      const windows = (await self.clients.matchAll({ type: 'window' })).filter((w) => w.url.startsWith(self.registration.scope));
+      const open = windows.find((w) => w.focused) ?? windows[0];
+      try {
+        await open.focus();
+        await open.navigate(url);
+      } catch {   // ei avointa ikkunaa, tai selain ei anna vaihtaa sitä
+        await self.clients.openWindow(url);
+      }
+    })());
+  });
+
   self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
     if (event.request.method !== 'GET' || url.origin !== location.origin) return;
@@ -105,4 +144,4 @@ if (typeof self !== 'undefined' && 'clients' in self) {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { pageFiles, fontFiles };
+if (typeof module !== 'undefined') module.exports = { pageFiles, fontFiles, pushNotification };
