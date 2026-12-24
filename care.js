@@ -8,6 +8,11 @@
    nopeuttavan palautumista (https://pmc.ncbi.nlm.nih.gov/articles/PMC8133317/, näyttö hyvin epävarmaa).
    Liikkeiden valinta ja toistomäärät ovat harkittuja lähtöarvoja, eivät tutkimustuloksia.
 
+   Lisäksi voi merkitä 20 minuuttia reipasta liikettä. Kestävyysharjoittelu ei heikentänyt maksimivoiman kehitystä
+   tutkimuskoosteessa (https://pmc.ncbi.nlm.nih.gov/articles/PMC8891239/), jossa voima mitattiin jaloista, ei penkistä.
+   Räjähtävä voima heikkeni hieman, etenkin kun molemmat tehtiin samalla kerralla. Välipäivä on siis hyvä paikka.
+   Hyöty on kunto ja terveys, joten paremmasta penkkituloksesta tai palautumisesta ei luvata mitään. Liike ei tuo merkkejä.
+
    Tehdyt huollot ovat app.js:n tilassa treenien rinnalla ja kulkevat tilille. Rivin näkyminen on laitekohtainen valinta. */
 
 /* Piirrokset: lähtöasento vasemmalla, loppuasento oikealla. body = vartalo, move = liikkuva osa, thing = väline. */
@@ -104,6 +109,19 @@ const CARE_EXTRA = {
     ja koska huollot ovat tilillä, vuoro on sama kaikilla laitteilla. */
 const careProgram = (doneDates, today) => CARE_PROGRAMS[doneDates.filter((date) => date < today).length % CARE_PROGRAMS.length];
 
+/* Reippaan liikkeen lajit. Tilille tallentuu tunniste, joten sitä ei saa muuttaa. */
+const CARDIO_TYPES = {
+  walk: { name: 'Kävely', tip: 'Niin reippaasti, että pystyt vielä puhumaan.' },
+  bike: { name: 'Pyöräily', tip: 'Niin reippaasti, että pystyt vielä puhumaan.' },
+  other: { name: 'Muu', tip: 'Pystyt vielä puhumaan. Jätä soutu, uinti ja kovat vedot pois penkkipäivän aatolta.' },
+};
+
+/** Penkkipäivän kortin rivi: mikä on tänään tehty ja mitä on jäljellä. */
+function careLabel(care, cardio) {
+  if (care) return cardio ? 'Huolto ja liike tehty ✓' : 'Välipäivän huolto tehty ✓';
+  return cardio ? 'Liike tehty ✓ Huolto, noin 5 min' : 'Välipäivän huolto, noin 5 min';
+}
+
 const CARE_DAYS = 7;   // huoltoa ehdotetaan näin monta päivää treenin jälkeen, jotta kuukausimerkin saa myös 2 viikkotreenillä
 
 /** Ehdotetaanko huoltoa: tänään ei ole treenattu, ja edellisestä treenistä on enintään viikko. */
@@ -117,6 +135,18 @@ if (typeof document !== 'undefined') {
   const CARE_DONE_KEY = 'penkista-nousee:huolto-tehty'; // ennen merkkejä tehty merkintä: viimeisin päivä
 
   const careDone = () => careDays().includes(toIsoDate());
+  const cardioToday = () => state.cardio.find((c) => c.date === toIsoDate());
+  const lastCardio = [...state.cardio].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.type;
+  let cardioType = Object.hasOwn(CARDIO_TYPES, lastCardio) ? lastCardio : 'walk';   // ehdotetaan viimeksi tehtyä
+
+  const renderCardio = () => {
+    const done = cardioToday();
+    const type = CARDIO_TYPES[done?.type ?? cardioType] ?? CARDIO_TYPES.other;
+    $('#cardio-types').hidden = Boolean(done);
+    document.querySelectorAll('input[name="cardio"]').forEach((radio) => { radio.checked = radio.value === cardioType; });
+    $('#cardio-tip').textContent = done ? `${type.name} tehty tänään ✓` : type.tip;
+    $('#cardio-finish').textContent = done ? 'Peru merkintä' : 'Liike tehty';
+  };
 
   const moveItem = ({ name, amount, tip, drawing }, note = '') => `
     <li>
@@ -131,7 +161,8 @@ if (typeof document !== 'undefined') {
     const today = toIsoDate();
     const shown = readSetting(CARE_KEY) !== '0' && days.length > 0 && isCareDay(days.at(-1), today);
     $('#care-open').hidden = !shown;
-    $('#care-text').textContent = careDone() ? 'Välipäivän huolto tehty ✓' : 'Välipäivän huolto, noin 5 min';
+    $('#care-text').textContent = careLabel(careDone(), Boolean(cardioToday()));
+    renderCardio();
     const program = careProgram(careDays(), today);
     $('#care-program').textContent = `Ohjelma ${CARE_PROGRAMS.indexOf(program) + 1}/${CARE_PROGRAMS.length}, vaihtuu ensi kerralla`;
     $('#care-list').innerHTML = program.map((m) => moveItem(m)).join('') + moveItem(CARE_EXTRA, '<p class="row-sub">Vapaaehtoinen lisä</p>');
@@ -160,6 +191,15 @@ if (typeof document !== 'undefined') {
     $('#care-dialog').close();
     celebrate(newBadges(oldBadges, getCareBadges()), []);
   });
+  $('#cardio-types').addEventListener('change', (e) => { cardioType = e.target.value; renderCardio(); });
+  $('#cardio-finish').addEventListener('click', () => {
+    const previous = state;
+    const today = toIsoDate();
+    state = cardioToday() ? removeCardio(state, today) : addCardio(state, today, cardioType);
+    if (!saveState()) { state = previous; return; }
+    renderCare();
+    window.syncAccount?.();
+  });
   $('#care-on').checked = readSetting(CARE_KEY) !== '0';
   $('#care-on').addEventListener('change', (e) => { writeSetting(CARE_KEY, e.target.checked ? '1' : '0'); renderCare(); });
 
@@ -173,4 +213,4 @@ if (typeof document !== 'undefined') {
   renderCare();
 }
 
-if (typeof module !== 'undefined') module.exports = { isCareDay, careProgram, CARE_PROGRAMS, CARE_EXTRA };
+if (typeof module !== 'undefined') module.exports = { isCareDay, careProgram, careLabel, CARE_PROGRAMS, CARE_EXTRA };

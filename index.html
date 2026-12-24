@@ -32,12 +32,12 @@
   <script defer src="population.js?v=12"></script>
   <script defer src="unusual.js?v=13"></script>
   <script defer src="challenge.js?v=14"></script>
-  <script defer src="sync.js?v=25"></script>
+  <script defer src="sync.js?v=29"></script>
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=1"></script>
-  <script defer src="app.js?v=27"></script>
+  <script defer src="app.js?v=29"></script>
   <script defer src="guide.js?v=22"></script>
-  <script defer src="care.js?v=28"></script>
+  <script defer src="care.js?v=29"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -53,7 +53,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=29">
   <link rel="stylesheet" href="themes.css?v=26">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -524,6 +524,18 @@
       <h2 id="care-title" class="card-title">Välipäivän huolto</h2>
       <button type="button" id="care-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
     </div>
+    <section class="cardio mt-2" aria-labelledby="cardio-title">
+      <h3 id="cardio-title" class="font-bold">Reipasta liikettä 20 min <span class="row-sub font-normal">vapaaehtoinen</span></h3>
+      <fieldset id="cardio-types" class="segmented mt-2">
+        <legend class="sr-only">Laji</legend>
+        <label><input type="radio" name="cardio" value="walk"><span>Kävely</span></label>
+        <label><input type="radio" name="cardio" value="bike"><span>Pyöräily</span></label>
+        <label><input type="radio" name="cardio" value="other"><span>Muu</span></label>
+      </fieldset>
+      <p id="cardio-tip" class="mt-2 text-sm" aria-live="polite"></p>
+      <button type="button" id="cardio-finish" class="btn-secondary mt-2"></button>
+    </section>
+    <h3 class="mt-5 font-bold">Kevyet liikkeet, noin 5 min</h3>
     <p class="text-sm text-muted">Yläselkää ja lapojen hallintaa penkkiä varten. Tee kevyesti, älä väsymykseen asti.</p>
     <p id="care-program" class="mt-3 text-sm font-semibold"></p>
     <ul id="care-list" class="mt-2 grid gap-5"></ul>
@@ -645,7 +657,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="vendor/supabase-2.121.0.js"></script>
   <script defer src="vendor/qrcode-generator-2.0.4.js"></script>
-  <script defer src="social.js?v=25"></script>
+  <script defer src="social.js?v=29"></script>
 
   <!-- Vuoden kooste ja jaettavat kuvat. Ladataan app.js:n jälkeen. -->
   <script defer src="year.js?v=27"></script>

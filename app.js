@@ -149,6 +149,7 @@ const defaultState = () => ({
   bodyWeight: null,       // kg
   sessions: [],
   care: [],               // välipäivän huollot: { id, date }
+  cardio: [],             // välipäivän reipas liike: { id, date, type }, lajit care.js:ssä
   draft: [],              // keskeneräisen treenin sarjat
   mode: 'best',
   // Synkronointi, selitykset sync.js:ssä.
@@ -197,17 +198,18 @@ function normalizeState(raw) {
       bodyWeight: isValidBodyWeight(s.bodyWeight) ? s.bodyWeight : null,
     }));
   }
-  if (Array.isArray(raw.care)) {
-    state.care = raw.care.filter((c) => c !== null && typeof c === 'object' && typeof c.id === 'string' && isIsoDate(c.date))
-      .map(({ id, date }) => ({ id, date }));
+  const isMark = (c) => c !== null && typeof c === 'object' && typeof c.id === 'string' && isIsoDate(c.date);
+  if (Array.isArray(raw.care)) state.care = raw.care.filter(isMark).map(({ id, date }) => ({ id, date }));
+  if (Array.isArray(raw.cardio)) {
+    state.cardio = raw.cardio.filter((c) => isMark(c) && typeof c.type === 'string').map(({ id, date, type }) => ({ id, date, type: type.slice(0, 20) }));
   }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
   if (raw.mode === 'all') state.mode = 'all';
   if (typeof raw.owner === 'string') {
     const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
     state.owner = raw.owner;
-    // Sovelluksen vanha versio ohitti huollot, joten sen jäljiltä kaikki haetaan kerran uudelleen.
-    if (Array.isArray(raw.care) && Number.isInteger(raw.seq) && raw.seq > 0) state.seq = raw.seq;
+    // Sovelluksen vanha versio ohitti huollot tai liikkeet, joten sen jäljiltä kaikki haetaan kerran uudelleen.
+    if (Array.isArray(raw.care) && Array.isArray(raw.cardio) && Number.isInteger(raw.seq) && raw.seq > 0) state.seq = raw.seq;
     state.deleted = ids(raw.deleted);
     state.unsent = ids(raw.unsent);
     state.unsentProfile = Object.fromEntries(Object.entries(raw.unsentProfile ?? {})
@@ -1615,7 +1617,7 @@ async function importData(file) {
   const incoming = normalizeState(raw);
   const isEmpty = state.sessions.length === 0;
   const previous = state;
-  state = setProfileFields(addCare(addSessions(state, incoming.sessions), incoming.care.map((c) => c.date)), {
+  state = setProfileFields(addMarks(addSessions(state, incoming.sessions), incoming), {
     name: state.name || incoming.name,
     goal: isEmpty ? incoming.goal : state.goal,
     sex: state.sex ?? incoming.sex,
@@ -1727,7 +1729,7 @@ function bindEvents() {
   $('#wipe-dialog').addEventListener('close', (e) => {
     if (e.target.returnValue !== 'wipe') return;
     // Poistetaan myös kumoamisvaihtoehto, ettei yksi treeni palaa vahingossa.
-    state = { ...careDays().reduce(removeCare, removeSessions(state, state.sessions.map((s) => s.id))), draft: [] };
+    state = { ...removeMarks(removeSessions(state, state.sessions.map((s) => s.id))), draft: [] };
     saveState();
     renderAll();
     showToast('Kaikki treenit poistettu.');

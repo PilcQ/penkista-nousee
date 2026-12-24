@@ -2,15 +2,15 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { SYNC_BATCH, addSessions, removeSessions, replaceSession, addCare, removeCare, setProfileFields, adoptState, releaseState, nextBatch, applySync } = require('../sync.js');
+const { SYNC_BATCH, addSessions, removeSessions, replaceSession, addCare, removeCare, addCardio, removeCardio, addMarks, removeMarks, setProfileFields, adoptState, releaseState, nextBatch, applySync } = require('../sync.js');
 
 const defaults = () => ({
-  name: '', goal: 100, sex: null, birthYear: null, bodyWeight: null, sessions: [], care: [],
+  name: '', goal: 100, sex: null, birthYear: null, bodyWeight: null, sessions: [], care: [], cardio: [],
   owner: null, seq: 0, deleted: [], unsent: [], unsentProfile: {}, skipDevice: false,
 });
 const w = (...ids) => ids.map((id) => ({ id }));
 const ids = (state) => state.sessions.map((s) => s.id).sort();
-const clean = (raw) => ({ ...defaults(), ...raw, sessions: (raw.sessions ?? []).filter(Boolean), care: raw.care ?? [] });
+const clean = (raw) => ({ ...defaults(), ...raw, sessions: (raw.sessions ?? []).filter(Boolean), care: raw.care ?? [], cardio: raw.cardio ?? [] });
 const device = (sessions = [], own = {}) => adoptState({ ...defaults(), ...own, sessions: w(...sessions) }, 'antti', defaults());
 
 /** Palvelin, joka noudattaa samoja sääntöjä kuin migraatio penkki_workouts.sql. */
@@ -208,4 +208,41 @@ test('saman päivän huolto on yksi, vaikka sen merkitsee kahdesti tai kahdella 
 test('tiliin liitettäessä laitteen huollot lähtevät mukaan', () => {
   const attached = adoptState(addCare(defaults(), ['2026-12-24']), 'antti', defaults());
   assert.equal(nextBatch(attached).add.length, 1);
+});
+
+const cardio = (state) => state.cardio.map((c) => `${c.date} ${c.type}`).sort();
+
+test('reipas liike siirtyy laitteiden välillä sekoittumatta huoltoihin', () => {
+  const call = server();
+  let a = sync(addCare(addCardio(device(['1']), '2026-12-24', 'walk'), ['2026-12-24']), call);
+  let b = sync(addCardio(device(), '2026-12-26', 'bike'), call);
+  a = sync(a, call);
+  assert.deepEqual(cardio(a), ['2026-12-24 walk', '2026-12-26 bike']);
+  assert.deepEqual(cardio(b), cardio(a));
+  assert.deepEqual(careDates(b), ['2026-12-24']);
+  assert.deepEqual(ids(b), ['1']);
+  assert.deepEqual(a.unsent, []);
+});
+
+test('perutun liikkeen voi merkitä uudelleen toisella lajilla', () => {
+  const call = server();
+  let a = sync(addCardio(device(), '2026-12-24', 'walk'), call);
+  let b = sync(device(), call);
+  a = sync(addCardio(removeCardio(a, '2026-12-24'), '2026-12-24', 'bike'), call);
+  assert.deepEqual(cardio(sync(b, call)), ['2026-12-24 bike']);
+  assert.deepEqual(cardio(a), ['2026-12-24 bike']);
+});
+
+test('kerran päivässä: toinen merkintä samalle päivälle ei muuta mitään', () => {
+  assert.deepEqual(cardio(addCardio(addCardio(defaults(), '2026-12-24', 'walk'), '2026-12-24', 'bike')), ['2026-12-24 walk']);
+});
+
+test('merkinnät liitetään ja poistetaan yhdessä', () => {
+  const from = addCardio(addCare(defaults(), ['2026-12-24']), '2026-12-25', 'other');
+  const both = addMarks(addCare(device(), ['2026-12-23', '2026-12-24']), from);
+  assert.deepEqual(careDates(both), ['2026-12-23', '2026-12-24']);
+  assert.deepEqual(cardio(both), ['2026-12-25 other']);
+  const none = removeMarks(both);
+  assert.deepEqual([none.care, none.cardio], [[], []]);
+  assert.equal(none.deleted.length, 3);
 });

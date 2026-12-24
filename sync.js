@@ -10,9 +10,11 @@
      unsent       treenit, joiden lisäys tai poisto (muokkaus on molemmat) pitää vielä lähettää
      unsentProfile { kenttä: muutoksen aika ms }, omien tietojen lähettämättömät muutokset
      care         välipäivän huollot { id, date }. Ne kulkevat tilille samassa jonossa treenien kanssa, merkintänä kind: 'care'
+     cardio       välipäivän reipas liike { id, date, type }, samoin merkintänä kind: 'cardio'
      skipDevice   true, kun käyttäjä on kertonut, etteivät laitteen tilittömät treenit ole hänen */
 
 const PROFILE_FIELDS = ['name', 'goal', 'sex', 'birthYear', 'bodyWeight'];
+const MARKS = ['care', 'cardio'];   // päivämerkinnät, jotka kulkevat treenien jonossa
 const SYNC_BATCH = 200;   // muutoksia yhdessä lähetyksessä
 
 const union = (a, b) => [...new Set([...a, ...b])];
@@ -58,6 +60,16 @@ const addCare = (state, dates) => addItems(state, 'care', dates
   .map((date) => ({ id: `huolto-${date}`, date })));
 const removeCare = (state, date) => removeItems(state, 'care', state.care.filter((c) => c.date === date).map((c) => c.id));
 
+/** Merkitsee päivän reippaan liikkeen. Yksi merkintä päivässä, ja lajin voi vaihtaa perumalla merkinnän. */
+const addCardio = (state, date, type) => (state.cardio.some((c) => c.date === date) ? state
+  : addItems(state, 'cardio', [{ id: `liike-${date}`, date, type }]));
+const removeCardio = (state, date) => removeItems(state, 'cardio', state.cardio.filter((c) => c.date === date).map((c) => c.id));
+
+/** Kaikki huollot ja liikkeet toisesta tilasta, esimerkiksi varmuuskopiosta. */
+const addMarks = (state, from) => from.cardio.reduce((next, { date, type }) => addCardio(next, date, type),
+  addCare(state, from.care.map((c) => c.date)));
+const removeMarks = (state) => MARKS.reduce((next, key) => removeItems(next, key, next[key].map((c) => c.id)), state);
+
 /** Korvaa treenin muokatulla. Tilillä muokattu treeni saa uuden tunnisteen ja vanha poistuu, joten muutos kulkee
     muille laitteille samoilla säännöillä kuin lisäys ja poisto. Jos sama treeni muokataan kahdella laitteella
     ilman verkkoa, molemmat saavat saman tunnisteen: ensin perille ehtinyt jää voimaan eikä treeni monistu. */
@@ -80,7 +92,7 @@ function adoptState(state, owner, defaults) {
     owner,
     seq: 0,
     deleted: [],
-    unsent: [...state.sessions, ...state.care].map((s) => s.id),
+    unsent: [...state.sessions, ...MARKS.flatMap((key) => state[key])].map((s) => s.id),
     unsentProfile: Object.fromEntries(filled.map((key) => [key, 0])),
     skipDevice: false,
   };
@@ -96,7 +108,7 @@ function nextBatch(state) {
   const ids = new Set(state.unsent.slice(0, SYNC_BATCH));
   const deleted = new Set(state.deleted);
   return {
-    add: [...state.sessions, ...state.care.map((c) => ({ ...c, kind: 'care' }))].filter((s) => ids.has(s.id)),
+    add: [...state.sessions, ...MARKS.flatMap((kind) => state[kind].map((c) => ({ ...c, kind })))].filter((s) => ids.has(s.id)),
     remove: [...ids].filter((id) => deleted.has(id)),
     profile: Object.fromEntries(Object.entries(state.unsentProfile).map(([key, at]) => [key, { value: state[key], at }])),
   };
@@ -108,21 +120,21 @@ function applySync(state, batch, { seq, rows, profile }, clean) {
   const deleted = new Set(state.deleted);
   const byId = (list) => new Map(list.map((s) => [s.id, s]));
   const sessions = byId(state.sessions);
-  const care = byId(state.care);
+  const marks = MARKS.map((key) => ({ key, items: byId(state[key]) }));
   const unsent = new Set(state.unsent);
-  const isCare = (r) => r.data?.kind === 'care';
-  const cleaned = clean({ sessions: rows.filter((r) => !isCare(r)).map((r) => r.data), care: rows.filter(isCare).map((r) => r.data) });
+  const ofKind = (kind) => rows.map((r) => r.data).filter((data) => (MARKS.includes(data?.kind) ? data.kind : null) === kind);
+  const cleaned = clean({ sessions: ofKind(null), ...Object.fromEntries(MARKS.map((key) => [key, ofKind(key)])) });
   const newSessions = byId(cleaned.sessions);
-  const newCare = byId(cleaned.care);
+  for (const mark of marks) mark.incoming = byId(cleaned[mark.key]);
   for (const { id, data } of rows) {
     if (data === null) {
       sessions.delete(id);
-      care.delete(id);
+      for (const { items } of marks) items.delete(id);
       deleted.add(id);
       unsent.delete(id);
     } else if (!deleted.has(id)) {   // lähetyksen aikana poistettu odottaa vielä poiston lähetystä
       if (newSessions.has(id)) sessions.set(id, newSessions.get(id));   // palvelimen versio on kaikille laitteille sama
-      if (newCare.has(id)) care.set(id, newCare.get(id));
+      for (const { items, incoming } of marks) if (incoming.has(id)) items.set(id, incoming.get(id));
       unsent.delete(id);
     }
   }
@@ -140,7 +152,7 @@ function applySync(state, batch, { seq, rows, profile }, clean) {
     ...next,
     seq: Math.max(state.seq, seq),
     sessions: [...sessions.values()],
-    care: [...care.values()],
+    ...Object.fromEntries(marks.map(({ key, items }) => [key, [...items.values()]])),
     deleted: [...deleted],
     unsent: [...unsent],
     unsentProfile,
@@ -149,5 +161,5 @@ function applySync(state, batch, { seq, rows, profile }, clean) {
 
 // Selaimessa nämä ovat app.js:n ja social.js:n käytössä sellaisinaan, Nodessa testit lataavat ne tästä.
 if (typeof module !== 'undefined') {
-  module.exports = { SYNC_BATCH, addSessions, removeSessions, replaceSession, addCare, removeCare, setProfileFields, adoptState, releaseState, nextBatch, applySync };
+  module.exports = { SYNC_BATCH, addSessions, removeSessions, replaceSession, addCare, removeCare, addCardio, removeCardio, addMarks, removeMarks, setProfileFields, adoptState, releaseState, nextBatch, applySync };
 }
