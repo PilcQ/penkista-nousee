@@ -4,7 +4,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
-<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 99,3 kg, seuraava penkkipäivä, tieto kaverin tämän päivän treenistä, muistutus Joulupunnerrus-merkistä, treeniputki ja viimeisimmät omat merkit">
+<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 98,4 kg, viikon, kuukauden ja vuoden nostetut kilot sekä huollot ja aerobiset, seuraava penkkipäivä, tieto kaverin tämän päivän treenistä, muistutus Joulupunnerrus-merkistä, treeniputki ja viimeisimmät omat merkit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, yhteiset treenipäivät, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
