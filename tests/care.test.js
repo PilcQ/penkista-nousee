@@ -53,5 +53,7 @@ test('kortin rivi kertoo, mikä on tehty ja mitä on jäljellä', () => {
 
 test('lajeilla on nimi ja ohje, ja jo tallennetut tunnisteet säilyvät', () => {
   for (const [id, { name, tip }] of Object.entries(CARDIO_TYPES)) assert.ok(name && tip && id.length <= 20, id);
-  for (const id of ['walk', 'bike', 'other']) assert.ok(CARDIO_TYPES[id], id);
+  for (const id of ['walk', 'bike', 'swim', 'ski', 'alpine', 'orienteering', 'other']) assert.ok(CARDIO_TYPES[id], id);
+  assert.equal(Object.keys(CARDIO_TYPES).length, 13);
+  assert.equal(Object.keys(CARDIO_TYPES).at(-1), 'other', 'Muu on viimeisenä');
 });
