@@ -3,8 +3,8 @@
 /* Sovelluksen tallentaminen puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ja rivi Profiilissa.
    Ladataan app.js:n jälkeen. app.js kutsuu renderInstall-funktiota, kun treenit muuttuvat.
 
-   Service workeria ei ole, koska asennus ei vaadi sitä (https://web.dev/articles/install-criteria).
-   Näin uusi versio tulee käyttäjille yhtä nopeasti kuin selaimessa. */
+   Service worker (sw.js) pitää sovelluksen käytössä ilman verkkoa. Se hakee sivun aina ensin verkosta,
+   joten uusi versio tulee käyttäjille yhtä nopeasti kuin selaimessa. */
 
 /** 'ios', 'android' tai null, jos laite ei ole puhelin tai tabletti. */
 function devicePlatform(userAgent, touchPoints) {
@@ -27,6 +27,11 @@ function transferState({ sessions, owner, unsent }) {
 }
 
 if (typeof window !== 'undefined') {
+  // Vasta latauksen jälkeen, jotta ensimmäinen avaus ei hidastu
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(console.warn));
+  }
+
   const CLOSED_KEY = 'penkista-nousee:asennus-suljettu';
   const INSTALLED_KEY = 'penkista-nousee:asennettu';
   const PENDING_INVITE_KEY = 'penkista-nousee:kutsu';   // social.js poistaa tämän, kun kutsu on käsitelty

@@ -18,16 +18,14 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23111827'/%3E%3Cpath d='M8 32h48' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M18 18v28M46 18v28' stroke='%23007AFF' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Selain lataa vain valitun ulkoasun käyttämät fontit. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400..800&family=Saira+Stencil+One&display=swap">
+  <link rel="stylesheet" href="vendor/fontit/fontit.css?v=1">
 
-  <!-- Kirjastot CDN:stä. Versiot on lukittu, jotta päivitys ei riko sovellusta yllättäen. -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+  <!-- Kirjastot omasta vendor-kansiosta, jotta sovellus toimii ilman verkkoa. Versio on tiedoston nimessä. -->
+  <script src="vendor/tailwind-browser-4.3.5.js"></script>
   <script defer src="feeling.js?v=6"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script defer src="vendor/lucide-1.96.0.min.js"></script>
+  <script defer src="vendor/chart-4.6.3.min.js"></script>
   <script defer src="trend.js?v=5"></script>
   <script defer src="rest.js?v=10"></script>
   <script defer src="badges.js?v=23"></script>
@@ -595,8 +593,8 @@
   </dialog>
 
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+  <script defer src="vendor/supabase-2.121.0.js"></script>
+  <script defer src="vendor/qrcode-generator-2.0.4.js"></script>
   <script defer src="social.js?v=22"></script>
 
   <!-- Vuoden kooste ja jaettavat kuvat. Ladataan app.js:n jälkeen. -->
@@ -604,7 +602,7 @@
   <script defer src="card.js?v=17"></script>
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
-  <script defer src="install.js?v=7"></script>
+  <script defer src="install.js?v=8"></script>
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>
 </html>
