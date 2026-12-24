@@ -639,3 +639,6 @@ input[type="checkbox"] { accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Lähetettävän treenihistorian esikatselu (history.js) */
+.history-text { max-height: 8.5rem; padding: .75rem; overflow-y: auto; border-radius: 12px; background: var(--canvas); font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
