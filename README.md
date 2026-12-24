@@ -58,6 +58,7 @@ Kuvissa on esimerkkitietoja.
 - Kirjautuneen käyttäjän treenit ja omat tiedot synkronoituvat kaikille hänen laitteilleen.
 - Toimii ilman verkkoa ensimmäisen avauksen jälkeen. Kaverit ja tili tarvitsevat verkon, ja treenit lähtevät tilille, kun yhteys palaa.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
+- Treenihistorian lähetys: **Lähetä treenihistoria** Kehitys-välilehdellä ja Profiilissa kokoaa kaikki treenit, huollot ja aerobiset tekstiksi. Viesti avautuu omaan sähköpostisovellukseen tai laitteen jakovalikkoon, joten se ei kulje sovelluksen palvelimen kautta. Fiilikset ja muistiinpanot voi jättää pois. Jos historia ei mahdu sähköpostilinkkiin, puhelin ohjaa jakovalikkoon ja tietokone kopioi tekstin liitettäväksi.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Kaveri voi vahvistaa raskaimman noston tai valita "En vahvista". Nostaja näkee, ettei joku vahvistanut, muttei kuka. Toinen kaveri voi silti vahvistaa, ja uusi raskain nosto kysytään uudelleen.
 - Nostaja voi valita, keiltä kavereilta vahvistusta pyydetään. Ilman valintaa pyyntö menee kaikille. Kaverit-välilehden punainen numero kertoo odottavat pyynnöt.
@@ -115,6 +116,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `periods.js` | Nostetut kilot -kortin viikon, kuukauden ja vuoden summat |
 | `guide.js` | Treeniehdotuksen ja levyjen ikkuna sekä lepoajastin |
 | `care.js` | Välipäivän huollon liikkeet, piirrokset ja ikkuna |
+| `history.js` | Treenihistorian teksti ja lähetysikkuna |
 | `badges.js` | Treeniputki, merkit ja varmistajamuistutuksen raja |
 | `card.js` | Jaettavien kuvien pohja, ennätyskortti ja jakaminen |
 | `birthday.js` | Penkkisynttärit: yhteenvedon luvut, tekstit ja kuvan sisältö. Synttäriviikon säännöt ovat `badges.js`:ssä |
