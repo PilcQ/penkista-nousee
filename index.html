@@ -28,7 +28,7 @@
   <script defer src="vendor/chart-4.6.3.min.js"></script>
   <script defer src="trend.js?v=5"></script>
   <script defer src="rest.js?v=10"></script>
-  <script defer src="badges.js?v=43"></script>
+  <script defer src="badges.js?v=48"></script>
   <script defer src="population.js?v=12"></script>
   <script defer src="unusual.js?v=13"></script>
   <script defer src="challenge.js?v=14"></script>
@@ -36,7 +36,8 @@
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=34"></script>
   <script defer src="periods.js?v=45"></script>
-  <script defer src="app.js?v=47"></script>
+  <script defer src="app.js?v=48"></script>
+  <script defer src="badge-info.js?v=1"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=45"></script>
   <script defer src="history.js?v=47"></script>
@@ -55,7 +56,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=47">
+  <link rel="stylesheet" href="style.css?v=48">
   <link rel="stylesheet" href="themes.css?v=46">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -338,12 +339,13 @@
           <h1 id="own-title" class="card-title">Oma uusin tuloksesi</h1>
           <div id="own-latest" class="mt-3"></div>
         </section>
-        <section class="card" aria-labelledby="badges-title">
+        <section id="badge-lists" class="card" aria-labelledby="badges-title">
           <div class="flex items-baseline justify-between gap-3">
             <h2 id="badges-title" class="card-title">Omat merkit</h2>
             <strong id="badges-count"></strong>
           </div>
           <p class="mt-1 text-sm text-muted">Painomerkit saa myös arvioidulla maksimilla, joten maksimia ei tarvitse kokeilla. Pyydä raskaisiin nostoihin aina varmistaja.</p>
+          <p class="mt-2 text-sm font-semibold">Avaa merkin selitys napauttamalla tai klikkaamalla merkkiä.</p>
           <ul id="badges" class="badges mt-4"></ul>
           <h3 id="holidays-title" class="mt-6 border-t border-[var(--line)] pt-4 font-bold">Juhlapyhät</h3>
           <p class="mt-1 text-sm text-muted">Yksi penkkitreeni juhlan aikaan riittää. Merkin voi saada uudelleen joka vuosi.</p>
