@@ -23,7 +23,7 @@ function platesPerSide(weight) {
   return plates;
 }
 
-/** Kortin tekstit. metric: 'lift' = raskain nosto, 'max' = teoreettinen maksimi. previous on edellinen ennätys tai null. */
+/** Kortin tekstit. metric: 'lift' = raskain nosto, 'max' = arvioitu maksimi. previous on edellinen ennätys tai null. */
 function cardTexts({ metric, value, set, previous, isNew, name = '' }) {
   const kg = (n, digits = 0) => n.toLocaleString('fi-FI', { minimumFractionDigits: digits, maximumFractionDigits: 1 });
   const reps = `${set.reps} ${set.reps === 1 ? 'toisto' : 'toistoa'}`;
@@ -31,7 +31,7 @@ function cardTexts({ metric, value, set, previous, isNew, name = '' }) {
   return {
     badge: isNew ? 'Uusi ennätys! 🔥' : 'Oma ennätys 🏆',
     value: kg(value, metric === 'max' ? 1 : 0),
-    title: metric === 'max' ? 'Teoreettinen maksimi' : 'Raskain nosto penkissä',
+    title: metric === 'max' ? 'Arvioitu maksimi' : 'Raskain nosto penkissä',
     basis: metric === 'max' ? `Laskettu: ${kg(set.weight)} kg × ${reps}` : reps,
     gain: isNew && gain > 0 ? `+${kg(gain)} kg edelliseen ennätykseen` : '',
     name: name.trim(),

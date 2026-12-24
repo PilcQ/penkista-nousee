@@ -30,3 +30,12 @@ test('huollon varoitus näkyy kaikenikäisille', () => {
   assert.match(dialog, /Lopeta, jos olkapäähän sattuu/);
   assert.doesNotMatch(dialog, /youth-note/);
 });
+
+test('maksimilla on yksi nimi: 1RM mainitaan vain sen selityksessä', () => {
+  const visible = (file) => read(file).replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
+  const files = ['index.html', 'tietosuoja.html', 'manifest.webmanifest', ...fs.readdirSync(path.join(__dirname, '..')).filter((f) => f.endsWith('.js'))];
+  for (const file of files) assert.doesNotMatch(visible(file), /teoreetti/i, file);
+  const mentions = files.flatMap((file) => [...visible(file).matchAll(/.*1RM.*/g)].map((m) => m[0].trim()));
+  assert.equal(mentions.length, 1, mentions.join('\n'));
+  assert.match(mentions[0], /Arvioitu maksimi eli 1RM on paino/);
+});

@@ -2,8 +2,8 @@
 
 /* Kuukauden kaverihaaste. Pelkkää laskentaa, ei sivun käsittelyä.
 
-   Voittaja on se, jonka teoreettinen maksimi kehittyy kuukauden aikana eniten prosentteina. Pitkätkin sarjat
-   nostavat teoreettista maksimia, joten haasteessa pärjää ilman maksiminostoja. Rajat ovat harkittuja arvoja. */
+   Voittaja on se, jonka arvioitu maksimi kehittyy kuukauden aikana eniten prosentteina. Pitkätkin sarjat
+   nostavat arvioitua maksimia, joten haasteessa pärjää ilman maksiminostoja. Rajat ovat harkittuja arvoja. */
 
 const CHALLENGE = {
   baseMonths: 3,    // lähtötaso on paras tulos haastetta edeltäviltä kuukausilta
@@ -19,7 +19,7 @@ function monthStart(iso, shift = 0) {
 
 /** Kehitys prosentteina kuukauden aikana yhdellä desimaalilla, tai null, jos kuukaudelta ei ole treenejä.
     Jos aiempia tuloksia ei ole, lähtötaso on kuukauden ensimmäisen treenipäivän paras tulos.
-    results: [{ date: 'VVVV-KK-PP', max: teoreettinen maksimi }] missä järjestyksessä tahansa. */
+    results: [{ date: 'VVVV-KK-PP', max: arvioitu maksimi }] missä järjestyksessä tahansa. */
 function monthlyGrowth(results, month) {
   const between = (from, to) => results.filter((r) => r.date >= from && r.date < to);
   const best = (list) => Math.max(...list.map((r) => r.max));

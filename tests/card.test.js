@@ -25,7 +25,7 @@ test('uusi raskain nosto kertoo parannuksen', () => {
 
 test('laskettu maksimi ei näytä nostetulta painolta', () => {
   const texts = cardTexts({ metric: 'max', value: 120, set: { weight: 100, reps: 6 }, previous: null, isNew: true });
-  assert.equal(texts.title, 'Teoreettinen maksimi');
+  assert.equal(texts.title, 'Arvioitu maksimi');
   assert.equal(texts.value, '120,0');
   assert.equal(texts.basis, 'Laskettu: 100 kg × 6 toistoa');
   assert.equal(texts.gain, '');

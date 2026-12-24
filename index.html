@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Penkistä Nousee</title>
-  <meta name="description" content="Penkkipunnerruksen treenipäiväkirja: laske 1RM ja seuraa kehitystäsi.">
+  <meta name="description" content="Penkkipunnerruksen treenipäiväkirja: laske arvioitu maksimisi ja seuraa kehitystäsi.">
   <!-- Esikatselu, kun kutsulinkki jaetaan viestisovelluksessa -->
   <meta property="og:title" content="Penkistä Nousee">
   <meta property="og:description" content="Penkkipunnerruksen treenipäiväkirja: laske maksimisi, seuraa kehitystäsi ja vertaa tuloksia kavereiden kanssa.">
@@ -34,8 +34,8 @@
   <script defer src="challenge.js?v=14"></script>
   <script defer src="sync.js?v=29"></script>
   <script defer src="workout.js?v=21"></script>
-  <script defer src="records.js?v=33"></script>
-  <script defer src="app.js?v=33"></script>
+  <script defer src="records.js?v=34"></script>
+  <script defer src="app.js?v=34"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=30"></script>
 
@@ -100,7 +100,7 @@
             <button type="button" id="year-open" class="btn-primary mt-4">Näytä vuoteni</button>
           </section>
 
-          <!-- Nykyinen maksimi: viime viikkojen treeneistä laskettu taso. Alussa teoreettinen 1RM (app.js). -->
+          <!-- Nykyinen maksimi: viime viikkojen treeneistä laskettu taso. Alussa arvioitu maksimi (app.js). -->
           <article class="hero rounded-2xl bg-hero p-5 text-white" aria-labelledby="hero-title">
             <div class="flex items-center gap-4 sm:gap-5">
               <div class="relative size-24 shrink-0">
@@ -214,7 +214,7 @@
               </div>
             </div>
 
-            <p class="mt-4 text-sm text-muted">Tästä sarjasta laskettu 1RM: <strong id="estimate" class="text-ink"></strong><span id="estimate-note"></span></p>
+            <p class="mt-4 text-sm text-muted">Tästä sarjasta arvioitu maksimi: <strong id="estimate" class="text-ink"></strong><span id="estimate-note"></span></p>
             <p class="youth-note mt-3" hidden>Älä kokeile maksimia yksin. Alle 18-vuotiaan maksiminostoon tarvitaan osaava aikuinen valvomaan.</p>
 
             <p id="spotter" class="youth-note mt-3" hidden>Raskas nosto sinulle. Pyydä varmistaja viereen.</p>
@@ -251,7 +251,7 @@
             <h2 id="chart-title" class="card-title">Kehityskäyrä</h2>
             <p id="chart-sub" class="mt-1 text-sm text-muted"></p>
             <ul id="chart-legend" class="mt-3 grid gap-1 text-sm">
-              <li class="flex items-center gap-2"><span class="legend-line legend-max"></span>Teoreettinen 1RM <strong id="change-max" class="ml-auto"></strong></li>
+              <li class="flex items-center gap-2"><span class="legend-line legend-max"></span>Arvioitu maksimi <strong id="change-max" class="ml-auto"></strong></li>
               <li class="flex items-center gap-2"><span class="legend-line legend-lift"></span>Raskain nosto <strong id="change-lift" class="ml-auto"></strong></li>
               <li id="legend-forecast" class="flex items-center gap-2" hidden><span class="legend-line legend-dash"></span>Ennuste nykyisestä maksimista</li>
               <li id="legend-badges" class="flex items-center gap-2" hidden><span class="legend-badge" aria-hidden="true">🏅</span>Ansaitut merkit. Napauta, niin näet nimen.</li>
@@ -279,12 +279,12 @@
             <button type="button" id="history-more" class="btn-secondary mt-3" hidden>Näytä kaikki</button>
           </section>
 
-          <!-- Ennätykset: teoreettinen 1RM ja raskain oikeasti nostettu paino -->
+          <!-- Ennätykset: arvioitu maksimi ja raskain oikeasti nostettu paino -->
           <section class="card" aria-labelledby="records-title">
             <h2 id="records-title" class="card-title">Ennätykset</h2>
             <div class="row mt-1">
               <div class="row-main">
-                <h3 class="font-semibold">Teoreettinen 1RM</h3>
+                <h3 class="font-semibold">Arvioitu maksimi</h3>
                 <p id="hero-basis" class="row-sub"></p>
                 <p id="hero-pr" class="badge mt-2" hidden>Uusi Ennätys! 🔥</p>
               </div>
@@ -298,6 +298,7 @@
               </div>
               <p id="lift-value" class="record-value"></p>
             </div>
+            <p class="mt-1 text-sm text-muted">Arvioitu maksimi eli 1RM on paino, jonka jaksaisit arviolta nostaa kerran.</p>
             <!-- Ennätyskortti kuvana (card.js). Piilossa, kun muille näytettävää ennätystä ei ole. -->
             <button type="button" id="share-record" class="btn-secondary mt-3" hidden><i data-lucide="share-2"></i>Jaa ennätys</button>
           </section>
@@ -330,7 +331,7 @@
             <h2 id="badges-title" class="card-title">Omat merkit</h2>
             <strong id="badges-count"></strong>
           </div>
-          <p class="mt-1 text-sm text-muted">Painomerkit saa myös teoreettisella maksimilla, joten maksimia ei tarvitse kokeilla. Pyydä raskaisiin nostoihin aina varmistaja.</p>
+          <p class="mt-1 text-sm text-muted">Painomerkit saa myös arvioidulla maksimilla, joten maksimia ei tarvitse kokeilla. Pyydä raskaisiin nostoihin aina varmistaja.</p>
           <ul id="badges" class="badges mt-4"></ul>
         </section>
         <section class="card" aria-labelledby="challenge-title">
@@ -386,7 +387,7 @@
           <h1 class="card-title">Profiili</h1>
           <label for="name" class="mt-4 block font-semibold">Nimi</label>
           <input id="name" type="text" maxlength="30" autocomplete="given-name" class="text-input mt-1">
-          <label for="goal" class="mt-4 block font-semibold">1RM-tavoite <span class="font-normal text-muted">kg</span></label>
+          <label for="goal" class="mt-4 block font-semibold">Maksimitavoite <span class="font-normal text-muted">kg</span></label>
           <input id="goal" type="text" inputmode="decimal" autocomplete="off" aria-describedby="goal-help" class="text-input mt-1">
           <p id="goal-help" class="mt-1 text-sm text-muted">Pääkortin rengas näyttää, kuinka lähellä tavoitetta olet.</p>
 
@@ -593,7 +594,7 @@
     <fieldset id="card-metrics" class="segmented mt-2">
       <legend class="sr-only">Kuvan tulos</legend>
       <label><input type="radio" name="card-metric" value="lift" checked><span>Raskain nosto</span></label>
-      <label><input type="radio" name="card-metric" value="max"><span>Teoreettinen</span></label>
+      <label><input type="radio" name="card-metric" value="max"><span>Arvio</span></label>
     </fieldset>
     <img id="card-image" class="card-image mt-3" alt="" width="1080" height="1920">
     <label id="card-name-row" class="check mt-2"><input id="card-show-name" type="checkbox"><span class="min-w-0 break-words">Näytä nimi: <span id="card-name" class="font-semibold"></span></span></label>
@@ -659,11 +660,11 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="vendor/supabase-2.121.0.js"></script>
   <script defer src="vendor/qrcode-generator-2.0.4.js"></script>
-  <script defer src="social.js?v=30"></script>
+  <script defer src="social.js?v=34"></script>
 
   <!-- Vuoden kooste ja jaettavat kuvat. Ladataan app.js:n jälkeen. -->
   <script defer src="year.js?v=27"></script>
-  <script defer src="card.js?v=18"></script>
+  <script defer src="card.js?v=34"></script>
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
   <script defer src="install.js?v=9"></script>
