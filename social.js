@@ -11,6 +11,7 @@
   // Julkinen avain on tarkoitettu selaimeen. Tietoihin pääsee vain penkki_*-funktioilla.
   const SUPABASE_URL = 'https://ucdpjogkfwougtswreta.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_7FPXqZJxDNnqaKngopoVIw_7smmd7Ie';
+  const REQUEST_TIMEOUT = 15000;
   // Vaihda arvoksi true, kun Supabaseen on lisätty sähköpostin lähetyspalvelu ja viestipohjissa on koodi (README).
   const EMAIL_SIGN_IN = false;
   const EMAIL_KEY = 'penkista-nousee:sahkoposti';   // { email, sentAt }: säilyy, kun käyttäjä hakee koodin sähköpostista
@@ -991,9 +992,14 @@
     return { invited: token !== null, failed, signedIn };
   }
 
+  /** Haku, joka luovuttaa, jos palvelin ei vastaa. Salin huonolla yhteydellä ei odoteta loputtomiin. */
+  function timedFetch(input, init = {}) {
+    return fetch(input, { ...init, signal: init.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT) });
+  }
+
   /** Google-kirjautuminen näytetään vasta, kun se on kytketty päälle Supabasessa. */
   async function googleEnabled() {
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
+    const response = await timedFetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
     return response.ok && (await response.json()).external?.google === true;
   }
 
@@ -1002,6 +1008,7 @@
     if (!window.supabase) throw new Error('Supabasen kirjasto ei latautunut');
     db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { flowType: 'pkce', storageKey: 'penkista-nousee:auth' },
+      global: { fetch: timedFetch },
     });
     const { data: { session } } = await db.auth.getSession();
     if (session) google = await googleEnabled().catch(() => false);
