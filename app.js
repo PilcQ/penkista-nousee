@@ -1257,7 +1257,13 @@ function renderPopulation(max) {
   const age = ageThisYear();
   const known = state.sex !== null && state.bodyWeight !== null && age !== null;
   $('#population-card').hidden = !known;
-  if (!known) return;
+  $('#progress-compare').hidden = max === null;
+  $('#progress-compare-value').hidden = true;
+  $('#progress-compare-link').textContent = known ? 'Lisää vertailuja' : 'Täydennä profiili';
+  if (!known) {
+    $('#progress-compare-text').textContent = 'Lisää profiiliin sukupuoli, syntymävuosi ja oma paino, niin näet, miten tuloksesi vertautuu muihin.';
+    return;
+  }
 
   const youth = age < 18;
   const supported = populationModel(state.sex, age) !== null;
@@ -1273,6 +1279,7 @@ function renderPopulation(max) {
     : share === null ? 'Tallenna ensimmäinen nostosi, niin näet arvion.'
     : encourage ? 'Hyvä alku! Voima kasvaa murrosiässä paljon, ja jokainen kehittyy omaan tahtiinsa. Oma kehityskäyräsi kertoo sinulle enemmän kuin vertailu muihin.'
     : `${youth ? 'Hienoa! ' : ''}Nostat omaan painoosi nähden arviolta enemmän kuin näin moni samanikäisistä suomalaisista ${people}:`;
+  $('#progress-compare-text').textContent = $('#population-summary').textContent;
   if (share === null || encourage) return;
 
   // Alle 1 ja yli 99 prosentin tarkkuuteen arvio ei riitä. Nuorilla tarkkuus on 5 prosenttiyksikköä.
@@ -1281,6 +1288,8 @@ function renderPopulation(max) {
   const clamp = (n) => Math.min(top, Math.max(min, Math.round(n / step) * step));
   const [low, mid, high] = [share.low, share.mid, share.high].map(clamp);
   $('#population-value').textContent = mid === top ? `yli ${top} %` : mid === min ? `alle ${min} %` : `noin ${mid} %`;
+  $('#progress-compare-value').textContent = $('#population-value').textContent;
+  $('#progress-compare-value').hidden = false;
   $('#population-range').textContent = low === high ? '' : `Oletuksista riippuen ${low}–${high} %`;
 }
 
@@ -1488,6 +1497,8 @@ function showToast(text, { gold = false, undo = null, share = null } = {}) {
 
 /* ---------- Välilehdet ---------- */
 
+let openComparisons = false;   // Kehityksen "Lisää vertailuja" avaa Profiilin vertailujen kohdalta
+
 function showView({ scroll = true } = {}) {
   const hash = location.hash.slice(1);
   const current = VIEWS.includes(hash) ? hash : 'treenit';
@@ -1499,6 +1510,8 @@ function showView({ scroll = true } = {}) {
   });
   if (current === 'hall-of-fame') renderBadges();   // uusi merkki on nyt katsottu
   if (scroll) window.scrollTo(0, 0);
+  if (openComparisons && current === 'profiili' && !$('#population-card').hidden) $('#population-card').scrollIntoView();
+  openComparisons = false;
 }
 
 /* ---------- Toiminnot ---------- */
@@ -1853,6 +1866,7 @@ async function importData(file) {
 
 function bindEvents() {
   window.addEventListener('hashchange', () => showView());
+  $('#progress-compare-open').addEventListener('click', () => { openComparisons = true; });
   window.addEventListener('themechange', renderChart);   // theme.js: kaavion värit eivät vaihdu tyyleistä
 
   for (const key of ['weight', 'reps']) {
