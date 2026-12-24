@@ -32,6 +32,7 @@ Kuvissa on esimerkkitietoja.
 - Treeniputki 🔥: peräkkäiset kalenteriviikot, joilla on vähintään yksi treeni. Lepopäivät eivät katkaise putkea, ja kesken olevalla viikolla on aikaa sunnuntaihin.
 - Merkit: 40, 60, 80, 100, 120 ja 140 kg, oma paino, kehitys, treeniputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös arvioidulla maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Ansaitut merkit näkyvät myös kehityskäyrällä sen treenin kohdalla, josta ne tulivat, sekä treenilistassa ja avatussa treenissä. Rajat ovat `badges.js`-tiedostossa.
 - Merkit-ruutu Treenit-välilehdellä näyttää kolme viimeisintä omaa merkkiä (pienellä näytöllä yhden tai kaksi). Ne ponnahtavat esiin kerran, kun sovelluksen avaa. Uusi merkki hehkuu, kunnes merkit on katsottu Hall of Fame -välilehdellä. Jos merkkejä ei vielä ole, seuraava merkki näkyy haaleana. Liikettä ei ole, jos puhelimessa on valittu liikkeen vähennys.
+- Profiilin Yhteenveto: maksimit, treenien, välipäivän huoltojen ja aerobisten määrät, taso ja kaikki ansaitut merkit pieninä, uusin ensin. Napautus vie Hall of Fame -välilehdelle, jossa merkeillä on selitykset.
 - Juokseva numero merkin kulmassa kertoo, montako kertaa merkin on saanut. Kehitys +10 % ja +25 % lasketaan aina siitä tuloksesta, jolla merkki viimeksi tuli. Putkimerkki tulee uudelleen, kun samaan putkeen kertyy yhtä monta viikkoa lisää: 12 viikon putki tuo 4 viikon merkin kolmesti ja 12 viikon merkin kerran. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
 - Aerobinen 20 min: välipäivän huollon ikkunassa voi merkitä tehdyksi myös aerobisen, yhden päivässä. Lajit: kävely, koiran ulkoilutus, juoksu, pyöräily, maastopyöräily, uinti, hiihto, laskettelu, suunnistus, seinäkiipeily, trampoliini, lumityöt ja muu. Se on vapaaehtoinen, eikä se kerrytä huoltomerkkejä tai treeniputkea. Merkintä siirtyy kirjautuneena laitteiden välillä.
 - Merkit välipäivän huollosta: 🔧 ensimmäinen huolto, 🧰 2 huoltoa samalla kalenteriviikolla ja 🛡️ 8 huoltoa samassa kalenterikuukaudessa. Viikko- ja kuukausimerkin saa kerran viikossa ja kuukaudessa, ja niissä on sama juokseva numero.
@@ -58,6 +59,7 @@ Kuvissa on esimerkkitietoja.
 - Kirjautuneen käyttäjän treenit ja omat tiedot synkronoituvat kaikille hänen laitteilleen.
 - Toimii ilman verkkoa ensimmäisen avauksen jälkeen. Kaverit ja tili tarvitsevat verkon, ja treenit lähtevät tilille, kun yhteys palaa.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
+- Treenihistorian lähetys: **Lähetä treenihistoria** Kehitys-välilehdellä ja Profiilissa kokoaa kaikki treenit, huollot ja aerobiset tekstiksi. Viesti avautuu omaan sähköpostisovellukseen tai laitteen jakovalikkoon, joten se ei kulje sovelluksen palvelimen kautta. Fiilikset ja muistiinpanot voi jättää pois. Jos historia ei mahdu sähköpostilinkkiin, puhelin ohjaa jakovalikkoon ja tietokone kopioi tekstin liitettäväksi.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Kaveri voi vahvistaa raskaimman noston tai valita "En vahvista". Nostaja näkee, ettei joku vahvistanut, muttei kuka. Toinen kaveri voi silti vahvistaa, ja uusi raskain nosto kysytään uudelleen.
 - Nostaja voi valita, keiltä kavereilta vahvistusta pyydetään. Ilman valintaa pyyntö menee kaikille. Kaverit-välilehden punainen numero kertoo odottavat pyynnöt.
@@ -115,6 +117,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `periods.js` | Nostetut kilot -kortin viikon, kuukauden ja vuoden summat |
 | `guide.js` | Treeniehdotuksen ja levyjen ikkuna sekä lepoajastin |
 | `care.js` | Välipäivän huollon liikkeet, piirrokset ja ikkuna |
+| `history.js` | Treenihistorian teksti ja lähetysikkuna |
 | `badges.js` | Treeniputki, merkit ja varmistajamuistutuksen raja |
 | `card.js` | Jaettavien kuvien pohja, ennätyskortti ja jakaminen |
 | `birthday.js` | Penkkisynttärit: yhteenvedon luvut, tekstit ja kuvan sisältö. Synttäriviikon säännöt ovat `badges.js`:ssä |
