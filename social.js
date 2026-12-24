@@ -29,7 +29,7 @@
     { key: 'vis_lift', label: 'Penkkimaksimi', initial: 'friends' },
     { key: 'vis_max', label: 'Arvioitu maksimi', initial: 'friends' },
     { key: 'vis_records', label: 'Ennätykset ja merkit', initial: 'friends', choices: ['me', 'friends'] },
-    { key: 'vis_city', label: 'Kaupunki', initial: 'me' },
+    { key: 'vis_city', label: 'Kaupunki', initial: 'friends' },
   ];
 
   let db = null;
@@ -217,28 +217,6 @@
     </details>`;
   }
 
-  const sharesResult = () => profile.vis_lift !== 'me' || profile.vis_max !== 'me';
-
-  /** Kertaluontoinen ilmoitus vanhalle tilille. Kaverit näkevät merkit vasta, kun tähän on vastattu. */
-  function recordsNoticeHtml() {
-    if (profile.vis_records !== null || !sharesResult()) return '';
-    return `<section class="card">
-      <h2 class="card-title">Uutta: ennätykset ja merkit kavereille</h2>
-      <p class="mt-2">Kaverisi näkevät jatkossa merkkisi sekä viimeisimmän ennätyksesi päivän ja parannuksen. Oman painon merkkiä ei näytetä.</p>
-      <p class="mt-2 text-sm text-muted">Voit muuttaa valintaa milloin vain profiilissa.</p>
-      <button type="button" class="btn-primary mt-4" data-social="show-records">Selvä, näytä kavereille</button>
-      <button type="button" class="btn-secondary mt-2" data-social="hide-records">Älä näytä</button>
-    </section>`;
-  }
-
-  /** Tallentaa ilmoitukseen annetun vastauksen. Muut valinnat pysyvät ennallaan. */
-  async function answerRecords(value) {
-    await saveProfile({ ...profile, vis_records: value });
-    renderAccount();
-    renderFriends();
-    showToast(value === 'me' ? 'Merkkejäsi ei näytetä.' : 'Merkkisi näkyvät kavereille.');
-  }
-
   const askedIds = () => friends.filter((f) => f.is_asked).map((f) => f.id);
   const pickedIds = () => (picks === null ? askedIds() : friends.filter((f) => picks.has(f.id)).map((f) => f.id));
 
@@ -335,8 +313,8 @@
       </form>
     </section>`;
     // Ensimmäistä kaveria etsivälle kutsuminen on tärkeintä, muille kaverit.
-    if (friends.length === 0) return `${recordsNoticeHtml()}${inviteHtml}${askHtml()}${demoFriendsHtml()}`;
-    return `${recordsNoticeHtml()}<section class="card">
+    if (friends.length === 0) return `${inviteHtml}${askHtml()}${demoFriendsHtml()}`;
+    return `<section class="card">
       <h1 class="card-title">Kaverit</h1>
       <ul class="mt-2">${friends.map(friendRow).join('')}</ul>
     </section>
@@ -631,6 +609,7 @@
       user: user.id, lift: lift && round(sessionWeight(lift)), max: max && round(sessionMax(max)),
       month, growth: ownGrowth(month), growthBefore: ownGrowth(monthStart(month, -1)),
       recordDate: record.date, recordGain: record.gain,
+      visRecords: profile.vis_records,   // palvelin tallentaa merkit vasta, kun ne saa näyttää: valinnan vaihtuessa ne lähetetään uudelleen
       badges: badgeCodes([...getBadges(), ...getCareBadges(), ...getCardioBadges(), ...eventProgress(profile.awards, friends.length)]).join(' '),
     };
     if (previous && Object.keys(next).every((key) => previous[key] === next[key])) return;
@@ -860,8 +839,6 @@
   }
 
   const ACTIONS = {
-    'show-records': () => answerRecords('friends'),
-    'hide-records': () => answerRecords('me'),
     attach: acceptOffer,
     'not-mine': declineOffer,
     'sign-in': signIn,
