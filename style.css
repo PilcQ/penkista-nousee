@@ -71,6 +71,7 @@ button { cursor: pointer; }
   margin: 1.5rem auto 0;
   padding: 0 .375rem;
 }
+.users { max-width: 42rem; margin: 1.5rem auto -1rem; padding: 0 .375rem; color: var(--muted); font-size: .8125rem; }
 .signature a { display: grid; place-items: center; min-height: 44px; border-radius: 10px; }
 .signature .signature-round {
   width: 44px;
@@ -527,7 +528,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 }
 
 /* Kirjausnäkymä: koko näyttö lomakkeelle ja tallennus aina näkyvissä */
-[data-page="kirjaa"] :is(.page-header, .bottom-nav, .signature, #sync-offer) { display: none; }
+[data-page="kirjaa"] :is(.page-header, .bottom-nav, .users, .signature, #sync-offer) { display: none; }
 [data-page="kirjaa"] .page { padding-bottom: 0; }
 .lift-form { display: flex; flex-direction: column; max-width: 34rem; min-height: 100dvh; margin: 0 auto; padding-top: max(.75rem, env(safe-area-inset-top)); }
 .close-form { margin: 0 0 0 -.625rem; color: var(--ink); }
