@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -206,7 +206,35 @@ test('kaveri näkee aerobisen merkit numeroineen', () => {
 
 test('merkkien tunnisteet ovat erilaiset', () => {
   const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
-  assert.equal(new Set(ids).size, 27);
+  assert.equal(new Set(ids).size, 28);
+});
+
+const at = (hours, minutes = 0, day = 24) => new Date(2026, 11, day, hours, minutes).getTime();
+
+test('kello 4–10 tallennettu treeni on aloitettu aamulla', () => {
+  assert.equal(morningStart('2026-12-24', at(3, 59)), false);
+  assert.equal(morningStart('2026-12-24', at(4)), true);
+  assert.equal(morningStart('2026-12-24', at(9, 59)), true);
+});
+
+test('kello 10–12 tallennetusta treenistä pitää kysyä', () => {
+  assert.equal(morningStart('2026-12-24', at(10)), null);
+  assert.equal(morningStart('2026-12-24', at(11, 59)), null);
+  assert.equal(morningStart('2026-12-24', at(12)), false);
+});
+
+test('toiselle päivälle kirjattu treeni ei ole aamutreeni, eikä treeni ilman tallennushetkeä', () => {
+  assert.equal(morningStart('2026-12-23', at(8)), false);
+  assert.equal(morningStart('2026-12-23', at(11)), false);
+  assert.equal(morningStart('2026-12-24', 0), false);
+});
+
+test('Aamuvirkun saa joka aamutreenistä, mutta samana päivänä vain kerran', () => {
+  const bird = badgeProgress([session(1, { morning: true }), session(1, { morning: true }), session(2, { morning: false }), session(3, { morning: true })])
+    .find((b) => b.id === 'morning');
+  assert.deepEqual(bird.dates, ['v1', 'v3']);
+  assert.equal(bird.count, 2);
+  assert.equal(bird.value, 2);
 });
 
 const sessionIds = (sessions) => Object.fromEntries([...sessionBadges(badgeProgress(sessions))].map(([id, badges]) => [id, badges.map((b) => b.id)]));
@@ -225,4 +253,9 @@ test('uudelleen saatu merkki näkyy jokaisessa treenissä järjestysnumeroineen'
 
 test('treeni ilman merkkejä ei ole mukana', () => {
   assert.deepEqual(sessionIds([session(1, { id: 'a' })]), {});
+});
+
+test('Aamuvirkku näkyy siinä treenissä, josta se tuli', () => {
+  const sameDay = { date: '2026-12-01', morning: true };
+  assert.deepEqual(sessionIds([session(1, { ...sameDay, id: 'aamu' }), session(1, { ...sameDay, id: 'toinen' })]), { aamu: ['morning'] });
 });

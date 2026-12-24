@@ -7,7 +7,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: nykyinen maksimi 103,2 kg, seuraava penkkipäivä, treeniputki, viimeisimmät omat merkit ja treenit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
-<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit ja vahvistukset. Numero merkin kulmassa kertoo kerrat.">
+<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset ja Aamuvirkku. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
@@ -35,6 +35,7 @@ Kuvissa on esimerkkitietoja.
 - Aerobinen 20 min: välipäivän huollon ikkunassa voi merkitä tehdyksi myös kävelyn, pyöräilyn, uinnin, hiihdon, laskettelun, suunnistuksen tai muun liikunnan, yhden päivässä. Se on vapaaehtoinen, eikä se kerrytä huoltomerkkejä tai treeniputkea. Merkintä siirtyy kirjautuneena laitteiden välillä.
 - Merkit välipäivän huollosta: 🔧 ensimmäinen huolto, 🧰 2 huoltoa samalla kalenteriviikolla ja 🛡️ 8 huoltoa samassa kalenterikuukaudessa. Viikko- ja kuukausimerkin saa kerran viikossa ja kuukaudessa, ja niissä on sama juokseva numero.
 - Merkit aerobisesta samoilla rajoilla: 👟 ensimmäinen, 🚴 2 viikossa ja ❤️‍🔥 8 kuukaudessa.
+- Merkki 🐦 Aamuvirkku jokaisesta päivästä, jona penkkitreeni on aloitettu ennen klo 10, ja numero kertoo kerrat. Klo 4–10 tallennettu treeni tuo merkin itsestään. Klo 10–12 tallennettaessa sovellus kysyy "Aloititko ennen klo 10?". Toiselle päivälle kirjattu treeni ei tuo merkkiä, eivätkä huolto ja aerobinen kerrytä sitä. Kehityskäyrällä näkyy vain ensimmäinen kerta.
 - Merkit tapahtumista kirjautuneelle: 1, 5 ja 10 kaveria, vahvistettu tulos, vahvistanut tuloksen ja kuukauden kaverihaasteen voittaja. Palvelin myöntää ne, ja ne säilyvät, vaikka kaveri poistuisi. Vahvistus- ja voittajamerkeissä on sama juokseva numero.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai teoreettinen maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.

@@ -7,7 +7,8 @@
      session = { id, date: 'VVVV-KK-PP', createdAt: ms, mode: 'best' | 'all', sets: [{ weight, reps }],
                  feeling: fiiliksen id tai null (feeling.js), note: 'muistiinpano' tai '',
                  other: true, jos tehtiin myös muita rinta- tai olkapääliikkeitä,
-                 bodyWeight: oma paino treenin tallennushetkellä tai null (badges.js) } */
+                 bodyWeight: oma paino treenin tallennushetkellä tai null (badges.js),
+                 morning: alkoiko treeni ennen klo 10, tai null, jos se päätellään tallennushetkestä (badges.js) } */
 
 /* ---------- Asetukset ---------- */
 
@@ -196,6 +197,7 @@ function normalizeState(raw) {
       note: cleanNote(s.note),
       other: s.other === true,
       bodyWeight: isValidBodyWeight(s.bodyWeight) ? s.bodyWeight : null,
+      morning: typeof s.morning === 'boolean' ? s.morning : null,   // puuttuu ennen Aamuvirkkua tallennetuista
     }));
   }
   const isMark = (c) => c !== null && typeof c === 'object' && typeof c.id === 'string' && isIsoDate(c.date);
@@ -342,6 +344,7 @@ const getBadges = () => badgeProgress(sortedSessions()
     max: sessionMax(s),
     total: totalWeight(s.sets),
     bodyWeight: s.bodyWeight ?? state.bodyWeight,   // vanhoista treeneistä puuttuu
+    morning: s.morning ?? morningStart(s.date, s.createdAt) === true,
   })));
 
 /** Raskaimman noston päivä ja parannus edelliseen ennätykseen kiloina (null, jos ennätys on ensimmäinen). */
@@ -581,7 +584,9 @@ function renderBadges() {
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#tile-badges').textContent = count;
-  $('#badges').innerHTML = badges.map((badge) => badgeItem(badge,
+  // Aamuvirkku viimeisenä, jotta muut merkit pysyvät kolmen riveinä aiheittain.
+  const shown = [...badges.filter((b) => b.kind !== 'morning'), ...badges.filter((b) => b.kind === 'morning')];
+  $('#badges').innerHTML = shown.map((badge) => badgeItem(badge,
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
@@ -829,7 +834,8 @@ const BADGE_RADIUS = 13;   // merkin koko kehityskäyrällä, pikseleinä
 function chartBadges(points) {
   const earned = getBadges().filter((b) => b.date !== null);
   // Saman merkin eri kerrat näkyvät omilla päivillään, ja count on silloin kerran järjestysnumero.
-  const onDay = (iso) => earned.filter((b) => b.dates.includes(iso)).map((b) => ({ ...b, count: b.dates.lastIndexOf(iso) + 1 }));
+  // Aamuvirkku näkyy vain ensimmäisen kerran, jottei se peitä aamutreenaajan käyrää.
+  const onDay = (iso) => earned.filter((b) => (b.kind === 'morning' ? b.dates[0] === iso : b.dates.includes(iso))).map((b) => ({ ...b, count: b.dates.lastIndexOf(iso) + 1 }));
   return points
     .map(({ x }, index) => ({ index, time: x, badges: onDay(toIsoDate(new Date(x))) }))
     .filter((day) => day.badges.length > 0);
@@ -1363,13 +1369,14 @@ function holdToRepeat(button, action) {
   });
 }
 
-/** Kysyy vahvistuksen ikkunassa. Palauttaa true, kun käyttäjä hyväksyy. */
-function confirmDialog(title, text, action, cancel = 'Peruuta') {
+/** Kysyy vahvistuksen ikkunassa. Palauttaa true, kun käyttäjä hyväksyy. Tavallisessa kysymyksessä danger on false. */
+function confirmDialog(title, text, action, cancel = 'Peruuta', danger = true) {
   const dialog = $('#confirm-dialog');
   $('#confirm-title').textContent = title;
   $('#confirm-text').textContent = text;
   $('#confirm-ok').textContent = action;
   $('#confirm-cancel').textContent = cancel;
+  $('#confirm-ok').className = danger ? 'btn-danger' : 'btn-primary';
   dialog.returnValue = '';
   dialog.showModal();
   return new Promise((resolve) => {
@@ -1392,6 +1399,12 @@ async function acceptsResult(sets, editedId = null) {
   'Kyllä', 'Korjaan');
 }
 
+/** Alkoiko treeni ennen klo 10. Kysytään vain, jos sitä ei voi päätellä tallennushetkestä eikä saman päivän aiemmasta treenistä. */
+async function startedInMorning(date, now) {
+  const known = morningStart(date, now) ?? state.sessions.find((s) => s.date === date && s.morning !== null)?.morning;
+  return known ?? confirmDialog('Aloititko ennen klo\u00a010?', 'Aamulla aloitetusta treenistä saa Aamuvirkku-merkin 🐦', 'Kyllä', 'En', false);
+}
+
 async function saveLift(event) {
   event.preventDefault();
   // Enter kentässä ei laukaise change-tapahtumaa kaikissa selaimissa, joten luetaan arvot tässä.
@@ -1411,18 +1424,21 @@ async function saveLift(event) {
   }
 
   const sets = all ? state.draft : [{ ...input }];
+  const now = Date.now();
   if (!await acceptsResult(sets)) return;
+  const morning = isImpossible({ sets }) ? null : await startedInMorning(date, now);   // kova väite ei tuo merkkejä
 
   const session = {
     id: newId(),
     date,
-    createdAt: Date.now(),
+    createdAt: now,
     mode: all ? 'all' : 'best',
     sets,
     feeling,
     note: cleanNote($('#note').value),
     other: $('#other').checked,
     bodyWeight: state.bodyWeight,
+    morning,
   };
   const oldBadges = getBadges();
   const previous = state;
@@ -1555,6 +1571,7 @@ async function saveEdit(event) {
   const edited = original && {
     ...original, date, sets, mode: sets.length > 1 ? 'all' : original.mode, feeling: editing.feeling, note: cleanNote($('#edit-note').value),
     other: $('#edit-other').checked,
+    morning: date === original.date ? original.morning : null,   // toiselle päivälle siirretty ei ole enää aamutreeni
   };
   $('#edit-dialog').close();
   if (!original) {
