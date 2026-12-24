@@ -11,6 +11,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/merkin-selitys.png" width="358" alt="Vappupumppi-merkin selitys: mitä vappu tarkoittaa, miten merkin saa ja seuraava mahdollisuus">
 <img src="kuvat/vertailu.png" width="358" alt="Vertailu muihin nostajiin: arvioitu maksimi 108 kg on enemmän kuin noin 90 prosentilla samanpainoisista salikävijöistä. Lähde: GymStreak 2026, CC BY 4.0">
 <img src="kuvat/yhteenveto.png" width="358" alt="Profiilin Yhteenveto: maksimit, treenit, välipäivän huollot, aerobiset, taso ja ansaitut merkit">
+<img src="kuvat/kaverit.png" width="358" alt="Kaverit-välilehti: kolme esimerkkikaveria, joiden kohdalla lukee Treenasi tänään, Treenasi eilen ja Treenasi viimeksi 21.12.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
