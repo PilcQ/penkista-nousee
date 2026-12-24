@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, careProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -135,9 +135,9 @@ test('putkimerkin saa uudelleen aina, kun putkeen kertyy yhtä monta viikkoa lis
   assert.deepEqual(badgeProgress(weeks(1, 8)).find((b) => b.id === 'streak4').dates, ['v4', 'v8']);
 });
 
-const care = (dates, today = dates.at(-1)) => {
+const care = (dates, today = dates.at(-1), badges = CARE_BADGES) => {
   const week = (iso) => Math.floor((Date.parse(iso) / 86400000 + 3) / 7);   // maanantaista alkava viikko
-  return careProgress(dates.map((date) => ({ date, week: week(date) })), { date: today, week: week(today) });
+  return periodProgress(badges, dates.map((date) => ({ date, week: week(date) })), { date: today, week: week(today) });
 };
 const counts = (...args) => care(...args).map((b) => b.count);
 const december = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `2026-12-${String(from + i).padStart(2, '0')}`);
@@ -189,4 +189,22 @@ test('merkki on uusi, kunnes se on katsottu, ja uudelleen, kun sen saa toisen ke
   assert.equal(unseen({ date: '2026-12-20', count: 2 }, { streak4: 1 }), 1);
   assert.equal(unseen({ date: '2026-12-09', count: 1 }, {}), 0, 'vanha merkki ei ole uusi uudella laitteella');
   assert.equal(unseen({ date: null, count: 0 }, {}), 0);
+});
+
+test('aerobisen merkeissä on samat rajat kuin huollossa', () => {
+  const result = (dates) => care(dates, dates.at(-1), CARDIO_BADGES).map((b) => [b.id, b.count]);
+  assert.deepEqual(result(['2026-12-24']), [['move1', 1], ['moveweek', 0], ['movemonth', 0]]);
+  assert.deepEqual(result(december(1, 8)), [['move1', 1], ['moveweek', 2], ['movemonth', 1]]);
+});
+
+test('kaveri näkee aerobisen merkit numeroineen', () => {
+  const badges = care(december(1, 8), '2026-12-08', CARDIO_BADGES);
+  const codes = badgeCodes(badges);
+  assert.ok(codes.every((code) => /^[a-z0-9]{1,20}$/.test(code)), 'palvelin hyväksyy tunnisteet');
+  assert.deepEqual(badgesFromCodes(codes).map((b) => [b.id, b.count]), badges.map((b) => [b.id, b.count]));
+});
+
+test('merkkien tunnisteet ovat erilaiset', () => {
+  const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
+  assert.equal(new Set(ids).size, 27);
 });

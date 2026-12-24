@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { isCareDay, CARE_PROGRAMS, CARE_EXTRA, careProgram, careLabel } = require('../care.js');
+const { isCareDay, CARE_PROGRAMS, CARE_EXTRA, careProgram, careLabel, CARDIO_TYPES } = require('../care.js');
 
 test('huoltoa ehdotetaan treenittöminä päivinä viikon ajan treenistä', () => {
   assert.equal(isCareDay('2026-12-23', '2026-12-24'), true);
@@ -47,6 +47,11 @@ test('jokaisella liikkeellä on määrä, ohje ja piirros', () => {
 test('kortin rivi kertoo, mikä on tehty ja mitä on jäljellä', () => {
   assert.equal(careLabel(false, false), 'Välipäivän huolto, noin 5 min');
   assert.equal(careLabel(true, false), 'Välipäivän huolto tehty ✓');
-  assert.equal(careLabel(false, true), 'Liike tehty ✓ Huolto, noin 5 min');
-  assert.equal(careLabel(true, true), 'Huolto ja liike tehty ✓');
+  assert.equal(careLabel(false, true), 'Aerobinen tehty ✓ Huolto, noin 5 min');
+  assert.equal(careLabel(true, true), 'Huolto ja aerobinen tehty ✓');
+});
+
+test('lajeilla on nimi ja ohje, ja jo tallennetut tunnisteet säilyvät', () => {
+  for (const [id, { name, tip }] of Object.entries(CARDIO_TYPES)) assert.ok(name && tip && id.length <= 20, id);
+  for (const id of ['walk', 'bike', 'other']) assert.ok(CARDIO_TYPES[id], id);
 });

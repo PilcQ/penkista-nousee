@@ -7,7 +7,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: nykyinen maksimi 103,2 kg, seuraava penkkipäivä, treeniputki, viimeisimmät omat merkit ja treenit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
-<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, kaverit ja vahvistukset. Numero merkin kulmassa kertoo kerrat.">
+<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit ja vahvistukset. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
@@ -32,8 +32,9 @@ Kuvissa on esimerkkitietoja.
 - Merkit: 40, 60, 80, 100, 120 ja 140 kg, oma paino, kehitys, treeniputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös teoreettisella maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Ansaitut merkit näkyvät myös kehityskäyrällä sen treenin kohdalla, josta ne tulivat. Rajat ovat `badges.js`-tiedostossa.
 - Merkit-ruutu Treenit-välilehdellä näyttää kolme viimeisintä omaa merkkiä (pienellä näytöllä yhden tai kaksi). Ne ponnahtavat esiin kerran, kun sovelluksen avaa. Uusi merkki hehkuu, kunnes merkit on katsottu Hall of Fame -välilehdellä. Jos merkkejä ei vielä ole, seuraava merkki näkyy haaleana. Liikettä ei ole, jos puhelimessa on valittu liikkeen vähennys.
 - Juokseva numero merkin kulmassa kertoo, montako kertaa merkin on saanut. Kehitys +10 % ja +25 % lasketaan aina siitä tuloksesta, jolla merkki viimeksi tuli. Putkimerkki tulee uudelleen, kun samaan putkeen kertyy yhtä monta viikkoa lisää: 12 viikon putki tuo 4 viikon merkin kolmesti ja 12 viikon merkin kerran. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
-- Reipasta liikettä 20 min: välipäivän huollon ikkunassa voi merkitä tehdyksi myös kävelyn, pyöräilyn tai muun liikkeen. Se on vapaaehtoinen, eikä se kerrytä huoltomerkkejä tai treeniputkea. Merkintä siirtyy kirjautuneena laitteiden välillä.
+- Aerobinen 20 min: välipäivän huollon ikkunassa voi merkitä tehdyksi myös kävelyn, pyöräilyn, uinnin, hiihdon, laskettelun, suunnistuksen tai muun liikunnan, yhden päivässä. Se on vapaaehtoinen, eikä se kerrytä huoltomerkkejä tai treeniputkea. Merkintä siirtyy kirjautuneena laitteiden välillä.
 - Merkit välipäivän huollosta: 🔧 ensimmäinen huolto, 🧰 2 huoltoa samalla kalenteriviikolla ja 🛡️ 8 huoltoa samassa kalenterikuukaudessa. Viikko- ja kuukausimerkin saa kerran viikossa ja kuukaudessa, ja niissä on sama juokseva numero.
+- Merkit aerobisesta samoilla rajoilla: 👟 ensimmäinen, 🚴 2 viikossa ja ❤️‍🔥 8 kuukaudessa.
 - Merkit tapahtumista kirjautuneelle: 1, 5 ja 10 kaveria, vahvistettu tulos, vahvistanut tuloksen ja kuukauden kaverihaasteen voittaja. Palvelin myöntää ne, ja ne säilyvät, vaikka kaveri poistuisi. Vahvistus- ja voittajamerkeissä on sama juokseva numero.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai teoreettinen maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
@@ -76,7 +77,7 @@ Jokainen muutos `main`-haaraan päivittää sivun automaattisesti. Build-vaihett
 
 Ilman kirjautumista treenit ovat vain sen selaimen `localStorage`-muistissa, jossa ne on kirjattu.
 
-Kirjautuneena treenit, välipäivän huollot ja liikkeet, fiilikset, muistiinpanot, nimi, tavoite, sukupuoli, syntymävuosi ja paino tallentuvat myös tilille. Laite lähettää omat muutoksensa heti ja hakee muiden laitteiden muutokset, kun sovellus avataan tai siihen palataan. Ilman verkkoa kirjatut treenit lähtevät myöhemmin.
+Kirjautuneena treenit, välipäivän huollot ja aerobiset, fiilikset, muistiinpanot, nimi, tavoite, sukupuoli, syntymävuosi ja paino tallentuvat myös tilille. Laite lähettää omat muutoksensa heti ja hakee muiden laitteiden muutokset, kun sovellus avataan tai siihen palataan. Ilman verkkoa kirjatut treenit lähtevät myöhemmin.
 
 - Treenit yhdistetään tunnisteen mukaan. Poisto voittaa aina, joten poistettu treeni ei palaa toiselta laitteelta.
 - Tilillä muokattu treeni on uusi treeni, joka korvaa vanhan. Jos samaa treeniä muokataan kahdella laitteella ilman verkkoa, ensin perille ehtinyt muutos jää voimaan.

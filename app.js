@@ -149,7 +149,7 @@ const defaultState = () => ({
   bodyWeight: null,       // kg
   sessions: [],
   care: [],               // välipäivän huollot: { id, date }
-  cardio: [],             // välipäivän reipas liike: { id, date, type }, lajit care.js:ssä
+  cardio: [],             // välipäivän aerobinen: { id, date, type }, lajit care.js:ssä
   draft: [],              // keskeneräisen treenin sarjat
   mode: 'best',
   // Synkronointi, selitykset sync.js:ssä.
@@ -208,7 +208,7 @@ function normalizeState(raw) {
   if (typeof raw.owner === 'string') {
     const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
     state.owner = raw.owner;
-    // Sovelluksen vanha versio ohitti huollot tai liikkeet, joten sen jäljiltä kaikki haetaan kerran uudelleen.
+    // Sovelluksen vanha versio ohitti huollot tai aerobiset, joten sen jäljiltä kaikki haetaan kerran uudelleen.
     if (Array.isArray(raw.care) && Array.isArray(raw.cardio) && Number.isInteger(raw.seq) && raw.seq > 0) state.seq = raw.seq;
     state.deleted = ids(raw.deleted);
     state.unsent = ids(raw.unsent);
@@ -294,11 +294,16 @@ const trainingDays = () =>
 /** Päivät, joina välipäivän huolto on tehty, vanhimmasta uusimpaan. */
 const careDays = () => [...new Set(state.care.map((c) => c.date))].filter((date) => date <= toIsoDate()).sort();
 
-/** Huoltomerkkien tilanne (badges.js). */
-const getCareBadges = () => {
+/** Päivät, joina aerobinen on tehty. */
+const cardioDays = () => [...new Set(state.cardio.map((c) => c.date))].filter((date) => date <= toIsoDate()).sort();
+
+/** Huolto- ja aerobisen merkkien tilanne (badges.js). */
+const markBadges = (badges, dates) => {
   const day = (date) => ({ date, week: weekIndex(date) });
-  return careProgress(careDays().map(day), day(toIsoDate()));
+  return periodProgress(badges, dates.map(day), day(toIsoDate()));
 };
+const getCareBadges = () => markBadges(CARE_BADGES, careDays());
+const getCardioBadges = () => markBadges(CARDIO_BADGES, cardioDays());
 
 /** Montako päivää peräkkäin on treenattu viimeisimpään treenipäivään asti. */
 function trainingStreak(days) {
@@ -493,6 +498,7 @@ function badgeMissing({ kind, target, value }) {
   const left = target - value;
   if (kind === 'streak') return `${left} ${left === 1 ? 'viikko' : 'viikkoa'}`;
   if (kind === 'care') return `${left} ${left === 1 ? 'huolto' : 'huoltoa'}`;
+  if (kind === 'cardio') return `${left} ${left === 1 ? 'aerobinen' : 'aerobista'}`;
   if (kind === 'friends') return `${left} ${left === 1 ? 'kaveri' : 'kaveria'}`;
   if (kind === 'growth') return `${formatPlain(Math.ceil(left * 10) / 10)} %`;
   return `${formatPlain(Math.ceil(left * 10) / 10)} kg`;
@@ -570,7 +576,7 @@ function watchBadgeTile() {
 }
 
 function renderBadges() {
-  const badges = [...getBadges(), ...getCareBadges(), ...eventProgress(social.awards, social.friends.length)];
+  const badges = [...getBadges(), ...getCareBadges(), ...getCardioBadges(), ...eventProgress(social.awards, social.friends.length)];
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#tile-badges').textContent = count;
