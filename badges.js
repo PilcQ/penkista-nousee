@@ -56,7 +56,7 @@ const EVENT_BADGES = [
   { id: 'friends10', kind: 'friends', target: 10, emoji: '🎉', name: '10 kaveria' },
   { id: 'confirmed', kind: 'event', emoji: '✅', name: 'Vahvistettu tulos', hint: 'Kun kaveri vahvistaa nostosi' },
   { id: 'confirmer', kind: 'event', emoji: '👀', name: 'Vahvistanut tuloksen', hint: 'Kun vahvistat kaverin noston' },
-  { id: 'challenge', kind: 'event', emoji: '🏆', name: 'Kuukauden kaveri\u00adhaasteen voittaja', hint: 'Kehityt eniten' },
+  { id: 'challenge', kind: 'event', emoji: '🏆', name: 'Kaveri\u00adhaasteen voittaja', hint: 'Kehityt kuussa eniten' },
 ];
 
 /* Merkit välipäivän huolloista ja aerobisista. Päivät tallennetaan kuten treenit, ja merkit lasketaan niistä.
