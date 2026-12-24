@@ -8,6 +8,9 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, yhteiset treenipäivät, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
+<img src="kuvat/merkin-selitys.png" width="358" alt="Vappupumppi-merkin selitys: mitä vappu tarkoittaa, miten merkin saa ja seuraava mahdollisuus">
+<img src="kuvat/vertailu.png" width="358" alt="Vertailu muihin nostajiin: arvioitu maksimi 108 kg on enemmän kuin noin 90 prosentilla samanpainoisista salikävijöistä. Lähde: GymStreak 2026, CC BY 4.0">
+<img src="kuvat/yhteenveto.png" width="358" alt="Profiilin Yhteenveto: maksimit, treenit, välipäivän huollot, aerobiset, taso ja ansaitut merkit">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
