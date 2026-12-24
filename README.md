@@ -5,7 +5,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
-<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys ja viikkoputket">
+<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, viikkoputket, nostetut kilot, kaverit ja vahvistukset. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 
 Kuvissa on esimerkkitietoja.
@@ -23,8 +23,9 @@ Kuvissa on esimerkkitietoja.
 - Levyt ja lämmittely: kuva tangon päähän tulevista levyistä ja lämmittelysarjat lomakkeella valittuun painoon. Tangon paino on 20, 15 tai 10 kg.
 - Lepoajastin (2 min, +30 s): oletuksena pois päältä. Kun se on valittu, se käynnistyy, kun treeniin lisää sarjan. Ajastimessa ei ole ääntä.
 - Viikkoputki 🔥: peräkkäiset kalenteriviikot, joilla on vähintään yksi treeni. Lepopäivät eivät katkaise putkea, ja kesken olevalla viikolla on aikaa sunnuntaihin.
-- Merkit: 40, 60, 80, 100, 120 ja 140 kg, oma paino, kehitys, viikkoputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös teoreettisella maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Ansaitut merkit näkyvät myös kehityskäyrällä sen treenin kohdalla, josta ne tulivat. Rajat ovat `badges.js`-tiedostossa. Kehitysmerkin (+10 % ja +25 %) voi saada monta kertaa: seuraava lasketaan aina siitä tuloksesta, jolla merkki viimeksi tuli, ja numero merkin kulmassa kertoo kerrat. Samoin putkimerkit: 12 viikon putki tuo 4 viikon merkin kolmesti ja 12 viikon merkin kerran.
-- Merkit tapahtumista kirjautuneelle: 1, 5 ja 10 kaveria, vahvistettu tulos, vahvistanut tuloksen ja kuukauden kaverihaasteen voittaja. Palvelin myöntää ne, ja ne säilyvät, vaikka kaveri poistuisi.
+- Merkit: 40, 60, 80, 100, 120 ja 140 kg, oma paino, kehitys, viikkoputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös teoreettisella maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Ansaitut merkit näkyvät myös kehityskäyrällä sen treenin kohdalla, josta ne tulivat. Rajat ovat `badges.js`-tiedostossa.
+- Juokseva numero merkin kulmassa kertoo, montako kertaa merkin on saanut. Kehitys +10 % ja +25 % lasketaan aina siitä tuloksesta, jolla merkki viimeksi tuli. Putkimerkki tulee uudelleen, kun samaan putkeen kertyy yhtä monta viikkoa lisää: 12 viikon putki tuo 4 viikon merkin kolmesti ja 12 viikon merkin kerran. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
+- Merkit tapahtumista kirjautuneelle: 1, 5 ja 10 kaveria, vahvistettu tulos, vahvistanut tuloksen ja kuukauden kaverihaasteen voittaja. Palvelin myöntää ne, ja ne säilyvät, vaikka kaveri poistuisi. Vahvistus- ja voittajamerkeissä on sama juokseva numero.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai teoreettinen maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
 - Penkkivuosi: jaettava kuva vuoden kiloista, treeneistä kuukausittain, viikkoputkesta, raskaimmasta nostosta ja kehityksestä. Kortti näkyy Treenit-välilehdellä 27.12.–15.1. Vasta aloittanut saa oman version, jossa on tanko ja lähtötaso seuraavaan vuoteen. Rajat ovat `year.js`-tiedostossa.
