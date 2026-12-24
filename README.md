@@ -131,7 +131,7 @@ Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Robo
 
 ## Tilit ja kaverit
 
-Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, arvioidulle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen, mutta kaverit näkevät, montako kaveria on treenannut tänään.
+Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, arvioidulle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Ennätykset ja merkit voi näyttää kavereille tai pitää omana tietona. Oletuksena kaikki nämä näkyvät kavereille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen, mutta kaverit näkevät, montako kaveria on treenannut tänään.
 
 Uudet kaverit, tulokset ja vahvistukset haetaan 5 sekunnin välein, kun sovellus on näkyvissä. Jos näyttöön ei kosketa 2 minuuttiin, väli on 2 minuuttia, ja taustalla ei haeta mitään. Haku on noin 2 kt, joten Supabasen ilmaisversion siirtorajaan (5 Gt/kk) mahtuu arviolta satoja päivittäisiä käyttäjiä. Välit ovat `social.js`:n alussa.
 
