@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Penkistä Nousee",
   "short_name": "Penkistä Nousee",
-  "description": "Penkkipunnerruksen treenipäiväkirja: laske 1RM ja seuraa kehitystäsi.",
+  "description": "Penkkipunnerruksen treenipäiväkirja: laske arvioitu maksimisi ja seuraa kehitystäsi.",
   "lang": "fi",
   "start_url": "./",
   "scope": "./",

@@ -3,7 +3,7 @@
 /* Käyttäjätilit, treenien synkronointi, kutsulinkit ja kaverit (Supabase).
    Ladataan app.js:n jälkeen ja käyttää sen apufunktioita. Sovellus toimii ilman tätäkin tiedostoa.
 
-   Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, teoreettinen 1RM, kuukauden kehitys,
+   Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, arvioitu maksimi, kuukauden kehitys,
    ennätyksen päivä ja parannus, merkit ja annetut tsempit. Treenit ja omat tiedot
    synkronoidaan vain käyttäjän omille laitteille (sync.js). Näkyvyyden tarkistaa palvelin: supabase/migrations. */
 
@@ -27,7 +27,7 @@
   const FIELDS = [
     { key: 'vis_nickname', label: 'Lempinimi', initial: 'friends' },
     { key: 'vis_lift', label: 'Penkkimaksimi', initial: 'friends' },
-    { key: 'vis_max', label: 'Teoreettinen maksimi', initial: 'friends' },
+    { key: 'vis_max', label: 'Arvioitu maksimi', initial: 'friends' },
     { key: 'vis_records', label: 'Ennätykset ja merkit', initial: 'friends', choices: ['me', 'friends'] },
     { key: 'vis_city', label: 'Kaupunki', initial: 'me' },
   ];
@@ -136,7 +136,7 @@
       <h1 class="card-title">${name} kutsui sinut kaveriksi</h1>
       <p class="mt-2">Penkistä Nousee on ilmainen penkkipunnerruksen treenipäiväkirja.</p>
       <ul class="mt-3 grid list-disc gap-1 pl-5">
-        <li>Kirjaa paino ja toistot, niin näet teoreettisen maksimisi.</li>
+        <li>Kirjaa paino ja toistot, niin näet arvioidun maksimisi.</li>
         <li>Seuraa kehitystäsi käyrältä.</li>
         <li>Vertaa tuloksia kavereiden kanssa.</li>
       </ul>
@@ -169,7 +169,7 @@
     const name = f.nickname ?? HIDDEN_NAME;
     const results = [
       f.lift !== null ? `Penkkimaksimi ${formatPlain(f.lift)} kg` : '',
-      (f.max ?? null) !== null ? `Teoreettinen ${formatKg(f.max)} kg` : '',
+      (f.max ?? null) !== null ? `Arvio ${formatKg(f.max)} kg` : '',
     ].filter(Boolean);
     return `<li class="row">
       <span class="medal" aria-hidden="true">${escapeHtml([...name][0].toLocaleUpperCase('fi'))}</span>

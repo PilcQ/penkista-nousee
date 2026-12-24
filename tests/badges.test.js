@@ -30,7 +30,7 @@ test('ilman treenejä ei ole merkkejä', () => {
   assert.deepEqual(earned([]), []);
 });
 
-test('painorajan saa teoreettisella maksimilla, ja päivä on ensimmäinen kerta', () => {
+test('painorajan saa arvioidulla maksimilla, ja päivä on ensimmäinen kerta', () => {
   const badges = badgeProgress([session(1), session(2, { max: 60 }), session(3, { max: 70 })]);
   assert.equal(badges.find((b) => b.id === 'kg60').date, 'v2');
   assert.equal(badges.find((b) => b.id === 'kg80').date, null);

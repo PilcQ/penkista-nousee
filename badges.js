@@ -11,7 +11,7 @@
    12 viikon putki tuo 4 viikon merkin kolmesti. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
 
    Putki lasketaan kalenteriviikoista (ma–su), jotta lepopäivät eivät katkaise sitä. Merkeissä palkitaan
-   säännöllisyydestä ja kehityksestä, ja painorajat saa myös teoreettisella maksimilla, jottei maksimia
+   säännöllisyydestä ja kehityksestä, ja painorajat saa myös arvioidulla maksimilla, jottei maksimia
    tarvitse kokeilla merkin takia.
 
    Aamuvirkun saa jokaisesta päivästä, jona treeni on aloitettu ennen klo 10. Saman päivän treenit ovat yksi käynti.

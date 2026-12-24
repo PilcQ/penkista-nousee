@@ -1,12 +1,12 @@
 # Penkistä Nousee
 
-Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin sovellus laskee teoreettisen yhden toiston maksimin (1RM) ja piirtää kehityskäyrän.
+Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin sovellus laskee arvioidun maksimin (1RM eli paino, jonka jaksaisi arviolta nostaa kerran) ja piirtää kehityskäyrän.
 
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
-<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: nykyinen maksimi 103,2 kg, seuraava penkkipäivä, treeniputki, viimeisimmät omat merkit ja treenit">
+<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: nykyinen maksimi 106,2 kg, seuraava penkkipäivä, treeniputki, viimeisimmät omat merkit ja treenit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
-<img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
+<img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset ja Aamuvirkku. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
@@ -15,21 +15,21 @@ Kuvissa on esimerkkitietoja.
 
 ## Ominaisuudet
 
-- 1RM Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla 1RM on nostettu paino.
+- Arvioitu maksimi Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla se on nostettu paino.
 - **Kirjaa treeni** aukeaa alapalkin plus-napista miltä välilehdeltä tahansa. Painon ja toistojen napit toistavat, kun niitä pitää pohjassa, ja luvun voi myös kirjoittaa.
 - Välilehdet: **Treenit** (nykyinen maksimi, seuraava penkkipäivä, viimeisimmät treenit), **Kehitys** (käyrä, treenitiheys, kaikki treenit, ennätykset), **Hall of Fame** ja **Kaverit**. Profiili aukeaa oikean yläkulman kirjaimesta.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Nostetut kilot yhteensä (toistot × paino) jokaisessa tallennetussa treenissä ja kertyvänä summana lomakkeen alareunassa.
 - Tallennetun treenin voi muokata (sarjat, päivä, fiilis, muistiinpano ja muut liikkeet) tai poistaa. Molemmat voi perua heti ilmoituksesta.
-- Oma ennätys ja kehityskäyrä sekä teoreettiselle 1RM:lle että raskaimmalle oikeasti nostetulle painolle. Raskaimmasta nostosta näytetään sarja, jossa oli eniten toistoja, ja enemmän toistoja samalla painolla on uusi toistoennätys. Treenilistassa ja avatussa treenissä näkyy, jos treeni oli tekohetkellään ennätys.
+- Oma ennätys ja kehityskäyrä sekä arvioidulle maksimille että raskaimmalle oikeasti nostetulle painolle. Raskaimmasta nostosta näytetään sarja, jossa oli eniten toistoja, ja enemmän toistoja samalla painolla on uusi toistoennätys. Treenilistassa ja avatussa treenissä näkyy, jos treeni oli tekohetkellään ennätys.
 - Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.
 - Ehdotus seuraavaksi penkkipäiväksi: yksi lepopäivä edellisen treenin jälkeen, tai kaksi, jos teit ennätyksen, nostit vähintään 20 % tavallista enemmän kiloja, fiilis oli Väsynyt tai Ei kulkenut, teit myös muita rinta- tai olkapääliikkeitä tai 7 päivään tulisi muuten yli 3 treeniä. Säännöt ja lähteet ovat `rest.js`-tiedostossa.
-- Treeniehdotus penkkipäivän kortissa: 3 × 5 toistoa 80 prosentilla viimeisten 6 viikon parhaasta teoreettisesta maksimista. Alle 18-vuotiaalle, tai jos ikää ei ole annettu, 3 × 8 toistoa 70 prosentilla. Paino nousee 2,5 kg, kun edellinen treeni tuntui hyvältä, ja kevenee noin 10 % väsyneen treenin tai yli 3 viikon tauon jälkeen. Lopuksi ehdotetaan loppusarjaa puolella painolla niin monta toistoa kuin jaksaa, paitsi kevennetyssä treenissä. Tarvitaan vähintään 3 treenipäivää 6 viikon sisällä. Säännöt ja lähteet ovat `workout.js`-tiedostossa.
+- Treeniehdotus penkkipäivän kortissa: 3 × 5 toistoa 80 prosentilla viimeisten 6 viikon parhaasta arvioidusta maksimista. Alle 18-vuotiaalle, tai jos ikää ei ole annettu, 3 × 8 toistoa 70 prosentilla. Paino nousee 2,5 kg, kun edellinen treeni tuntui hyvältä, ja kevenee noin 10 % väsyneen treenin tai yli 3 viikon tauon jälkeen. Lopuksi ehdotetaan loppusarjaa puolella painolla niin monta toistoa kuin jaksaa, paitsi kevennetyssä treenissä. Tarvitaan vähintään 3 treenipäivää 6 viikon sisällä. Säännöt ja lähteet ovat `workout.js`-tiedostossa.
 - Välipäivän huolto: noin 5 minuutin kevyet liikkeet lepopäivälle. Kolme ohjelmaa vuorottelee, ja ohjelma vaihtuu, kun huollon merkitsee tehdyksi: 1) kuminauhan veto erilleen, lapapunnerrus ja rintarangan avaus, 2) kuminauhan veto kasvoja kohti, seinäliuku ja kissa–lehmä, 3) kuminauhasoutu, Y-nosto vatsallaan ja rintarangan ojennus. Lopussa on vapaaehtoinen rintalihaksen venytys. Rivi näkyy penkkipäivän kortissa treenittöminä päivinä viikon ajan edellisestä treenistä. Tehdyt huollot tallentuvat kuten treenit ja siirtyvät kirjautuneena laitteiden välillä. Ne eivät vaikuta treeniputkeen. Rivin saa pois Profiilista kohdasta Lepopäivät. Perustelut ja lähteet ovat `care.js`-tiedostossa.
 - Levyt ja lämmittely: kuva tangon päähän tulevista levyistä ja lämmittelysarjat lomakkeella valittuun painoon. Tangon paino on 20, 15 tai 10 kg.
 - Lepoajastin (2 min, +30 s): oletuksena pois päältä. Kun se on valittu, se käynnistyy, kun treeniin lisää sarjan. Ajastimessa ei ole ääntä.
 - Treeniputki 🔥: peräkkäiset kalenteriviikot, joilla on vähintään yksi treeni. Lepopäivät eivät katkaise putkea, ja kesken olevalla viikolla on aikaa sunnuntaihin.
-- Merkit: 40, 60, 80, 100, 120 ja 140 kg, oma paino, kehitys, treeniputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös teoreettisella maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Ansaitut merkit näkyvät myös kehityskäyrällä sen treenin kohdalla, josta ne tulivat, sekä treenilistassa ja avatussa treenissä. Rajat ovat `badges.js`-tiedostossa.
+- Merkit: 40, 60, 80, 100, 120 ja 140 kg, oma paino, kehitys, treeniputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös arvioidulla maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Ansaitut merkit näkyvät myös kehityskäyrällä sen treenin kohdalla, josta ne tulivat, sekä treenilistassa ja avatussa treenissä. Rajat ovat `badges.js`-tiedostossa.
 - Merkit-ruutu Treenit-välilehdellä näyttää kolme viimeisintä omaa merkkiä (pienellä näytöllä yhden tai kaksi). Ne ponnahtavat esiin kerran, kun sovelluksen avaa. Uusi merkki hehkuu, kunnes merkit on katsottu Hall of Fame -välilehdellä. Jos merkkejä ei vielä ole, seuraava merkki näkyy haaleana. Liikettä ei ole, jos puhelimessa on valittu liikkeen vähennys.
 - Juokseva numero merkin kulmassa kertoo, montako kertaa merkin on saanut. Kehitys +10 % ja +25 % lasketaan aina siitä tuloksesta, jolla merkki viimeksi tuli. Putkimerkki tulee uudelleen, kun samaan putkeen kertyy yhtä monta viikkoa lisää: 12 viikon putki tuo 4 viikon merkin kolmesti ja 12 viikon merkin kerran. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
 - Aerobinen 20 min: välipäivän huollon ikkunassa voi merkitä tehdyksi myös kävelyn, pyöräilyn, uinnin, hiihdon, laskettelun, suunnistuksen tai muun liikunnan, yhden päivässä. Se on vapaaehtoinen, eikä se kerrytä huoltomerkkejä tai treeniputkea. Merkintä siirtyy kirjautuneena laitteiden välillä.
@@ -38,14 +38,14 @@ Kuvissa on esimerkkitietoja.
 - Merkki 🐦 Aamuvirkku jokaisesta päivästä, jona penkkitreeni on aloitettu ennen klo 10, ja numero kertoo kerrat. Klo 4–10 tallennettu treeni tuo merkin itsestään. Klo 10–12 tallennettaessa sovellus kysyy "Aloititko ennen klo 10?". Toiselle päivälle kirjattu treeni ei tuo merkkiä, eivätkä huolto ja aerobinen kerrytä sitä. Kehityskäyrällä näkyy vain ensimmäinen kerta.
 - Merkit tapahtumista kirjautuneelle: 1, 5 ja 10 kaveria, vahvistettu tulos, vahvistanut tuloksen ja kuukauden kaverihaasteen voittaja. Palvelin myöntää ne, ja ne säilyvät, vaikka kaveri poistuisi. Vahvistus- ja voittajamerkeissä on sama juokseva numero.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
-- Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai teoreettinen maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
+- Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai arvioitu maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
 - Penkkivuosi: jaettava kuva vuoden kiloista, treeneistä kuukausittain, treeniputkesta, raskaimmasta nostosta ja kehityksestä. Kortti näkyy Treenit-välilehdellä 27.12.–15.1. Vasta aloittanut saa oman version, jossa on tanko ja lähtötaso seuraavaan vuoteen. Rajat ovat `year.js`-tiedostossa.
 - Varmistajamuistutus lomakkeella, kun paino on vähintään 90 % nykyisestä maksimista. Nuorella on sen tilalla muistutus aikuisesta valvojasta.
 - Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
-- Nykyinen maksimi: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [1RM-arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
-- Tavoite-ennuste: suunta viimeisten 12 viikon ajalta ja arvio, milloin 1RM-tavoite täyttyy. Ennustetta ei anneta, jos suunta on tasainen, laskeva tai epäselvä.
+- Nykyinen maksimi: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
+- Tavoite-ennuste: suunta viimeisten 12 viikon ajalta ja arvio, milloin maksimitavoite täyttyy. Ennustetta ei anneta, jos suunta on tasainen, laskeva tai epäselvä.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
-- Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan. Tiedot ovat vapaaehtoisia eivätkä muuta 1RM-laskentaa. Luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
+- Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan. Tiedot ovat vapaaehtoisia eivätkä muuta maksimin laskentaa. Luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
 - Vertailu mitattuihin nostajiin aloittelijasta huippuun (16–64-vuotiaat): [Isenmann ym. 2026](https://doi.org/10.1038/s41598-026-60646-z), CC BY 4.0, luvut kerrottu omalla painolla.
 - Ei treenaavien keskitaso (18–40-vuotiaat) on laskettu viiden pienen tutkimuksen aloitusmittauksista: [1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6413571), [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11170668/), [3](https://pmc.ncbi.nlm.nih.gov/articles/PMC9107721/), [4](https://www.mdpi.com/2411-5142/3/4/50), [5](https://www.sciencedirect.com/science/article/abs/pii/S1360859214002058).
 - Vertailu suomalaisiin (pojat 12 ja tytöt 13 vuodesta alkaen, yläraja 64): laskennallinen arvio siitä, kuinka moni samanikäinen nostaa vähemmän. Nuorilla arvio on karkea, eikä keskitasoa pienempää lukua näytetä. Oletukset ja lähteet ovat `population.js`-tiedoston alussa.
@@ -56,9 +56,9 @@ Kuvissa on esimerkkitietoja.
 - Kaveri voi vahvistaa raskaimman noston tai valita "En vahvista". Nostaja näkee, ettei joku vahvistanut, muttei kuka. Toinen kaveri voi silti vahvistaa, ja uusi raskain nosto kysytään uudelleen.
 - Nostaja voi valita, keiltä kavereilta vahvistusta pyydetään. Ilman valintaa pyyntö menee kaikille. Kaverit-välilehden punainen numero kertoo odottavat pyynnöt.
 - "Onko tämä varmasti oikein?" epätavallisen kovasta tuloksesta tallennettaessa ja kaverin nostoa vahvistettaessa.
-- "Kova väite 🤔": jos teoreettinen maksimi ylittää raakapenkin maailmanennätyksen yli 10 prosentilla, tulos näkyy vain nostajalle itselleen. Muille näytetään paras mahdollinen tulos. Raja tarkentuu sukupuolen ja oman painon mukaan, jos ne on annettu, ja yleisraja on myös tietokannassa.
+- "Kova väite 🤔": jos arvioitu maksimi ylittää raakapenkin maailmanennätyksen yli 10 prosentilla, tulos näkyy vain nostajalle itselleen. Muille näytetään paras mahdollinen tulos. Raja tarkentuu sukupuolen ja oman painon mukaan, jos ne on annettu, ja yleisraja on myös tietokannassa.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
-- Kuukauden kaverihaaste: eniten prosentteina kehittynyt voittaa. Teoreettista maksimia verrataan edellisten 3 kuukauden parhaaseen, ja kehitys on enintään 30 %. Myös edellisen kuukauden voittaja näkyy. Kehitys näkyy vain kavereille, jotka saavat nähdä teoreettisen maksimin.
+- Kuukauden kaverihaaste: eniten prosentteina kehittynyt voittaa. Arvioitua maksimia verrataan edellisten 3 kuukauden parhaaseen, ja kehitys on enintään 30 %. Myös edellisen kuukauden voittaja näkyy. Kehitys näkyy vain kavereille, jotka saavat nähdä arvioidun maksimin.
 - Tsempit 🔥 💪 👏 kaverin raskaimmalle nostolle. Saaja näkee ne Kaverit-välilehdellä.
 - Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
 - Kolme ulkoasua: Kirkas (oletus), Neonyö ja Raakarauta. Valinta on Profiilissa ja koskee vain kyseistä laitetta.
@@ -122,7 +122,7 @@ Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Robo
 
 ## Tilit ja kaverit
 
-Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, teoreettiselle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen.
+Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, arvioidulle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen.
 
 Uudet kaverit, tulokset ja vahvistukset haetaan 5 sekunnin välein, kun sovellus on näkyvissä. Jos näyttöön ei kosketa 2 minuuttiin, väli on 2 minuuttia, ja taustalla ei haeta mitään. Haku on noin 2 kt, joten Supabasen ilmaisversion siirtorajaan (5 Gt/kk) mahtuu arviolta satoja päivittäisiä käyttäjiä. Välit ovat `social.js`:n alussa.
 

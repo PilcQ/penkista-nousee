@@ -38,7 +38,7 @@ test('treeni pysyy tekohetkensä ennätyksenä, vaikka se on myöhemmin rikottu'
     { a: { lift: 'weight', max: true }, b: { lift: 'weight', max: true }, c: { lift: 'weight', max: true } });
 });
 
-test('raskain nosto ja teoreettinen maksimi ovat eri ennätykset', () => {
+test('raskain nosto ja arvioitu maksimi ovat eri ennätykset', () => {
   assert.deepEqual(history(lift('a', 80, 8, 101), lift('b', 90, 1, 90), lift('c', 85, 8, 108)),
     { a: { lift: 'weight', max: true }, b: { lift: 'weight', max: false }, c: { lift: null, max: true } });
 });
@@ -52,9 +52,9 @@ test('tasatulos ja kevyempi treeni eivät ole ennätyksiä', () => {
 });
 
 test('merkinnästä selviää, mikä ennätys on kyseessä', () => {
-  assert.equal(recordLabel({ lift: 'weight', max: true }), 'Uusi ennätys: nosto ja 1RM');
+  assert.equal(recordLabel({ lift: 'weight', max: true }), 'Uusi ennätys: nosto ja arvio');
   assert.equal(recordLabel({ lift: 'weight', max: false }), 'Uusi ennätys: nosto');
-  assert.equal(recordLabel({ lift: null, max: true }), 'Uusi ennätys: 1RM');
-  assert.equal(recordLabel({ lift: 'reps', max: true }), 'Uusi toistoennätys ja 1RM');
+  assert.equal(recordLabel({ lift: null, max: true }), 'Uusi ennätys: arvioitu maksimi');
+  assert.equal(recordLabel({ lift: 'reps', max: true }), 'Uusi ennätys: toistot ja arvio');
   assert.equal(recordLabel({ lift: 'reps', max: false }), 'Uusi toistoennätys');
 });

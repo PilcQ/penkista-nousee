@@ -19,7 +19,7 @@ function liftRecord(sets) {
 }
 
 /** Treenit, jotka olivat tekohetkellään ennätyksiä: Map tunnisteesta tietoon { lift: 'weight' | 'reps' | null, max: true | false }.
-    lifts on { id, set: treenin raskain sarja, max: teoreettinen 1RM } vanhimmasta uusimpaan. Säännöt ovat samat kuin Ennätykset-kortissa. */
+    lifts on { id, set: treenin raskain sarja, max: arvioitu maksimi } vanhimmasta uusimpaan. Säännöt ovat samat kuin Ennätykset-kortissa. */
 function recordHistory(lifts) {
   const result = new Map();
   let best = null;
@@ -34,8 +34,8 @@ function recordHistory(lifts) {
   return result;
 }
 
-const recordLabel = ({ lift, max }) => (lift === 'reps' ? `Uusi toistoennätys${max ? ' ja 1RM' : ''}`
-  : `Uusi ennätys: ${[...(lift ? ['nosto'] : []), ...(max ? ['1RM'] : [])].join(' ja ')}`);
+const recordLabel = ({ lift, max }) => (lift === 'reps' ? (max ? 'Uusi ennätys: toistot ja arvio' : 'Uusi toistoennätys')
+  : !max ? 'Uusi ennätys: nosto' : lift ? 'Uusi ennätys: nosto ja arvio' : 'Uusi ennätys: arvioitu maksimi');
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
 if (typeof module !== 'undefined') module.exports = { liftRecord, recordHistory, recordLabel };

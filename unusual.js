@@ -2,12 +2,12 @@
 
 /* Kaksi tasoa epäuskottaville tuloksille. Pelkkää laskentaa, ei sivun käsittelyä.
    1. Epätavallisen kova: sovellus kysyy "Onko tämä varmasti oikein?", mutta ei estä mitään. Rajat ovat oma arvio.
-   2. Mahdoton ("Kova väite"): teoreettinen maksimi on yli 10 % raakapenkin maailmanennätystä suurempi.
+   2. Mahdoton ("Kova väite"): arvioitu maksimi on yli 10 % raakapenkin maailmanennätystä suurempi.
       Tulosta ei jaeta muille. Yleisraja on myös palvelimella (supabase/migrations: penkki.max_limit). */
 const UNUSUAL = {
-  growth: 1.15,     // teoreettinen maksimi kasvaa kerralla yli 15 % ...
+  growth: 1.15,     // arvioitu maksimi kasvaa kerralla yli 15 % ...
   growthKg: 10,     // ... ja yli 10 kg
-  // Teoreettisen maksimin raja kiloina, kun käyttäjän omaa painoa ei tiedetä.
+  // Arvioidun maksimin raja kiloina, kun käyttäjän omaa painoa ei tiedetä.
   adult: { male: 180, female: 100 },
   youth: { male: 120, female: 70 },
   friendLift: 180,  // kaverin nostettu paino: sama raja kaikille, koska kaverin sukupuolta, ikää ja painoa ei kerrota
@@ -23,7 +23,7 @@ const RECORDS = {
 };
 const RECORD_MARGIN = 1.1;
 
-/** Suurin mahdollisena pidetty teoreettinen maksimi. Tuntematon tieto ei kiristä rajaa. */
+/** Suurin mahdollisena pidetty arvioitu maksimi. Tuntematon tieto ei kiristä rajaa. */
 function possibleMax(sex, bodyWeight) {
   const records = RECORDS[sex ?? 'male'];
   const [, kg] = sex === null || bodyWeight === null ? records.at(-1) : records.find(([limit]) => bodyWeight <= limit);

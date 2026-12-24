@@ -623,12 +623,12 @@ function renderHero() {
   $('#lift-pr').classList.toggle('badge-quiet', lift?.kind === 'own');
   $('#share-record').hidden = getSharedRecord().best === null;
 
-  // Pääkortissa on viime viikkojen taso. Ennen kuin sen voi laskea, luku on teoreettinen 1RM.
+  // Pääkortissa on viime viikkojen taso. Ennen kuin sen voi laskea, luku on arvioitu maksimi.
   const current = currentMax(trendSets(), toIsoDate());
   const missing = TREND.minCurrentDays - current.days;
   const shown = current.value ?? max;
   const pct = Math.floor((shown / state.goal) * 100 + 1e-9);
-  $('#hero-title').textContent = current.value === null ? 'Teoreettinen 1RM' : 'Nykyinen maksimi';
+  $('#hero-title').textContent = current.value === null ? 'Arvioitu maksimi' : 'Nykyinen maksimi';
   $('#current-value').textContent = best ? formatKg(shown) : '–';
   $('#current-unit').hidden = !best;
   $('#current-basis').textContent = !best ? 'Tallenna ensimmäinen nostosi.'
@@ -683,7 +683,7 @@ function renderForm() {
     <li class="row">
       <span class="row-sub">${i + 1}.</span>
       <span class="row-main font-semibold">${setLabel(set)}</span>
-      <span class="row-sub">1RM ${formatKg(oneRepMax(set))}</span>
+      <span class="row-sub">Arvio ${formatKg(oneRepMax(set))}</span>
       <button type="button" class="icon-btn" data-remove-set="${i}" aria-label="Poista sarja ${i + 1}"><i data-lucide="x"></i></button>
     </li>`).join('');
   drawIcons($('#draft-sets'));
@@ -732,7 +732,7 @@ function renderRecent() {
         <p class="font-semibold">${parseIsoDate(session.date).toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' })}</p>
         <p class="row-sub">${session.sets.map((s) => `<span class="whitespace-nowrap">${formatPlain(s.weight)} × ${s.reps}</span>`).join(', ')}</p>
       </div>
-      <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
+      <span class="row-value"><span class="row-sub font-normal">Arvio</span> ${formatKg(sessionMax(session))} kg</span>
     </li>`).join('');
 }
 
@@ -765,7 +765,7 @@ function renderHistory() {
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
       <div class="shrink-0 text-right">
-        <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
+        <span class="row-value"><span class="row-sub font-normal">Arvio</span> ${formatKg(sessionMax(session))} kg</span>
         <div class="flex justify-end gap-3">
           <button type="button" class="icon-btn" data-edit-session="${escapeHtml(session.id)}" aria-label="Muokkaa treeniä ${formatDate(session.date)}"><i data-lucide="pencil"></i></button>
           <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
@@ -868,7 +868,7 @@ function badgeLines(target, days, time) {
   return [title, ...names.flatMap((name, i) => (i % 2 === 0 ? [names.slice(i, i + 2).join('   ')] : []))];
 }
 
-/** Piirtää ansaitut merkit teoreettisen maksimin käyrän yläpuolelle, selitteen alle. */
+/** Piirtää ansaitut merkit arvioidun maksimin käyrän yläpuolelle, selitteen alle. */
 const badgePlugin = (days, color) => ({
   id: 'badges',
   afterDatasetsDraw(target) {
@@ -931,7 +931,7 @@ function renderChart() {
   $('#change-max').textContent = points.length > 1 ? formatChange(last.y - first.y) : '';
   $('#change-lift').textContent = points.length > 1 ? formatChange(lastLift - firstLift) : '';
   canvas.setAttribute('aria-label',
-    `Kehitys, ${points.length} treenipäivää. Teoreettinen 1RM: ensin ${formatKg(first.y)} kg, viimeksi ${formatKg(last.y)} kg. `
+    `Kehitys, ${points.length} treenipäivää. Arvioitu maksimi: ensin ${formatKg(first.y)} kg, viimeksi ${formatKg(last.y)} kg. `
     + `Raskain nosto: ensin ${formatPlain(firstLift)} kg, viimeksi ${formatPlain(lastLift)} kg.`);
 
   const ahead = forecastPoints(forecast, first.x);
@@ -971,7 +971,7 @@ function renderChart() {
     plugins: [badgePlugin(badgeDays, color)],
     data: {
       datasets: [
-        { ...line('Teoreettinen 1RM', points, maxColor), fill: chartFill === 'transparent' ? false : 'start', backgroundColor: chartFill },
+        { ...line('Arvioitu maksimi', points, maxColor), fill: chartFill === 'transparent' ? false : 'start', backgroundColor: chartFill },
         line('Raskain nosto', lifts, color('--chart-lift')),
         { ...line('Ennuste', ahead, maxColor), borderDash: [6, 5], pointRadius: 4, pointBackgroundColor: color('--chart-point'), pointBorderColor: maxColor },
       ],
@@ -1125,7 +1125,7 @@ function renderHallOfFame() {
   const latest = sortedSessions().pop();
   $('#own-latest').innerHTML = latest ? `
     <p class="text-3xl font-extrabold tracking-tight">${formatKg(sessionMax(latest))} kg</p>
-    <p class="row-sub">Teoreettinen 1RM: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>${isImpossible(latest) ? claimHtml : ''}`
+    <p class="row-sub">Arvioitu maksimi: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>${isImpossible(latest) ? claimHtml : ''}`
     : '<p class="row-sub">Et ole vielä tallentanut nostoja. <a href="#kirjaa" class="font-semibold text-accent-dark underline">Lisää ensimmäinen nosto</a></p>';
 }
 
@@ -1144,7 +1144,7 @@ function renderChallenge() {
 
   const title = `${monthName(month)}n kaverihaaste`;
   $('#challenge-title').textContent = title[0].toLocaleUpperCase('fi') + title.slice(1);
-  $('#challenge-info').textContent = `Eniten kehittynyt voittaa. Vertaamme teoreettista maksimia edellisten ${CHALLENGE.baseMonths} kuukauden parhaaseen, joten maksimeja ei tarvitse kokeilla. Haaste päättyy ${formatDate(addDays(monthStart(month, 1), -1))}.`;
+  $('#challenge-info').textContent = `Eniten kehittynyt voittaa. Vertaamme arvioitua maksimia edellisten ${CHALLENGE.baseMonths} kuukauden parhaaseen, joten maksimeja ei tarvitse kokeilla. Haaste päättyy ${formatDate(addDays(monthStart(month, 1), -1))}.`;
 
   const winners = demo ? [] : challengeWinners([
     ...social.friends.map((f) => ({ name: f.nickname ?? HIDDEN_NAME, growth: f.growth_before })),
@@ -1160,7 +1160,7 @@ function renderChallenge() {
     { name: 'Sinä', growth: own },
   ]).map((r) => ({ ...r, value: `${r.growth > 0 ? '+' : ''}${formatKg(r.growth)} %` }));
   const note = own === null ? 'Kirjaa tässä kuussa treeni, niin pääset mukaan.'
-    : social.maxHidden ? 'Kaverit eivät näe sinua haasteessa, koska teoreettinen maksimisi näkyy vain sinulle. Voit muuttaa sen profiilissa.'
+    : social.maxHidden ? 'Kaverit eivät näe sinua haasteessa, koska arvioitu maksimisi näkyy vain sinulle. Voit muuttaa sen profiilissa.'
     : !demo && rows.length === 1 ? 'Kaverit tulevat mukaan, kun he kirjaavat treenin tässä kuussa.' : '';
   $('#challenge-list').innerHTML = rows.map(hofRow).join('') + (note ? `<li class="row row-sub"><p>${note}</p></li>` : '');
 }
@@ -1206,9 +1206,9 @@ function renderLevels(max) {
   $('#levels-summary').textContent = levels.length === 0
     ? 'Tähän vertailuun on mitattuja lukuja vain 16–64-vuotiaista.'
     : max === null ? 'Tallenna ensimmäinen nostosi, niin näet, mille tasolle tuloksesi yltää.'
-    : passed.length === 0 ? `Teoreettinen maksimisi on ${formatKg(max)} kg. Listan alin luku on ${formatKg(levels[0].kg)} kg.`
-    : passed[passed.length - 1].label === UNTRAINED.label ? `Teoreettinen maksimisi ${formatKg(max)} kg ylittää treenaamattomien keskitason.`
-    : `Teoreettinen maksimisi ${formatKg(max)} kg yltää tasolle ${passed[passed.length - 1].label}.`;
+    : passed.length === 0 ? `Arvioitu maksimisi on ${formatKg(max)} kg. Listan alin luku on ${formatKg(levels[0].kg)} kg.`
+    : passed[passed.length - 1].label === UNTRAINED.label ? `Arvioitu maksimisi ${formatKg(max)} kg ylittää treenaamattomien keskitason.`
+    : `Arvioitu maksimisi ${formatKg(max)} kg yltää tasolle ${passed[passed.length - 1].label}.`;
   $('#levels-list').innerHTML = [...levels].reverse().map(({ label, kg }) => `
     <li class="row">
       <span class="row-main">${label}</span>
@@ -1242,7 +1242,7 @@ function renderComparison() {
   const parts = [];
   if (!best) parts.push('Tallenna ensimmäinen nostosi, niin näet, mihin tuloksesi sijoittuu.');
   else {
-    parts.push(`Teoreettinen maksimisi on ${formatRatio(max / state.bodyWeight)} × oma painosi.`);
+    parts.push(`Arvioitu maksimisi on ${formatRatio(max / state.bodyWeight)} × oma painosi.`);
     parts.push(passed.length > 0
       ? `Se on enemmän kuin noin ${passed[passed.length - 1].percentile} prosentilla vertailuryhmästä.`
       : 'Se jää vielä vertailun alimman rajan alle. Se on tavallista, koska mukana on vain kilpailijoita.');
@@ -1278,7 +1278,7 @@ function renderStats() {
   const current = currentMax(trendSets(), toIsoDate()).value;
   const level = levelFor(max);
   const stats = [
-    ['Paras teoreettinen 1RM', best ? `${formatKg(max)} kg` : '–'],
+    ['Paras arvioitu maksimi', best ? `${formatKg(max)} kg` : '–'],
     ['Raskain nosto', heavy ? `${formatPlain(sessionWeight(heavy))} kg` : '–'],
     ['Nykyinen maksimi', current === null ? '–' : `${formatKg(current)} kg`],
     ['Treenejä', state.sessions.length],
@@ -1401,7 +1401,7 @@ async function acceptsResult(sets, editedId = null) {
   const impossible = isImpossible({ sets });
   const reason = impossible ? 'impossible' : unusualResult({ max, previous, sex: state.sex, age: ageThisYear(), topKg: normLimits()?.limits.at(-1).kg ?? null });
   if (reason === null) return true;
-  return confirmDialog('Onko tämä varmasti oikein?', `${setLabel(set)}, teoreettinen maksimi ${formatKg(max)} kg. ${
+  return confirmDialog('Onko tämä varmasti oikein?', `${setLabel(set)}, arvioitu maksimi ${formatKg(max)} kg. ${
     reason === 'jump' ? `Se on ${formatKg(max - previous)} kg enemmän kuin aiempi ennätyksesi.`
       : impossible ? 'Näin kovaa nostoa ei näytetä muille.' : 'Se on epätavallisen kova tulos.'}`,
   'Kyllä', 'Korjaan');
@@ -1460,19 +1460,19 @@ async function saveLift(event) {
   $('#extras').open = false;
   renderAll();
   const max = sessionMax(session);
-  // Uusi paino ja uusi 1RM ilmoitetaan. Pelkkä toistoennätys näkyy Ennätykset-kortissa.
+  // Uusi paino ja uusi arvioitu maksimi ilmoitetaan. Pelkkä toistoennätys näkyy Ennätykset-kortissa.
   const isRecordBy = (metric) => {
     const record = getRecord(metric);
     return record.isNew && record.best.id === session.id;
   };
   const records = [];
   if (isRecordBy(sessionWeight)) records.push(`Nosto ${formatPlain(sessionWeight(session))} kg`);
-  if (isRecordBy(sessionMax)) records.push(`1RM ${formatKg(max)} kg`);
+  if (isRecordBy(sessionMax)) records.push(`${records.length ? 'arvio' : 'Arvio'} ${formatKg(max)} kg`);
   const impossible = isImpossible(session);
   const isRecord = records.length > 0 && !impossible;
   const days = trainingDays();
   const restNote = date >= addDays(toIsoDate(), -1) && trainingStreak(days) >= REST_STREAK_DAYS ? '. Muista myös levätä!' : '';
-  showToast(impossible ? 'Tallennettu. Kova väite 🤔 Tulosta ei näytetä muille.' : isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord, share: isRecord ? () => window.openRecordCard?.() : null });
+  showToast(impossible ? 'Tallennettu. Kova väite 🤔 Tulosta ei näytetä muille.' : isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. Arvio ${formatKg(max)} kg${restNote}`, { gold: isRecord, share: isRecord ? () => window.openRecordCard?.() : null });
   location.replace('#treenit');   // Takaisin-painike ei palaa tyhjään lomakkeeseen
   celebrate(newBadges(oldBadges, getBadges()), isRecord ? records : []);
 }
@@ -1550,7 +1550,7 @@ function renderEditSets() {
 }
 
 function renderEditSummary() {
-  $('#edit-summary').textContent = `1RM ${formatKg(sessionMax(editing))} kg, yhteensä ${formatPlain(totalWeight(editing.sets))} kg`;
+  $('#edit-summary').textContent = `Arvio ${formatKg(sessionMax(editing))} kg, yhteensä ${formatPlain(totalWeight(editing.sets))} kg`;
 }
 
 /** Lukee muutetun kentän. Virheellinen syöte palautuu edelliseen arvoon kuten uuden noston lomakkeella. */
@@ -1597,7 +1597,7 @@ async function saveEdit(event) {
   const savedId = state.sessions[state.sessions.length - 1].id;
   if (!saveState()) { state = previous; return; }
   renderAll();
-  showToast(`Treeni päivitetty. 1RM ${formatKg(sessionMax(edited))} kg`, {
+  showToast(`Treeni päivitetty. Arvio ${formatKg(sessionMax(edited))} kg`, {
     undo: () => {
       if (state.owner !== owner || !state.sessions.some((s) => s.id === savedId)) return;
       state = replaceSession(state, savedId, original);
