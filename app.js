@@ -1038,7 +1038,7 @@ function renderChart() {
   const allValues = [...points, ...lifts, ...ahead].map((p) => p.y);
 
   if (chart) chart.destroy();
-  Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+  Chart.defaults.font.family = 'Inter, "Suomen lippu", system-ui, sans-serif';
   chart = new Chart(canvas, {
     type: 'line',
     plugins: [badgePlugin(badgeDays, color)],
@@ -1919,3 +1919,5 @@ renderAll();
 drawIcons();
 showView({ scroll: false });
 watchBadgeTile();
+// Kaavio ei piirry itsestään uudelleen, kun lipun fontti on latautunut.
+document.fonts.load('15px "Suomen lippu"', '🇫🇮').then((loaded) => { if (loaded.length > 0) renderChart(); }).catch(() => {});
