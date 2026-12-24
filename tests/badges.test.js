@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, badgeCodes, badgesFromCodes, newBadges, badgeGroups, needsSpotter } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, careProgress, badgeCodes, badgesFromCodes, newBadges, badgeGroups, needsSpotter } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -133,4 +133,44 @@ test('putkimerkin saa uudelleen aina, kun putkeen kertyy yhtä monta viikkoa lis
   assert.deepEqual(streaks([...weeks(1, 7), ...weeks(9, 12)]), [2, 0, 0], 'ansaittu merkki säilyy');
   assert.deepEqual(streaks([...weeks(1, 4), session(4), session(4)]), [1, 0, 0], 'saman viikon treenit eivät tuo lisää');
   assert.deepEqual(badgeProgress(weeks(1, 8)).find((b) => b.id === 'streak4').dates, ['v4', 'v8']);
+});
+
+const care = (dates, today = dates.at(-1)) => {
+  const week = (iso) => Math.floor((Date.parse(iso) / 86400000 + 3) / 7);   // maanantaista alkava viikko
+  return careProgress(dates.map((date) => ({ date, week: week(date) })), { date: today, week: week(today) });
+};
+const counts = (...args) => care(...args).map((b) => b.count);
+const december = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `2026-12-${String(from + i).padStart(2, '0')}`);
+
+test('ensimmäisestä huollosta saa merkin vain kerran', () => {
+  assert.deepEqual(care([], '2026-12-24').map((b) => b.count), [0, 0, 0]);
+  assert.deepEqual(counts(['2026-12-24']), [1, 0, 0]);
+  assert.equal(care(['2026-12-24', '2026-12-31'])[0].date, '2026-12-24');
+});
+
+test('viikkomerkin saa kerran viikossa, kun kalenteriviikolla on 2 huoltoa', () => {
+  assert.equal(counts(['2026-12-20', '2026-12-21'])[1], 0, 'sunnuntai ja maanantai ovat eri viikkoja');
+  assert.equal(counts(['2026-12-21', '2026-12-27'])[1], 1);
+  assert.equal(counts(december(21, 24))[1], 1, 'neljä huoltoa samalla viikolla on yksi merkki');
+  assert.equal(counts(['2026-12-21', '2026-12-23', '2026-12-29', '2027-01-02'])[1], 2, 'viikko jatkuu vuodenvaihteen yli');
+});
+
+test('kuukausimerkin saa kerran kuukaudessa, kun kalenterikuukaudessa on 10 huoltoa', () => {
+  assert.equal(counts(december(1, 9))[2], 0);
+  assert.equal(counts(december(1, 10))[2], 1);
+  assert.equal(counts(december(1, 25))[2], 1);
+  assert.equal(counts([...december(27, 31), ...december(1, 5).map((d) => d.replace('2026-12', '2027-01'))])[2], 0);
+  const january = december(1, 10).map((d) => d.replace('2026-12', '2027-01'));
+  assert.equal(counts([...december(1, 10), ...january])[2], 2);
+});
+
+test('tilanne lasketaan tältä viikolta ja kuukaudelta', () => {
+  assert.deepEqual(care(december(1, 3), '2026-12-24').map((b) => b.value), [3, 0, 3]);
+  assert.deepEqual(care(december(1, 3), '2027-01-02').map((b) => b.value), [3, 0, 0]);
+});
+
+test('kaveri näkee huoltomerkit numeroineen', () => {
+  const codes = badgeCodes(care([...december(1, 10), '2026-12-15', '2026-12-16']));
+  assert.ok(codes.every((code) => /^[a-z0-9]{1,20}$/.test(code)), 'palvelin hyväksyy tunnisteet');
+  assert.deepEqual(badgesFromCodes(codes).map((b) => b.count), care([...december(1, 10), '2026-12-15', '2026-12-16']).map((b) => b.count));
 });

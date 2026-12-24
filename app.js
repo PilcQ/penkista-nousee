@@ -148,6 +148,7 @@ const defaultState = () => ({
   birthYear: null,        // ikä lasketaan tästä, joten se pysyy ajan tasalla
   bodyWeight: null,       // kg
   sessions: [],
+  care: [],               // välipäivän huollot: { id, date }
   draft: [],              // keskeneräisen treenin sarjat
   mode: 'best',
   // Synkronointi, selitykset sync.js:ssä.
@@ -196,12 +197,17 @@ function normalizeState(raw) {
       bodyWeight: isValidBodyWeight(s.bodyWeight) ? s.bodyWeight : null,
     }));
   }
+  if (Array.isArray(raw.care)) {
+    state.care = raw.care.filter((c) => c !== null && typeof c === 'object' && typeof c.id === 'string' && isIsoDate(c.date))
+      .map(({ id, date }) => ({ id, date }));
+  }
   if (Array.isArray(raw.draft)) state.draft = raw.draft.filter(isValidSet);
   if (raw.mode === 'all') state.mode = 'all';
   if (typeof raw.owner === 'string') {
     const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
     state.owner = raw.owner;
-    if (Number.isInteger(raw.seq) && raw.seq > 0) state.seq = raw.seq;
+    // Sovelluksen vanha versio ohitti huollot, joten sen jäljiltä kaikki haetaan kerran uudelleen.
+    if (Array.isArray(raw.care) && Number.isInteger(raw.seq) && raw.seq > 0) state.seq = raw.seq;
     state.deleted = ids(raw.deleted);
     state.unsent = ids(raw.unsent);
     state.unsentProfile = Object.fromEntries(Object.entries(raw.unsentProfile ?? {})
@@ -282,6 +288,15 @@ const sortedSessions = () =>
 /** Päivät, joina on treenattu, vanhimmasta uusimpaan. Saman päivän treenit ovat yksi käynti. */
 const trainingDays = () =>
   [...new Set(state.sessions.map((s) => s.date))].filter((date) => date <= toIsoDate()).sort();
+
+/** Päivät, joina välipäivän huolto on tehty, vanhimmasta uusimpaan. */
+const careDays = () => [...new Set(state.care.map((c) => c.date))].filter((date) => date <= toIsoDate()).sort();
+
+/** Huoltomerkkien tilanne (badges.js). */
+const getCareBadges = () => {
+  const day = (date) => ({ date, week: weekIndex(date) });
+  return careProgress(careDays().map(day), day(toIsoDate()));
+};
 
 /** Montako päivää peräkkäin on treenattu viimeisimpään treenipäivään asti. */
 function trainingStreak(days) {
@@ -467,6 +482,7 @@ function badgeMissing({ kind, target, value }) {
   if (kind === 'body') return value === null ? null : `${formatKg(Math.ceil((1 - value) * state.bodyWeight * 10) / 10)} kg`;
   const left = target - value;
   if (kind === 'streak') return `${left} ${left === 1 ? 'viikko' : 'viikkoa'}`;
+  if (kind === 'care') return `${left} ${left === 1 ? 'huolto' : 'huoltoa'}`;
   if (kind === 'friends') return `${left} ${left === 1 ? 'kaveri' : 'kaveria'}`;
   if (kind === 'growth') return `${formatPlain(Math.ceil(left * 10) / 10)} %`;
   return `${formatPlain(Math.ceil(left * 10) / 10)} kg`;
@@ -504,7 +520,7 @@ const badgeItem = ({ emoji, name, date, count }, text) => `
   </li>`;
 
 function renderBadges() {
-  const badges = [...getBadges(), ...eventProgress(social.awards, social.friends.length)];
+  const badges = [...getBadges(), ...getCareBadges(), ...eventProgress(social.awards, social.friends.length)];
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#tile-badges').textContent = count.replace('/', ' / ');
@@ -1546,7 +1562,7 @@ async function importData(file) {
   const incoming = normalizeState(raw);
   const isEmpty = state.sessions.length === 0;
   const previous = state;
-  state = setProfileFields(addSessions(state, incoming.sessions), {
+  state = setProfileFields(addCare(addSessions(state, incoming.sessions), incoming.care.map((c) => c.date)), {
     name: state.name || incoming.name,
     goal: isEmpty ? incoming.goal : state.goal,
     sex: state.sex ?? incoming.sex,
@@ -1658,7 +1674,7 @@ function bindEvents() {
   $('#wipe-dialog').addEventListener('close', (e) => {
     if (e.target.returnValue !== 'wipe') return;
     // Poistetaan myös kumoamisvaihtoehto, ettei yksi treeni palaa vahingossa.
-    state = { ...removeSessions(state, state.sessions.map((s) => s.id)), draft: [] };
+    state = { ...careDays().reduce(removeCare, removeSessions(state, state.sessions.map((s) => s.id))), draft: [] };
     saveState();
     renderAll();
     showToast('Kaikki treenit poistettu.');
