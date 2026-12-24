@@ -28,14 +28,14 @@
   <script defer src="vendor/chart-4.6.3.min.js"></script>
   <script defer src="trend.js?v=5"></script>
   <script defer src="rest.js?v=10"></script>
-  <script defer src="badges.js?v=34"></script>
+  <script defer src="badges.js?v=38"></script>
   <script defer src="population.js?v=12"></script>
   <script defer src="unusual.js?v=13"></script>
   <script defer src="challenge.js?v=14"></script>
   <script defer src="sync.js?v=29"></script>
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=34"></script>
-  <script defer src="app.js?v=37"></script>
+  <script defer src="app.js?v=38"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=30"></script>
 
@@ -135,6 +135,7 @@
             <h2 id="next-day-title" class="text-sm font-medium text-muted">Seuraava hyvä penkkipäivä</h2>
             <p id="next-day-value" class="text-xl font-extrabold tracking-tight first-letter:uppercase"></p>
             <p id="next-day-text" class="mt-1 text-sm"></p>
+            <a href="#hall-of-fame" id="holiday-open" class="badge-link mt-3" hidden><span id="holiday-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></a>
             <button type="button" id="suggest-open" class="badge-link mt-3 w-full text-left" hidden><span id="suggest-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></button>
             <button type="button" id="care-open" class="badge-link mt-3 w-full text-left" hidden><span id="care-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></button>
             <p class="mt-2 text-sm text-muted">Ehdotus tuntee vain tänne kirjatut treenit. Muu rinta- ja olkapäätreeni lisää levon tarvetta.</p>
@@ -333,6 +334,9 @@
           </div>
           <p class="mt-1 text-sm text-muted">Painomerkit saa myös arvioidulla maksimilla, joten maksimia ei tarvitse kokeilla. Pyydä raskaisiin nostoihin aina varmistaja.</p>
           <ul id="badges" class="badges mt-4"></ul>
+          <h3 id="holidays-title" class="mt-6 border-t border-[var(--line)] pt-4 font-bold">Juhlapyhät</h3>
+          <p class="mt-1 text-sm text-muted">Yksi penkkitreeni juhlan aikaan riittää. Merkin voi saada uudelleen joka vuosi.</p>
+          <ul id="holiday-badges" class="badges mt-4" aria-labelledby="holidays-title"></ul>
         </section>
         <section class="card" aria-labelledby="challenge-title">
           <h2 id="challenge-title" class="card-title">Kaverihaaste</h2>

@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -206,7 +206,7 @@ test('kaveri näkee aerobisen merkit numeroineen', () => {
 
 test('merkkien tunnisteet ovat erilaiset', () => {
   const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
-  assert.equal(new Set(ids).size, 28);
+  assert.equal(new Set(ids).size, 34);
 });
 
 const at = (hours, minutes = 0, day = 24) => new Date(2026, 11, day, hours, minutes).getTime();
@@ -258,4 +258,84 @@ test('treeni ilman merkkejä ei ole mukana', () => {
 test('Aamuvirkku näkyy siinä treenissä, josta se tuli', () => {
   const sameDay = { date: '2026-12-01', morning: true };
   assert.deepEqual(sessionIds([session(1, { ...sameDay, id: 'aamu' }), session(1, { ...sameDay, id: 'toinen' })]), { aamu: ['morning'] });
+});
+
+/* ---------- Juhlapyhät ---------- */
+
+const windows = (id, ...years) => years.map((year) => Object.values(holidayWindow(id, `${year}-02-01`)));
+
+test('pääsiäinen lasketaan oikein, myös aikaisin ja myöhäisin mahdollinen', () => {
+  // Pääsiäissunnuntait: 5.4.2026, 28.3.2027, 16.4.2028, 1.4.2029, 21.4.2030, 13.4.2031, 28.3.2032, 25.4.2038, 23.3.2008
+  assert.deepEqual(windows('easter', 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2038, 2008), [
+    ['2026-04-03', '2026-04-07'], ['2027-03-26', '2027-03-30'], ['2028-04-14', '2028-04-18'], ['2029-03-30', '2029-04-03'],
+    ['2030-04-19', '2030-04-23'], ['2031-04-11', '2031-04-15'], ['2032-03-26', '2032-03-30'], ['2038-04-23', '2038-04-27'], ['2008-03-21', '2008-03-25']]);
+});
+
+test('juhannuspäivä on lauantai 20.–26.6.', () => {
+  // Juhannuspäivät: 20.6.2026, 26.6.2027, 24.6.2028, 23.6.2029, 22.6.2030, 21.6.2031, 26.6.2032
+  assert.deepEqual(windows('midsummer', 2026, 2027, 2028, 2029, 2030, 2031, 2032).map(([from]) => from),
+    ['2026-06-18', '2027-06-24', '2028-06-22', '2029-06-21', '2030-06-20', '2031-06-19', '2032-06-24']);
+});
+
+test('uuden vuoden väli ylittää vuodenvaihteen', () => {
+  const newYear = { from: '2026-12-30', to: '2027-01-03' };
+  for (const date of ['2026-12-24', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03']) assert.deepEqual(holidayWindow('newyear', date), newYear, date);
+  assert.equal(holidayWindow('newyear', '2027-01-04').from, '2027-12-30');
+});
+
+test('päivä kuuluu juhlaan vain välin sisällä', () => {
+  const id = (date) => holidayOn(date)?.id ?? null;
+  assert.deepEqual(['12-22', '12-23', '12-27', '12-28', '12-29', '12-30'].map((d) => id(`2026-${d}`)), [null, 'christmas', 'christmas', null, null, 'newyear']);
+  assert.deepEqual(['2027-04-28', '2027-04-29', '2027-05-03', '2027-05-04'].map(id), [null, 'mayday', 'mayday', null]);
+  assert.deepEqual(['2027-12-03', '2027-12-04', '2027-12-08', '2027-12-09'].map(id), [null, 'independence', 'independence', null]);
+});
+
+test('juhlapyhien välit eivät mene päällekkäin', () => {
+  for (let year = 2020; year < 2060; year += 1) {
+    const all = BADGES.filter((b) => b.kind === 'holiday').map((b) => holidayWindow(b.id, `${year}-01-04`)).sort((a, b) => a.from.localeCompare(b.from));
+    assert.equal(all.length, 6);
+    all.slice(1).forEach((w, i) => assert.ok(w.from > all[i].to, `${w.from}`));
+  }
+});
+
+const onDate = (date, id = date) => session(1, { date, id, max: 30, total: 1, holiday: holidayOn(date) });
+const holiday = (badgeId, dates) => badgeProgress(dates.map((date) => onDate(date))).find((b) => b.id === badgeId);
+
+test('juhlapyhän merkin saa kerran juhlassa, ensimmäisestä treenistä', () => {
+  assert.deepEqual(holiday('christmas', ['2026-12-23', '2026-12-25', '2026-12-27']).dates, ['2026-12-23']);
+  assert.deepEqual(holiday('newyear', ['2026-12-31', '2027-01-02']).dates, ['2026-12-31'], 'vuodenvaihde ei tuo toista merkkiä');
+  assert.equal(holiday('christmas', ['2026-12-22', '2026-12-28']).count, 0);
+});
+
+test('juhlapyhän merkin numero kertoo vuodet', () => {
+  assert.deepEqual(holiday('newyear', ['2027-01-02', '2027-12-30', '2030-01-01']).dates, ['2027-01-02', '2027-12-30', '2030-01-01']);
+});
+
+test('aikaväli näytetään lyhyesti', () => {
+  assert.equal(holidaySpan({ from: '2027-03-26', to: '2027-03-30' }), '26.–30.3.');
+  assert.equal(holidaySpan({ from: '2026-12-30', to: '2027-01-03' }), '30.12.–3.1.');
+});
+
+test('juhlan aikana muistutetaan merkistä, kunnes se on saatu', () => {
+  const open = (today, dates = []) => openHoliday(badgeProgress(dates.map((date) => onDate(date))), today);
+  assert.equal(open('2026-12-22'), null);
+  assert.deepEqual([open('2026-12-24').id, open('2026-12-24').to], ['christmas', '2026-12-27']);
+  assert.equal(open('2026-12-24', ['2026-12-23']), null);
+  assert.equal(open('2027-12-24', ['2026-12-23']).id, 'christmas', 'seuraavana vuonna uudelleen');
+  assert.equal(open('2027-01-02', ['2026-12-30']), null);
+});
+
+test('kaikki merkit monta kertaa saatuna mahtuvat palvelimen 50 tunnisteen rajaan', () => {
+  const once = ['weight', 'body', 'total', 'friends'];
+  const all = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => ({ ...b, count: once.includes(b.kind) || b.period === 'all' ? 1 : 12 }));
+  const codes = badgeCodes(all);
+  assert.ok(codes.length <= 50, `${codes.length}`);
+  assert.ok(codes.every((code) => /^[a-z0-9]{1,20}$/.test(code)));
+  const shared = all.filter((b) => b.id !== 'body');
+  assert.deepEqual(badgesFromCodes(codes).map((b) => [b.id, b.count]), shared.map((b) => [b.id, b.count]));
+});
+
+test('käyrän selitteessä on kaksi merkkiä rivillä, kun ne mahtuvat puhelimen leveyteen', () => {
+  assert.deepEqual(badgeRows(['🥉 40 kg', '🥈 60 kg', '🥇 80 kg']), ['🥉 40 kg   🥈 60 kg', '🥇 80 kg']);
+  assert.deepEqual(badgeRows(['🇫🇮 Itsenäinen suoritus (2.)', '🔥 4 viikon putki (16.)', '🥉 40 kg']), ['🇫🇮 Itsenäinen suoritus (2.)', '🔥 4 viikon putki (16.)   🥉 40 kg']);
 });

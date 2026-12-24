@@ -4,10 +4,10 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
-<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 106,2 kg, seuraava penkkipäivä, treeniputki, viimeisimmät omat merkit ja treenit">
+<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 100,9 kg, seuraava penkkipäivä, muistutus Joulupunnerrus-merkistä, treeniputki, viimeisimmät omat merkit ja treenit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
-<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset ja Aamuvirkku. Numero merkin kulmassa kertoo kerrat.">
+<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, Aamuvirkku ja juhlapyhät. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
@@ -36,6 +36,7 @@ Kuvissa on esimerkkitietoja.
 - Merkit välipäivän huollosta: 🔧 ensimmäinen huolto, 🧰 2 huoltoa samalla kalenteriviikolla ja 🛡️ 8 huoltoa samassa kalenterikuukaudessa. Viikko- ja kuukausimerkin saa kerran viikossa ja kuukaudessa, ja niissä on sama juokseva numero.
 - Merkit aerobisesta samoilla rajoilla: 👟 ensimmäinen, 🚴 2 viikossa ja ❤️‍🔥 8 kuukaudessa.
 - Merkki 🐦 Aamuvirkku jokaisesta päivästä, jona penkkitreeni on aloitettu ennen klo 10, ja numero kertoo kerrat. Klo 4–10 tallennettu treeni tuo merkin itsestään. Klo 10–12 tallennettaessa sovellus kysyy "Aloititko ennen klo 10?". Toiselle päivälle kirjattu treeni ei tuo merkkiä, eivätkä huolto ja aerobinen kerrytä sitä. Kehityskäyrällä näkyy vain ensimmäinen kerta.
+- Merkit juhlapyhistä: 🎆 Uuden vuoden startti (30.12.–3.1.), 🐣 Pääsiäismuna, 🎈 Vappupumppi (29.4.–3.5.), 🌞 Juhannusnosto, 🇫🇮 Itsenäinen suoritus (4.–8.12.) ja 🎅 Joulupunnerrus (23.–27.12.). Merkin saa yhdestä penkkitreenistä, joka on enintään 2 päivän päässä juhlasta: pääsiäisenä pääsiäissunnuntaista ja juhannuksena juhannuspäivästä. Kustakin juhlasta saa yhden merkin vuodessa, ja numero kertoo kerrat. Huolto ja aerobinen eivät kerrytä näitä. Juhlan aikana penkkipäivän kortissa on rivi merkistä, jota ei ole vielä saatu.
 - Merkit tapahtumista kirjautuneelle: 1, 5 ja 10 kaveria, vahvistettu tulos, vahvistanut tuloksen ja kuukauden kaverihaasteen voittaja. Palvelin myöntää ne, ja ne säilyvät, vaikka kaveri poistuisi. Vahvistus- ja voittajamerkeissä on sama juokseva numero.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai arvioitu maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
