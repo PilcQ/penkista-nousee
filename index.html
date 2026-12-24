@@ -35,7 +35,7 @@
   <script defer src="sync.js?v=29"></script>
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=34"></script>
-  <script defer src="app.js?v=36"></script>
+  <script defer src="app.js?v=37"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=30"></script>
 
@@ -53,7 +53,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=37">
   <link rel="stylesheet" href="themes.css?v=26">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -501,7 +501,7 @@
 
   <!-- Treeniehdotus, lämmittely ja levyt. guide.js täyttää. -->
   <dialog id="guide-dialog" class="dialog edit-dialog" tabindex="-1" aria-labelledby="guide-title">
-    <div class="flex items-center justify-between gap-3">
+    <div class="dialog-head">
       <h2 id="guide-title" class="card-title"></h2>
       <button type="button" id="guide-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
     </div>
@@ -521,7 +521,7 @@
 
   <!-- Välipäivän huolto. care.js täyttää. -->
   <dialog id="care-dialog" class="dialog edit-dialog" tabindex="-1" aria-labelledby="care-title">
-    <div class="flex items-center justify-between gap-3">
+    <div class="dialog-head">
       <h2 id="care-title" class="card-title">Välipäivän huolto</h2>
       <button type="button" id="care-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
     </div>
@@ -556,9 +556,13 @@
   <!-- Tallennetun treenin muokkaus. app.js täyttää. -->
   <dialog id="edit-dialog" class="dialog edit-dialog" tabindex="-1" aria-labelledby="edit-title">
     <form id="edit-form" novalidate>
-      <div class="flex items-center justify-between gap-3">
+      <div class="dialog-head">
         <h2 id="edit-title" class="card-title">Muokkaa treeniä</h2>
-        <input id="edit-date" type="date" aria-label="Treenin päivä" aria-describedby="edit-error" class="date-input">
+        <button type="button" id="edit-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <label for="edit-date" class="font-semibold">Päivä</label>
+        <input id="edit-date" type="date" aria-describedby="edit-error" class="date-input">
       </div>
       <p id="edit-error" class="mt-2 text-sm font-semibold text-red-700" role="alert" hidden>Valitse treenin päivä. Se ei voi olla tulevaisuudessa.</p>
 
@@ -587,7 +591,7 @@
 
   <!-- Jaettava ennätyskortti. card.js piirtää kuvan. -->
   <dialog id="card-dialog" class="dialog card-dialog" tabindex="-1" aria-labelledby="card-title">
-    <div class="flex items-center justify-between gap-3">
+    <div class="dialog-head">
       <h2 id="card-title" class="card-title">Jaa ennätys</h2>
       <button type="button" id="card-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
     </div>

@@ -39,3 +39,12 @@ test('maksimilla on yksi nimi: 1RM mainitaan vain sen selityksessä', () => {
   assert.equal(mentions.length, 1, mentions.join('\n'));
   assert.match(mentions[0], /Arvioitu maksimi eli 1RM on paino/);
 });
+
+test('vieritettävissä ikkunoissa on aina näkyvä sulkurasti', () => {
+  const dialogs = [...html.matchAll(/<dialog id="(\w+)-dialog" class="dialog (?:edit|card)-dialog"[\s\S]*?<\/dialog>/g)];
+  assert.ok(dialogs.length >= 4);
+  for (const [dialog, name] of dialogs) {
+    assert.match(dialog, new RegExp(`class="dialog-head">\\s*<h2[^\\n]*\\s*<button type="button" id="${name}-close"[^>]*aria-label="Sulje"`), name);
+  }
+  assert.match(read('style.css'), /\.dialog-head \{ position: sticky; top: 0;/);
+});
