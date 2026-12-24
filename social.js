@@ -308,8 +308,8 @@
         <a href="#profiili" class="btn-primary mt-4">Avaa profiili</a>
       </section>`;
     }
-    return `${recordsNoticeHtml()}<section class="card">
-      <h1 class="card-title">Kutsu kaveri</h1>
+    const inviteHtml = `<section class="card">
+      <${friends.length === 0 ? 'h1' : 'h2'} class="card-title">Kutsu kaveri</${friends.length === 0 ? 'h1' : 'h2'}>
       <p class="mt-2 text-muted">Jaa linkki esimerkiksi WhatsAppissa. Kun kaveri kirjautuu sen kautta, teistä tulee kaverit. Linkin avaaja näkee lempinimesi.</p>
       <button type="button" class="btn-primary mt-4" data-social="share">Jaa kutsulinkki</button>
       <button type="button" class="btn-secondary mt-2" data-social="copy"><i data-lucide="copy"></i>Kopioi linkki</button>
@@ -327,13 +327,16 @@
         <input id="friend-code" name="code" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kaverin koodi" placeholder="Kaverin koodi" class="text-input min-w-0 flex-1">
         <button type="submit" class="btn-secondary" style="width: auto">Lisää</button>
       </form>
-    </section>
-    ${askHtml()}
-    ${ownCheersHtml()}
-    ${friends.length === 0 ? demoFriendsHtml() : `<section class="card">
-      <h2 class="card-title">Kaverit</h2>
+    </section>`;
+    // Ensimmäistä kaveria etsivälle kutsuminen on tärkeintä, muille kaverit.
+    if (friends.length === 0) return `${recordsNoticeHtml()}${inviteHtml}${askHtml()}${demoFriendsHtml()}`;
+    return `${recordsNoticeHtml()}<section class="card">
+      <h1 class="card-title">Kaverit</h1>
       <ul class="mt-2">${friends.map(friendRow).join('')}</ul>
-    </section>`}`;
+    </section>
+    ${ownCheersHtml()}
+    ${askHtml()}
+    ${inviteHtml}`;
   }
 
   function renderFriends() {
