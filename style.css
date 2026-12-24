@@ -683,3 +683,6 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 /* Lähetettävän treenihistorian esikatselu (history.js) */
 .history-text { max-height: 8.5rem; padding: .75rem; overflow-y: auto; border-radius: 12px; background: var(--canvas); font-size: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Vertailut avataan Kehityksestä suoraan kohdalta: puhelimen tilapalkki ei saa peittää otsikkoa */
+#population-card { scroll-margin-top: calc(1rem + env(safe-area-inset-top)); }
