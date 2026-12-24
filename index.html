@@ -37,7 +37,7 @@
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=34"></script>
   <script defer src="periods.js?v=45"></script>
-  <script defer src="app.js?v=50"></script>
+  <script defer src="app.js?v=52"></script>
   <script defer src="badge-info.js?v=1"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=45"></script>
@@ -57,7 +57,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=48">
+  <link rel="stylesheet" href="style.css?v=51">
   <link rel="stylesheet" href="themes.css?v=46">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -315,6 +315,14 @@
             <p class="mt-1 text-sm text-muted">Arvioitu maksimi eli 1RM on paino, jonka jaksaisit arviolta nostaa kerran.</p>
             <!-- Ennätyskortti kuvana (card.js). Piilossa, kun muille näytettävää ennätystä ei ole. -->
             <button type="button" id="share-record" class="btn-secondary mt-3" hidden><i data-lucide="share-2"></i>Jaa ennätys</button>
+          </section>
+
+          <!-- Tiivistelmä Profiilin vertailusta. Linkki vie kaikkiin vertailuihin. -->
+          <section id="progress-compare" class="card" aria-labelledby="progress-compare-title" hidden>
+            <h2 id="progress-compare-title" class="card-title">Vertailu suomalaisiin</h2>
+            <p id="progress-compare-text" class="mt-1"></p>
+            <p id="progress-compare-value" class="mt-2 text-4xl font-extrabold tracking-tight" hidden></p>
+            <a href="#profiili" id="progress-compare-open" class="badge-link mt-3"><span id="progress-compare-link" class="min-w-0"></span><i data-lucide="chevron-right"></i></a>
           </section>
 
           <!-- Treeniputki ja seuraava merkki -->

@@ -44,7 +44,7 @@ test('ilmoitus näytetään myös rikkinäisestä viestistä, ja se avaa vain om
 });
 
 test('merkkipäivät ovat palvelimella samat kuin sovelluksessa', () => {
-  const sql = read('supabase/migrations/20261224230000_penkki_push.sql');
+  const sql = read('supabase/migrations/20261224224213_penkki_push.sql');
   const days = BADGES.filter((b) => b.kind === 'holiday' || b.kind === 'theme');
   assert.equal([...sql.matchAll(/^    \('[^']+', '[^']+', (make_date|easter|midsummer)/gm)].length, days.length);
   for (const { id, name, emoji } of days) {
