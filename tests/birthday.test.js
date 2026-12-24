@@ -91,15 +91,30 @@ const row = (date, max, total = 500, reps = 10) => ({ date, max, total, reps });
 
 test('yhteenvedossa ovat treenit käytön aloituksesta merkin päivään', () => {
   const rows = [row('2026-01-01', 90), row('2026-12-24', 60), row('2026-12-24', 62), row('2027-06-01', 75.5), row('2027-12-25', 70), row('2027-12-29', 99)];
-  assert.deepEqual(birthdaySummary(rows, START, { count: 1, date: '2027-12-25' }), { years: 1, days: 3, total: 2000, reps: 40, gain: 13.5 });
+  assert.deepEqual(birthdaySummary(rows, START, { count: 1, date: '2027-12-25' }), { years: 1, days: 3, total: 2000, reps: 40, gain: 13.5, care: 0, cardio: 0 });
 });
 
-const summary = { years: 1, days: 96, total: 280000.4, reps: 4000, gain: 12 };
+test('huollot ja aerobiset lasketaan samalta ajalta', () => {
+  const days = ['2026-12-23', '2026-12-24', '2027-05-01', '2027-12-25', '2027-12-26'];
+  const { care, cardio } = birthdaySummary([row('2026-12-24', 60)], START, { count: 1, date: '2027-12-25' }, days, days.slice(3));
+  assert.deepEqual([care, cardio], [3, 1]);
+});
+
+const summary = { years: 1, days: 96, total: 280000.4, reps: 4000, gain: 12, care: 0, cardio: 0 };
 const plain = (text) => text.replace(/\s/g, ' ');
 
 test('yhteenveto lauseena', () => {
   assert.equal(plain(birthdayTexts(summary).sentence), '1 vuosi, 96 treeniä, 280 000 kg nostettu ja arvioitu maksimi +12 kg');
   assert.equal(plain(birthdayTexts({ ...summary, years: 3, days: 1, gain: 0 }).sentence), '3 vuotta, 1 treeni ja 280 000 kg nostettu');
+});
+
+test('huollot ja aerobiset ovat lauseessa ja kuvassa, jos niitä on', () => {
+  const both = birthdayTexts({ ...summary, care: 40, cardio: 1 });
+  assert.equal(plain(both.sentence), '1 vuosi, 96 treeniä, 40 välipäivän huoltoa, 1 aerobinen, 280 000 kg nostettu ja arvioitu maksimi +12 kg');
+  assert.deepEqual(both.tiles.slice(2), [['40', 'välipäivän huoltoa'], ['1', 'aerobinen']]);
+  assert.deepEqual(birthdayTexts({ ...summary, care: 1 }).tiles.slice(2), [['1', 'välipäivän huolto']]);
+  assert.deepEqual(birthdayTexts({ ...summary, cardio: 25 }).tiles.slice(2), [['25', 'aerobista']]);
+  assert.equal(birthdayTexts(summary).tiles.length, 2);
 });
 
 test('kuvassa nollakehityksen tilalla ovat toistot, ja nimi näkyy vain annettuna', () => {
