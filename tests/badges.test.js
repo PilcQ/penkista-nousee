@@ -275,6 +275,7 @@ test('juhannuspäivä on lauantai 20.–26.6.', () => {
   // Juhannuspäivät: 20.6.2026, 26.6.2027, 24.6.2028, 23.6.2029, 22.6.2030, 21.6.2031, 26.6.2032
   assert.deepEqual(windows('midsummer', 2026, 2027, 2028, 2029, 2030, 2031, 2032).map(([from]) => from),
     ['2026-06-18', '2027-06-24', '2028-06-22', '2029-06-21', '2030-06-20', '2031-06-19', '2032-06-24']);
+  assert.deepEqual(windows('midsummer', 2026, 2027).map(([, to]) => to), ['2026-06-20', '2027-06-26'], 'väli päättyy juhannuspäivään');
 });
 
 test('uuden vuoden väli ylittää vuodenvaihteen', () => {
@@ -286,7 +287,7 @@ test('uuden vuoden väli ylittää vuodenvaihteen', () => {
 test('päivä kuuluu juhlaan vain välin sisällä', () => {
   const id = (date) => holidayOn(date)?.id ?? null;
   assert.deepEqual(['12-22', '12-23', '12-27', '12-28', '12-29', '12-30'].map((d) => id(`2026-${d}`)), [null, 'christmas', 'christmas', null, null, 'newyear']);
-  assert.deepEqual(['2027-04-28', '2027-04-29', '2027-05-03', '2027-05-04'].map(id), [null, 'mayday', 'mayday', null]);
+  assert.deepEqual(['2027-04-28', '2027-04-29', '2027-05-02', '2027-05-03'].map(id), [null, 'mayday', 'mayday', null]);
   assert.deepEqual(['2027-12-03', '2027-12-04', '2027-12-08', '2027-12-09'].map(id), [null, 'independence', 'independence', null]);
 });
 

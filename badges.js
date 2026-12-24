@@ -16,7 +16,7 @@
 
    Aamuvirkun saa jokaisesta päivästä, jona treeni on aloitettu ennen klo 10. Saman päivän treenit ovat yksi käynti.
 
-   Juhlapyhän merkin saa yhdestä treenistä, joka on enintään 2 päivän päässä juhlasta, kerran kussakin juhlassa.
+   Juhlapyhän merkin saa yhdestä treenistä juhlan aikaan (HOLIDAYS), kerran kussakin juhlassa.
    Uusivuosi on yksi juhla, vaikka sen väli (30.12.–3.1.) ylittää vuodenvaihteen.
 
    Syöte on lista treeneistä vanhimmasta uusimpaan:
@@ -89,7 +89,7 @@ function morningStart(date, savedAt) {
 
 /* ---------- Juhlapyhät ---------- */
 
-const HOLIDAY_MARGIN = 2;   // päiviä ennen juhlaa ja sen jälkeen
+const HOLIDAY_BEFORE = 2;   // väli alkaa näin monta päivää ennen juhlaa
 const isoDay = (year, month, day) => new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 
 /** Pääsiäissunnuntai gregoriaanisessa kalenterissa (Meeus–Jones–Butcher). */
@@ -107,22 +107,22 @@ function easterSunday(year) {
 /** Juhannuspäivä on 20.–26.6. osuva lauantai. */
 const midsummerDay = (year) => [6, 26 - (new Date(Date.UTC(year, 5, 26)).getUTCDay() + 1) % 7];
 
-// Juhlan kuukausi ja päivä
+// day: juhlan kuukausi ja päivä, after: montako päivää väli jatkuu juhlan jälkeen
 const HOLIDAYS = {
-  newyear: () => [1, 1],
-  easter: easterSunday,
-  mayday: () => [5, 1],
-  midsummer: midsummerDay,
-  independence: () => [12, 6],
-  christmas: () => [12, 25],
+  newyear: { day: () => [1, 1], after: 2 },
+  easter: { day: easterSunday, after: 2 },
+  mayday: { day: () => [5, 1], after: 1 },
+  midsummer: { day: midsummerDay, after: 0 },
+  independence: { day: () => [12, 6], after: 2 },
+  christmas: { day: () => [12, 25], after: 2 },
 };
 
 /** Juhlan väli { from, to }, joka on käynnissä päivänä `date` tai alkaa seuraavaksi. */
 function holidayWindow(id, date) {
   for (let year = Number(date.slice(0, 4)); ; year += 1) {
-    const [month, day] = HOLIDAYS[id](year);
-    const to = isoDay(year, month, day + HOLIDAY_MARGIN);
-    if (to >= date) return { from: isoDay(year, month, day - HOLIDAY_MARGIN), to };
+    const [month, day] = HOLIDAYS[id].day(year);
+    const to = isoDay(year, month, day + HOLIDAYS[id].after);
+    if (to >= date) return { from: isoDay(year, month, day - HOLIDAY_BEFORE), to };
   }
 }
 
