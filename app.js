@@ -345,7 +345,7 @@ const getBadges = () => badgeProgress(sortedSessions()
     total: totalWeight(s.sets),
     bodyWeight: s.bodyWeight ?? state.bodyWeight,   // vanhoista treeneistä puuttuu
     morning: s.morning ?? morningStart(s.date, s.createdAt) === true,
-    holiday: holidayOn(s.date),
+    holidays: holidaysOn(s.date),
   })));
 
 /** Raskaimman noston päivä ja parannus edelliseen ennätykseen kiloina (null, jos ennätys on ensimmäinen). */
@@ -484,13 +484,14 @@ const REST_REASONS = {
   frequent: 'Treenejä on kertynyt tiheään',
 };
 
-/** Juhlapyhän aikana rivi merkistä, jota ei ole vielä saatu (badges.js). */
-function renderHoliday(today) {
-  const holiday = openHoliday(getBadges(), today);
+/** Juhlapyhän tai teemapäivän aikana rivi merkistä, jota ei ole vielä saatu (badges.js). */
+function renderHoliday(today, nextDay) {
+  const holiday = openHoliday(getBadges(), today, nextDay);
   $('#holiday-open').hidden = holiday === null;
   if (holiday === null) return;
   const last = parseIsoDate(holiday.to).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
-  $('#holiday-text').textContent = `${holiday.emoji} ${holiday.name}: treenaa ${holiday.to === today ? 'vielä tänään' : `viimeistään\u00a0${last}`}`;
+  const when = holiday.to !== today ? `viimeistään\u00a0${last}` : holiday.from === today ? 'tänään' : 'vielä tänään';
+  $('#holiday-text').textContent = holiday.from > today ? `${holiday.emoji} Huomenna ${holiday.name}` : `${holiday.emoji} ${holiday.name}: treenaa ${when}`;
 }
 
 function renderNextDay() {
@@ -499,8 +500,8 @@ function renderNextDay() {
   window.renderCare?.();   // välipäivän huolto (care.js)
   if (days.length === 0) return;
   const today = toIsoDate();
-  renderHoliday(today);
   const { date, reason } = nextTrainingDay(days, today);
+  renderHoliday(today, date);
   const inDays = daysBetween(today, date);
   const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
   const shortDate = parseIsoDate(date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
@@ -602,12 +603,13 @@ function renderBadges() {
   const list = (shown) => shown.map((badge) => badgeItem(badge,
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
-      : badge.kind === 'holiday' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
+      : badge.kind === 'holiday' || badge.kind === 'theme' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
-  // Aamuvirkku viimeisenä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ovat oman otsikon alla.
+  // Aamuvirkku viimeisenä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
   const ofKind = (kind) => badges.filter((b) => b.kind === kind);
-  $('#badges').innerHTML = list([...badges.filter((b) => b.kind !== 'morning' && b.kind !== 'holiday'), ...ofKind('morning')]);
+  $('#badges').innerHTML = list([...badges.filter((b) => !['morning', 'holiday', 'theme'].includes(b.kind)), ...ofKind('morning')]);
   $('#holiday-badges').innerHTML = list(ofKind('holiday'));
+  $('#theme-badges').innerHTML = list(ofKind('theme'));
 
   // Lähimpänä oleva merkki. Painorajaa ei tarjota tavoitteeksi, jottei se houkuttele kokeilemaan maksimia.
   const next = badges.filter((b) => b.date === null && (b.kind === 'streak' || b.kind === 'total'))
