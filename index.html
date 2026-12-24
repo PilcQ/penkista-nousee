@@ -28,13 +28,13 @@
   <script defer src="vendor/chart-4.6.3.min.js"></script>
   <script defer src="trend.js?v=5"></script>
   <script defer src="rest.js?v=10"></script>
-  <script defer src="badges.js?v=25"></script>
+  <script defer src="badges.js?v=26"></script>
   <script defer src="population.js?v=12"></script>
   <script defer src="unusual.js?v=13"></script>
   <script defer src="challenge.js?v=14"></script>
   <script defer src="sync.js?v=25"></script>
   <script defer src="workout.js?v=21"></script>
-  <script defer src="app.js?v=25"></script>
+  <script defer src="app.js?v=26"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=25"></script>
 
@@ -52,8 +52,8 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=24">
-  <link rel="stylesheet" href="themes.css?v=24">
+  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="themes.css?v=26">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
 
@@ -142,7 +142,10 @@
           <!-- Viikkoputki ja merkit lyhyesti -->
           <div id="tiles" class="grid grid-cols-2 gap-4" hidden>
             <a href="#kehitys" class="card tile"><span class="text-sm text-muted">Viikkoputki</span><strong id="tile-streak"></strong><span id="tile-streak-text" class="text-sm" hidden></span></a>
-            <a href="#hall-of-fame" class="card tile"><span class="text-sm text-muted">Merkit</span><strong id="tile-badges"></strong></a>
+            <a href="#hall-of-fame" class="card tile">
+              <span class="tile-label text-sm text-muted">Merkit<i data-lucide="chevron-right"></i></span>
+              <span class="tile-row"><strong id="tile-badges"></strong><span id="tile-badge-icons" class="tile-badges"></span></span>
+            </a>
           </div>
         </div>
 

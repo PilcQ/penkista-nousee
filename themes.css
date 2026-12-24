@@ -205,7 +205,7 @@
 }
 [data-theme="raakarauta"] .badge-confirmed .tick { font-size: 0; }
 [data-theme="raakarauta"] .badge-confirmed .tick::after { content: "★"; color: var(--accent); font-size: .8125rem; }
-[data-theme="raakarauta"] .badge-icon { border-radius: 6px; }
+[data-theme="raakarauta"] :is(.badge-icon, .tile-badge) { border-radius: 6px; }
 [data-theme="raakarauta"] .week-bar { border-radius: 0; }
 [data-theme="raakarauta"] .bottom-nav a { border-radius: 0; font-size: .8125rem; }
 [data-theme="raakarauta"] .bottom-nav a[aria-current="page"] { box-shadow: 0 calc(-.375rem - 1px) 0 var(--nav), 0 calc(-.375rem - 4px) 0 var(--accent); }
