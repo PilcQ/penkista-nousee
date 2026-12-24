@@ -1,6 +1,6 @@
 'use strict';
 
-/* Välipäivän huolto: kolme kevyttä liikettä treenittömälle päivälle. Rivi näkyy "Seuraava hyvä penkkipäivä" -kortissa
+/* Välipäivän huolto: kolme kevyttä liikettä treenittömälle päivälle, kolme vuorottelevaa ohjelmaa. Rivi näkyy "Seuraava hyvä penkkipäivä" -kortissa
    treenittöminä päivinä viikon ajan treenistä, eikä huolto vaikuta treeniputkeen tai ehdotuksiin. Huollosta saa omat merkkinsä (badges.js).
 
    Pääpaino on yläselässä ja lapojen hallinnassa: mallinnuksessa lapojen veto taakse vähensi olkapään kuormaa
@@ -19,35 +19,90 @@ const head = (x, y) => `<circle class="care-head" cx="${x}" cy="${y}" r="9"/>`;
 const nextPose = '<path class="care-next" d="M133 50h14m-6-6 6 6-6 6"/>';
 const floor = '<path class="care-floor" d="M4 92h112"/>';
 
-const CARE_MOVES = [
-  {
-    id: 'band', name: 'Kuminauhan veto erilleen', amount: '2 × 15',
-    tip: 'Vedä nauha suorin käsin rintaa vasten ja purista lapoja yhteen. Ilman nauhaa: tee sama liike etukumarassa.',
-    drawing: pose(0, body('M42 40H78M60 40V92') + head(60, 20) + move('M42 40 50 60M78 40 70 60') + thing('M50 60H70'))
-      + nextPose
-      + pose(160, body('M42 40H78M60 40V92') + head(60, 20) + move('M42 40H8M78 40H112') + thing('M8 40H112')),
-  },
-  {
-    id: 'scapular', name: 'Lapapunnerrus', amount: '2 × 10',
-    tip: 'Pidä kädet suorina: anna rinnan laskea lapojen väliin ja työnnä sitten lattiaa poispäin.',
-    drawing: pose(0, floor + body('M34 48V89') + head(17, 50) + move('M34 56Q58 58 108 86'))
-      + nextPose
-      + pose(160, floor + body('M34 48V89') + head(17, 44) + move('M34 45Q52 38 108 86')),
-  },
-  {
-    id: 'rotation', name: 'Rintarangan avaus', amount: '8 / puoli',
-    tip: 'Ole kontillaan, toinen käsi niskan takana. Kierrä kyynärpäätä rauhallisesti kohti kattoa.',
-    drawing: pose(0, floor + body('M36 48H88V88H110M36 48V88') + head(18, 46) + move('M36 48 46 70 24 54'))
-      + nextPose
-      + pose(160, floor + body('M36 48H88V88H110M36 48V88') + head(18, 42) + move('M36 48 42 16 22 34')),
-  },
-  {
-    id: 'chest', name: 'Rintalihaksen venytys', amount: '30 s / puoli', optional: true,
-    tip: 'Nojaa kyynärvarsi ovenkarmiin ja astu eteenpäin, kunnes rinnassa tuntuu kevyt venytys.',
-    drawing: pose(80, thing('M34 6V92') + floor + body('M58 38 54 64 74 74 74 90M54 64 48 78 40 90') + head(62, 19) + move('M58 38 40 38V14')
-      + '<path class="care-next" d="M84 44h18m-6-6 6 6-6 6"/>'),
-  },
+/* Ohjelmat vuorottelevat. Jokaisessa on yksi liike yläselälle, yksi lavoille ja yksi rintarangan liikkuvuudelle. */
+const CARE_PROGRAMS = [
+  [
+    {
+      id: 'band', name: 'Kuminauhan veto erilleen', amount: '2 × 15',
+      tip: 'Vedä nauha suorin käsin rintaa vasten ja purista lapoja yhteen. Ilman nauhaa: tee sama liike etukumarassa.',
+      drawing: pose(0, body('M42 40H78M60 40V92') + head(60, 20) + move('M42 40 50 60M78 40 70 60') + thing('M50 60H70'))
+        + nextPose
+        + pose(160, body('M42 40H78M60 40V92') + head(60, 20) + move('M42 40H8M78 40H112') + thing('M8 40H112')),
+    },
+    {
+      id: 'scapular', name: 'Lapapunnerrus', amount: '2 × 10',
+      tip: 'Pidä kädet suorina: anna rinnan laskea lapojen väliin ja työnnä sitten lattiaa poispäin.',
+      drawing: pose(0, floor + body('M34 48V89') + head(17, 50) + move('M34 56Q58 58 108 86'))
+        + nextPose
+        + pose(160, floor + body('M34 48V89') + head(17, 44) + move('M34 45Q52 38 108 86')),
+    },
+    {
+      id: 'rotation', name: 'Rintarangan avaus', amount: '8 / puoli',
+      tip: 'Ole kontillaan, toinen käsi niskan takana. Kierrä kyynärpäätä rauhallisesti kohti kattoa.',
+      drawing: pose(0, floor + body('M36 48H88V88H110M36 48V88') + head(18, 46) + move('M36 48 46 70 24 54'))
+        + nextPose
+        + pose(160, floor + body('M36 48H88V88H110M36 48V88') + head(18, 42) + move('M36 48 42 16 22 34')),
+    },
+  ],
+  [
+    {
+      id: 'facepull', name: 'Kuminauhan veto kasvoja kohti', amount: '2 × 12',
+      tip: 'Kiinnitä nauha tukevasti kasvojen korkeudelle. Vedä kädet ohimoille kyynärpäät leveällä. Ilman nauhaa: tee sama liike etukumarassa.',
+      drawing: pose(0, floor + body('M36 36V89') + head(36, 17) + thing('M80 26 112 22M112 8V92') + move('M36 38 80 26'))
+        + nextPose
+        + pose(160, floor + body('M36 36V89') + head(36, 17) + thing('M48 20 112 22M112 8V92') + move('M36 38 14 34 46 20')),
+    },
+    {
+      id: 'wallslide', name: 'Seinäliuku', amount: '2 × 10',
+      tip: 'Seiso selkä seinää vasten. Liu’uta käsiä seinää pitkin ylös ja alas niin pitkälle kuin tuntuu hyvältä.',
+      drawing: pose(0, body('M42 50H78M60 50V94') + head(60, 31) + move('M42 50 24 64V38M78 50 96 64V38'))
+        + nextPose
+        + pose(160, body('M42 50H78M60 50V94') + head(60, 31) + move('M42 50 26 32 36 8M78 50 94 32 84 8')),
+    },
+    {
+      id: 'catcow', name: 'Kissa–lehmä', amount: '8 kertaa',
+      tip: 'Ole kontillaan. Notkista ja pyöristä selkää vuorotellen rauhallisesti hengityksen tahdissa.',
+      drawing: pose(0, floor + body('M36 48V88M88 48V88H110') + head(20, 36) + move('M36 48Q62 68 88 48'))
+        + nextPose
+        + pose(160, floor + body('M36 48V88M88 48V88H110') + head(20, 58) + move('M36 48Q62 18 88 48')),
+    },
+  ],
+  [
+    {
+      id: 'row', name: 'Kuminauhasoutu', amount: '2 × 15',
+      tip: 'Istu jalat suorina, nauha jalkapohjien ympäri. Vedä kyynärpäät taakse ja purista lapoja yhteen. Ilman nauhaa: tee sama liike etukumarassa.',
+      drawing: pose(0, floor + body('M36 42V86H106V72') + head(36, 23) + thing('M80 62 106 72') + move('M36 46 80 62'))
+        + nextPose
+        + pose(160, floor + body('M36 42V86H106V72') + head(36, 23) + thing('M46 66 106 72') + move('M36 46 16 64 46 66')),
+    },
+    {
+      id: 'yraise', name: 'Y-nosto vatsallaan', amount: '2 × 8',
+      tip: 'Makaa vatsallaan kädet Y-asennossa, peukalot ylöspäin. Nosta käsiä hieman ja laske hitaasti.',
+      drawing: pose(0, floor + body('M46 84H112') + head(30, 76) + move('M46 84 8 86'))
+        + nextPose
+        + pose(160, floor + body('M46 84H112') + head(30, 76) + move('M46 82 8 66')),
+    },
+    {
+      id: 'extension', name: 'Rintarangan ojennus', amount: '8 kertaa',
+      tip: 'Istu tukevalla tuolilla kädet niskan takana. Taivuta yläselkää rauhallisesti selkänojan yli.',
+      drawing: pose(0, floor + thing('M86 46V92M86 70H48V92') + body('M74 62H40V89M72 34 52 28 66 18') + head(72, 16) + move('M74 62 72 34'))
+        + nextPose
+        + pose(160, floor + thing('M86 46V92M86 70H48V92') + body('M74 62H40V89M90 32 78 14 94 12') + head(102, 18) + move('M74 62Q76 42 90 32')),
+    },
+  ],
 ];
+
+/* Vapaaehtoinen lisä jokaisen ohjelman lopussa */
+const CARE_EXTRA = {
+  id: 'chest', name: 'Rintalihaksen venytys', amount: '30 s / puoli',
+  tip: 'Nojaa kyynärvarsi ovenkarmiin ja astu eteenpäin, kunnes rinnassa tuntuu kevyt venytys.',
+  drawing: pose(80, thing('M34 6V92') + floor + body('M58 38 54 64 74 74 74 90M54 64 48 78 40 90') + head(62, 19) + move('M58 38 40 38V14')
+    + '<path class="care-next" d="M84 44h18m-6-6 6 6-6 6"/>'),
+};
+
+/** Vuorossa oleva ohjelma. Se vaihtuu tehdystä huollosta, joten väliin jäänyt päivä ei sotke järjestystä,
+    ja koska huollot ovat tilillä, vuoro on sama kaikilla laitteilla. */
+const careProgram = (doneDates, today) => CARE_PROGRAMS[doneDates.filter((date) => date < today).length % CARE_PROGRAMS.length];
 
 const CARE_DAYS = 7;   // huoltoa ehdotetaan näin monta päivää treenin jälkeen, jotta kuukausimerkin saa myös 2 viikkotreenillä
 
@@ -63,26 +118,29 @@ if (typeof document !== 'undefined') {
 
   const careDone = () => careDays().includes(toIsoDate());
 
+  const moveItem = ({ name, amount, tip, drawing }, note = '') => `
+    <li>
+      <svg class="care-drawing" viewBox="0 0 280 100" aria-hidden="true">${drawing}</svg>
+      <div class="mt-2 flex items-baseline justify-between gap-3"><h3 class="font-bold">${name}</h3><strong class="whitespace-nowrap">${amount}</strong></div>
+      ${note}
+      <p class="text-sm">${tip}</p>
+    </li>`;
+
   const renderCare = () => {
     const days = trainingDays();
     const today = toIsoDate();
     const shown = readSetting(CARE_KEY) !== '0' && days.length > 0 && isCareDay(days.at(-1), today);
     $('#care-open').hidden = !shown;
     $('#care-text').textContent = careDone() ? 'Välipäivän huolto tehty ✓' : 'Välipäivän huolto, noin 5 min';
+    const program = careProgram(careDays(), today);
+    $('#care-program').textContent = `Ohjelma ${CARE_PROGRAMS.indexOf(program) + 1}/${CARE_PROGRAMS.length}, vaihtuu ensi kerralla`;
+    $('#care-list').innerHTML = program.map((m) => moveItem(m)).join('') + moveItem(CARE_EXTRA, '<p class="row-sub">Vapaaehtoinen lisä</p>');
     const [, week, month] = getCareBadges();
     $('#care-count').textContent = `Tällä viikolla ${Math.min(week.value, week.target)}/${week.target} ${week.emoji}, tässä kuussa ${Math.min(month.value, month.target)}/${month.target} ${month.emoji}`;
     $('#care-finish').textContent = careDone() ? 'Peru merkintä' : 'Tehty';
     $('#care-finish').className = `${careDone() ? 'btn-secondary' : 'btn-primary'} mt-2`;
   };
   window.renderCare = renderCare;   // app.js päivittää rivin yhdessä penkkipäivän kanssa
-
-  $('#care-list').innerHTML = CARE_MOVES.map(({ name, amount, tip, drawing, optional }) => `
-    <li>
-      <svg class="care-drawing" viewBox="0 0 280 100" aria-hidden="true">${drawing}</svg>
-      <div class="mt-2 flex items-baseline justify-between gap-3"><h3 class="font-bold">${name}</h3><strong class="whitespace-nowrap">${amount}</strong></div>
-      ${optional ? '<p class="row-sub">Vapaaehtoinen lisä</p>' : ''}
-      <p class="text-sm">${tip}</p>
-    </li>`).join('');
 
   $('#care-open').addEventListener('click', () => {
     $('#care-dialog').showModal();
@@ -115,4 +173,4 @@ if (typeof document !== 'undefined') {
   renderCare();
 }
 
-if (typeof module !== 'undefined') module.exports = { isCareDay, CARE_MOVES };
+if (typeof module !== 'undefined') module.exports = { isCareDay, careProgram, CARE_PROGRAMS, CARE_EXTRA };
