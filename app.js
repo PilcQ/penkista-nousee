@@ -508,6 +508,13 @@ function renderBirthday(today) {
     week.to === today ? 'vielä tänään' : `viimeistään\u00a0${last}`}, niin saat Penkkisynttärit`;
 }
 
+/** Rivi kavereista, jotka ovat jo treenanneet tänään. Ei näy, jos on itse treenannut tai lepo on nyt parempi. */
+function renderFriendsToday(days, today, nextDay) {
+  const show = social.friendsToday > 0 && nextDay <= today && !days.includes(today);
+  $('#friends-today').hidden = !show;
+  if (show) $('#friends-today-text').textContent = friendsTodayText(social.friendsToday);
+}
+
 function renderNextDay() {
   const days = trainingDays();
   $('#next-day').hidden = days.length === 0;
@@ -517,6 +524,7 @@ function renderNextDay() {
   const { date, reason } = nextTrainingDay(days, today);
   renderBirthday(today);
   renderHoliday(today, date);
+  renderFriendsToday(days, today, date);
   const inDays = daysBetween(today, date);
   const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
   const shortDate = parseIsoDate(date).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
@@ -1111,10 +1119,11 @@ const DEMO_FRIENDS = [
 const HIDDEN_NAME = 'Nimetön nostaja';
 
 // Tiedot palvelimelta. social.js päivittää ne kutsumalla setSocial-funktiota.
-let social = { friends: [], everyone: null, confirmed: null, declined: null, confirmCount: 0, awards: null, maxHidden: false };   // everyone on null, kun ei ole kirjauduttu
+let social = { friends: [], everyone: null, confirmed: null, declined: null, confirmCount: 0, awards: null, friendsToday: 0, maxHidden: false };   // everyone on null, kun ei ole kirjauduttu
 
 function setSocial(next) {
   social = next;
+  renderNextDay();
   renderBadges();
   renderHallOfFame();
   renderChallenge();

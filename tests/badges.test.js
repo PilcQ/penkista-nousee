@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -206,7 +206,7 @@ test('kaveri näkee aerobisen merkit numeroineen', () => {
 
 test('merkkien tunnisteet ovat erilaiset', () => {
   const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
-  assert.equal(new Set(ids).size, 41);
+  assert.equal(new Set(ids).size, 44);
 });
 
 const at = (hours, minutes = 0, day = 24) => new Date(2026, 11, day, hours, minutes).getTime();
@@ -385,4 +385,19 @@ test('muistutuksista näkyy se, jolla on vähiten aikaa', () => {
 test('jokaisella merkillä on oma emoji', () => {
   const emojis = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.emoji);
   assert.deepEqual(emojis.filter((e, i) => emojis.indexOf(e) !== i), []);
+});
+
+test('yhteisen treenipäivän porukka voi kasvaa: merkki vaihtuu suurempaan ja juhlitaan', () => {
+  const at = (awards) => eventProgress(awards, 3);
+  const pair = at({ pair: { count: 1, date: '2026-12-24' } });
+  const trio = at({ trio: { count: 1, date: '2026-12-24' } });
+  assert.deepEqual(newBadges(at({}), pair).map((b) => b.id), ['pair']);
+  assert.deepEqual(newBadges(pair, trio).map((b) => b.id), ['trio']);
+  assert.deepEqual(badgeCodes(at({ pair: { count: 3, date: '2026-12-24' } })), ['pairx3']);
+});
+
+test('rivi kertoo vain treenanneiden kavereiden määrän', () => {
+  assert.equal(friendsTodayText(1), '✌️ Kaverisi on jo treenannut tänään');
+  assert.equal(friendsTodayText(2), '🔱 2 kaveriasi on jo treenannut tänään');
+  assert.equal(friendsTodayText(5), '🍀 5 kaveriasi on jo treenannut tänään');
 });
