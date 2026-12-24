@@ -51,7 +51,7 @@ const EVENT_BADGES = [
 const CARE_BADGES = [
   { id: 'care1', kind: 'care', target: 1, emoji: '🔧', name: 'Ensimmäinen huolto' },
   { id: 'careweek', kind: 'care', target: 2, emoji: '🧰', name: '2 huoltoa viikossa' },
-  { id: 'caremonth', kind: 'care', target: 10, emoji: '🛡️', name: '10 huoltoa kuussa' },
+  { id: 'caremonth', kind: 'care', target: 8, emoji: '🛡️', name: '8 huoltoa kuussa' },
 ];
 
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino

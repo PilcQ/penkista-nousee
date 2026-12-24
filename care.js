@@ -1,7 +1,7 @@
 'use strict';
 
-/* Välipäivän huolto: kolme kevyttä liikettä lepopäivälle. Rivi näkyy "Seuraava hyvä penkkipäivä" -kortissa vain
-   lepopäivinä, eikä huolto vaikuta viikkoputkeen tai ehdotuksiin. Huollosta saa omat merkkinsä (badges.js).
+/* Välipäivän huolto: kolme kevyttä liikettä treenittömälle päivälle. Rivi näkyy "Seuraava hyvä penkkipäivä" -kortissa
+   treenittöminä päivinä viikon ajan treenistä, eikä huolto vaikuta viikkoputkeen tai ehdotuksiin. Huollosta saa omat merkkinsä (badges.js).
 
    Pääpaino on yläselässä ja lapojen hallinnassa: mallinnuksessa lapojen veto taakse vähensi olkapään kuormaa
    penkissä (https://pubmed.ncbi.nlm.nih.gov/38974522/). Venytys on vapaaehtoinen, koska sen ei ole osoitettu
@@ -49,8 +49,13 @@ const CARE_MOVES = [
   },
 ];
 
-/** Lepopäivä: edellinen treeni on tehty ennen tätä päivää, ja seuraava penkkipäivä on vasta edessä. */
-const isRestDay = (lastDate, nextDate, today) => lastDate < today && nextDate > today;
+const CARE_DAYS = 7;   // huoltoa ehdotetaan näin monta päivää treenin jälkeen, jotta kuukausimerkin saa myös 2 viikkotreenillä
+
+/** Ehdotetaanko huoltoa: tänään ei ole treenattu, ja edellisestä treenistä on enintään viikko. */
+function isCareDay(lastDate, today) {
+  const days = (Date.parse(today) - Date.parse(lastDate)) / 86400000;   // pelkkä päivä on UTC-aikaa, joten kesäaika ei vaikuta
+  return days >= 1 && days <= CARE_DAYS;
+}
 
 if (typeof document !== 'undefined') {
   const CARE_KEY = 'penkista-nousee:huolto';            // '0' = ei näytetä
@@ -61,8 +66,7 @@ if (typeof document !== 'undefined') {
   const renderCare = () => {
     const days = trainingDays();
     const today = toIsoDate();
-    const shown = readSetting(CARE_KEY) !== '0' && days.length > 0
-      && isRestDay(days.at(-1), nextTrainingDay(days, today).date, today);
+    const shown = readSetting(CARE_KEY) !== '0' && days.length > 0 && isCareDay(days.at(-1), today);
     $('#care-open').hidden = !shown;
     $('#care-text').textContent = careDone() ? 'Välipäivän huolto tehty ✓' : 'Välipäivän huolto, noin 5 min';
     const [, week, month] = getCareBadges();
@@ -111,4 +115,4 @@ if (typeof document !== 'undefined') {
   renderCare();
 }
 
-if (typeof module !== 'undefined') module.exports = { isRestDay, CARE_MOVES };
+if (typeof module !== 'undefined') module.exports = { isCareDay, CARE_MOVES };

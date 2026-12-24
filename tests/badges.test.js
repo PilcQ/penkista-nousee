@@ -155,13 +155,13 @@ test('viikkomerkin saa kerran viikossa, kun kalenteriviikolla on 2 huoltoa', () 
   assert.equal(counts(['2026-12-21', '2026-12-23', '2026-12-29', '2027-01-02'])[1], 2, 'viikko jatkuu vuodenvaihteen yli');
 });
 
-test('kuukausimerkin saa kerran kuukaudessa, kun kalenterikuukaudessa on 10 huoltoa', () => {
-  assert.equal(counts(december(1, 9))[2], 0);
-  assert.equal(counts(december(1, 10))[2], 1);
+test('kuukausimerkin saa kerran kuukaudessa, kun kalenterikuukaudessa on 8 huoltoa', () => {
+  assert.equal(counts(december(1, 7))[2], 0);
+  assert.equal(counts(december(1, 8))[2], 1);
   assert.equal(counts(december(1, 25))[2], 1);
-  assert.equal(counts([...december(27, 31), ...december(1, 5).map((d) => d.replace('2026-12', '2027-01'))])[2], 0);
-  const january = december(1, 10).map((d) => d.replace('2026-12', '2027-01'));
-  assert.equal(counts([...december(1, 10), ...january])[2], 2);
+  assert.equal(counts([...december(28, 31), ...december(1, 4).map((d) => d.replace('2026-12', '2027-01'))])[2], 0);
+  const january = december(1, 8).map((d) => d.replace('2026-12', '2027-01'));
+  assert.equal(counts([...december(1, 8), ...january])[2], 2);
 });
 
 test('tilanne lasketaan tältä viikolta ja kuukaudelta', () => {
