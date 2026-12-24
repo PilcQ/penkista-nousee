@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -118,7 +118,7 @@ test('tapahtumamerkit tulevat palvelimelta', () => {
 test('kaverille lähtevä merkkilista palautuu samoiksi merkeiksi ilman oman painon merkkiä', () => {
   const badge = (id, count) => ({ id, count });
   const codes = badgeCodes([badge('kg40', 1), badge('body', 1), badge('growth10', 12), badge('kg60', 0), badge('challenge', 2)]);
-  assert.deepEqual(codes, ['kg40', 'growth10', 'growth10x12', 'challenge', 'challengex2']);
+  assert.deepEqual(codes, ['kg40', 'growth10x12', 'challengex2']);
   assert.deepEqual(badgesFromCodes(codes).map((b) => [b.id, b.count]), [['kg40', 1], ['growth10', 12], ['challenge', 2]]);
   assert.deepEqual(badgesFromCodes(undefined), []);
 });
@@ -206,7 +206,7 @@ test('kaveri näkee aerobisen merkit numeroineen', () => {
 
 test('merkkien tunnisteet ovat erilaiset', () => {
   const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
-  assert.equal(new Set(ids).size, 34);
+  assert.equal(new Set(ids).size, 40);
 });
 
 const at = (hours, minutes = 0, day = 24) => new Date(2026, 11, day, hours, minutes).getTime();
@@ -285,7 +285,7 @@ test('uuden vuoden väli ylittää vuodenvaihteen', () => {
 });
 
 test('päivä kuuluu juhlaan vain välin sisällä', () => {
-  const id = (date) => holidayOn(date)?.id ?? null;
+  const id = (date) => holidaysOn(date)[0]?.id ?? null;
   assert.deepEqual(['12-22', '12-23', '12-27', '12-28', '12-29', '12-30'].map((d) => id(`2026-${d}`)), [null, 'christmas', 'christmas', null, null, 'newyear']);
   assert.deepEqual(['2027-04-28', '2027-04-29', '2027-05-02', '2027-05-03'].map(id), [null, 'mayday', 'mayday', null]);
   assert.deepEqual(['2027-12-03', '2027-12-04', '2027-12-08', '2027-12-09'].map(id), [null, 'independence', 'independence', null]);
@@ -299,7 +299,7 @@ test('juhlapyhien välit eivät mene päällekkäin', () => {
   }
 });
 
-const onDate = (date, id = date) => session(1, { date, id, max: 30, total: 1, holiday: holidayOn(date) });
+const onDate = (date, id = date) => session(1, { date, id, max: 30, total: 1, holidays: holidaysOn(date) });
 const holiday = (badgeId, dates) => badgeProgress(dates.map((date) => onDate(date))).find((b) => b.id === badgeId);
 
 test('juhlapyhän merkin saa kerran juhlassa, ensimmäisestä treenistä', () => {
@@ -318,7 +318,7 @@ test('aikaväli näytetään lyhyesti', () => {
 });
 
 test('juhlan aikana muistutetaan merkistä, kunnes se on saatu', () => {
-  const open = (today, dates = []) => openHoliday(badgeProgress(dates.map((date) => onDate(date))), today);
+  const open = (today, dates = []) => openHoliday(badgeProgress(dates.map((date) => onDate(date))), today, today);
   assert.equal(open('2026-12-22'), null);
   assert.deepEqual([open('2026-12-24').id, open('2026-12-24').to], ['christmas', '2026-12-27']);
   assert.equal(open('2026-12-24', ['2026-12-23']), null);
@@ -339,4 +339,45 @@ test('kaikki merkit monta kertaa saatuna mahtuvat palvelimen 50 tunnisteen rajaa
 test('käyrän selitteessä on kaksi merkkiä rivillä, kun ne mahtuvat puhelimen leveyteen', () => {
   assert.deepEqual(badgeRows(['🥉 40 kg', '🥈 60 kg', '🥇 80 kg']), ['🥉 40 kg   🥈 60 kg', '🥇 80 kg']);
   assert.deepEqual(badgeRows(['🇫🇮 Itsenäinen suoritus (2.)', '🔥 4 viikon putki (16.)', '🥉 40 kg']), ['🇫🇮 Itsenäinen suoritus (2.)', '🔥 4 viikon putki (16.)   🥉 40 kg']);
+});
+
+/* ---------- Teemapäivät ---------- */
+
+test('teemapäivän merkin saa vain oikeana päivänä', () => {
+  const days = { runeberg: '02-05', sami: '02-06', valentine: '02-14', kalevala: '02-28', april: '04-01', force: '05-04' };
+  assert.deepEqual(BADGES.filter((b) => b.kind === 'theme').map((b) => b.id), Object.keys(days));
+  for (const [id, day] of Object.entries(days)) {
+    const date = `2028-${day}`;   // karkausvuosi
+    assert.deepEqual(holidayWindow(id, '2028-01-10'), { from: date, to: date });
+    assert.ok(holidaysOn(date).some((h) => h.id === id), id);
+    const near = [-1, 1].map((n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10));
+    assert.equal(holiday(id, near).count, 0, id);
+    assert.equal(holiday(id, [date, `2029-${day}`]).count, 2, id);
+  }
+  assert.equal(holidaySpan(holidayWindow('runeberg', '2027-01-01')), '5.2.');
+});
+
+test('aprillipäivä pääsiäisenä tuo molemmat merkit', () => {
+  const earnedIds = badgeProgress([onDate('2029-04-01')]).filter((b) => b.count > 0).map((b) => b.id);
+  assert.deepEqual(earnedIds, ['easter', 'april']);
+});
+
+test('teemapäivästä muistutetaan edellisenä päivänä ja päivänä, mutta ei lepopäivänä', () => {
+  const none = badgeProgress([]);
+  const open = (today, nextDay, badges = none) => openHoliday(badges, today, nextDay)?.id ?? null;
+  assert.equal(open('2027-02-03', '2027-02-03'), null);
+  assert.equal(open('2027-02-04', '2027-02-04'), 'runeberg');
+  assert.equal(open('2027-02-04', '2027-02-05'), 'runeberg');
+  assert.equal(open('2027-02-04', '2027-02-06'), null, 'huomenna on lepopäivä');
+  assert.equal(open('2027-02-05', '2027-02-05'), 'runeberg');
+  assert.equal(open('2027-02-05', '2027-02-06'), 'sami', 'tänään levätään, huomenna voi treenata');
+  assert.equal(open('2027-02-05', '2027-02-07', badgeProgress([onDate('2027-02-05')])), null, 'treeni tehty, huomenna levätään');
+  assert.equal(open('2027-02-28', '2027-02-28', badgeProgress([onDate('2027-02-28')])), null);
+});
+
+test('muistutuksista näkyy se, jolla on vähiten aikaa', () => {
+  const open = (today, nextDay) => openHoliday(badgeProgress([]), today, nextDay).id;
+  assert.equal(open('2029-04-01', '2029-04-01'), 'april');
+  assert.equal(open('2029-04-01', '2029-04-02'), 'easter', 'aprillipäivä on lepopäivä');
+  assert.equal(open('2029-04-02', '2029-04-02'), 'easter');
 });
