@@ -21,7 +21,7 @@
        bodyWeight: oma paino tai null, morning: true, jos treeni alkoi ennen klo 10 } */
 
 const BADGES = [
-  { id: 'morning', kind: 'morning', target: 1, emoji: '🐦', name: 'Aamuvirkku', hint: 'Kun aloitat treenin ennen klo\u00a010' },
+  { id: 'morning', kind: 'morning', target: 1, emoji: '🐦', name: 'Aamuvirkku', hint: 'Treenin alku ennen klo\u00a010' },
   { id: 'kg40', kind: 'weight', target: 40, emoji: '🥉', name: '40 kg' },
   { id: 'kg60', kind: 'weight', target: 60, emoji: '🥈', name: '60 kg' },
   { id: 'kg80', kind: 'weight', target: 80, emoji: '🥇', name: '80 kg' },
