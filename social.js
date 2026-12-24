@@ -4,7 +4,7 @@
    Ladataan app.js:n jälkeen ja käyttää sen apufunktioita. Sovellus toimii ilman tätäkin tiedostoa.
 
    Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, arvioitu maksimi, kuukauden kehitys,
-   ennätyksen päivä ja parannus, merkit ja annetut tsempit. Treenit ja omat tiedot
+   ennätyksen päivä ja parannus, merkit, annetut tsempit ja tieto siitä, moniko kaveri on treenannut tänään. Treenit ja omat tiedot
    synkronoidaan vain käyttäjän omille laitteille (sync.js). Näkyvyyden tarkistaa palvelin: supabase/migrations. */
 
 {
@@ -359,6 +359,7 @@
     setSocial({
       friends, everyone, confirmed: profile?.confirmed_lift ?? null, declined: profile?.declined_lift ?? null,
       confirmCount: profile?.confirm_count ?? 0, awards: profile?.awards ?? null,
+      friendsToday: profile?.friends_today ?? 0,
       maxHidden: profile?.vis_max === 'me',
     });
   }
@@ -371,7 +372,7 @@
         ${signInHtml()}`;
       return;
     }
-    const values = profile ?? { nickname: state.name, city: '', ...Object.fromEntries(FIELDS.map((f) => [f.key, f.initial])) };
+    const values = profile ?? { nickname: state.name, city: '', joint: true, ...Object.fromEntries(FIELDS.map((f) => [f.key, f.initial])) };
     const options = ({ key, initial, choices = Object.keys(VISIBILITY) }) => choices.map((value) =>
       `<option value="${value}"${value === (values[key] ?? initial) ? ' selected' : ''}>${VISIBILITY[value]}</option>`).join('');
     box.innerHTML = `<h1 class="card-title">${profile ? 'Tili ja näkyvyys' : 'Viimeistele tilisi'}</h1>
@@ -387,6 +388,10 @@
         </div>`).join('')}
         <p class="mt-3 text-sm text-muted">Jos penkkimaksimisi näkyy kaikille, se pääsee kaikkien käyttäjien Hall of Fameen, kun kaveri on vahvistanut sen. Lempinimesi näkyy siellä vain, jos sekin näkyy kaikille. Muut tiedot näkyvät toistaiseksi vain kavereille. Kutsulinkkisi näyttää aina lempinimesi.</p>
         <p class="mt-2 text-sm text-muted">Ennätyksen päivä ja parannus sekä merkit näkyvät kavereille vain, jos myös tuloksesi näkyy heille. Oman painon merkkiä ei näytetä muille.</p>
+        <label class="mt-4 flex min-h-11 items-center gap-3">
+          <input name="joint" type="checkbox" class="size-5 shrink-0"${values.joint ? ' checked' : ''}> <span class="font-semibold">Laske minut mukaan yhteistreeneihin</span>
+        </label>
+        <p class="text-sm text-muted">Saat merkin, kun sinä ja kaverisi treenaatte samana päivänä. Kaverisi näkevät vain, montako kaveria on treenannut, eivät nimiä. Jos kaverillasi ei ole muita kavereita, hän voi päätellä, että kyse on sinusta.</p>
         <button type="submit" class="btn-primary mt-4">${profile ? 'Tallenna näkyvyys' : 'Luo tili'}</button>
       </form>
       <p id="sync-status" class="mt-3 text-sm"></p>
@@ -795,7 +800,7 @@
 
   async function saveProfile(values) {
     await call('penkki_save_profile', {
-      p_nickname: values.nickname, p_city: values.city, ...Object.fromEntries(FIELDS.map((f) => [`p_${f.key}`, values[f.key]])),
+      p_nickname: values.nickname, p_city: values.city, p_joint: values.joint, ...Object.fromEntries(FIELDS.map((f) => [`p_${f.key}`, values[f.key]])),
     });
     await loadUser(user);
     writeStored(SENT_KEY, null);   // näkyviin vaihdettu tulos pitää lähettää uudelleen
@@ -811,7 +816,7 @@
     }
     const isNew = !profile;
     await saveProfile({
-      nickname, city: $('#city').value, ...Object.fromEntries(FIELDS.map((f) => [f.key, form.elements[f.key].value])),
+      nickname, city: $('#city').value, joint: form.elements.joint.checked, ...Object.fromEntries(FIELDS.map((f) => [f.key, form.elements[f.key].value])),
     });
     renderAccount();
     renderFriends();

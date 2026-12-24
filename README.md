@@ -4,10 +4,10 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
-<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 100,9 kg, seuraava penkkipäivä, muistutus Joulupunnerrus-merkistä, treeniputki, viimeisimmät omat merkit ja treenit">
+<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 99,3 kg, seuraava penkkipäivä, tieto kaverin tämän päivän treenistä, muistutus Joulupunnerrus-merkistä, treeniputki ja viimeisimmät omat merkit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
-<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
+<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, yhteiset treenipäivät, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
@@ -40,6 +40,8 @@ Kuvissa on esimerkkitietoja.
 - Merkit teemapäivistä: 🧁 Runebergin torttu (5.2.), 💙 Saamelaisten kansallispäivä (6.2.), 💝 Sydämellinen nosto (14.2.), 🔨 Sammon takoja (28.2.), 🤡 Ei aprillipila (1.4.) ja 🌌 Voiman päivä (4.5.). Säännöt ovat samat kuin juhlapyhissä, mutta treenin pitää olla juuri oikeana päivänä. Muistutus näkyy edellisenä päivänä ja päivänä itsenään, paitsi jos sovellus suosittelee silloin lepoa.
 - Merkki 🎂 Penkkisynttärit, kun sovelluksen käytön aloittamisesta on täynnä vuosi, ja siitä eteenpäin joka vuosi. Merkin saa penkkitreenistä, jonka tekee synttäripäivänä tai kuutena seuraavana päivänä. Jos viikko menee ohi, seuraava mahdollisuus on vuoden päästä. Vuosi lasketaan päivästä, jolloin ensimmäinen tallessa oleva treeni kirjattiin, joten jälkikäteen lisätyt vanhat treenit eivät aikaista sitä. Numero kertoo vuodet, myös jos jokin vuosi on jäänyt väliin. Synttäriviikolla penkkipäivän kortissa on muistutus, kunnes merkki on saatu. Juhlaikkunassa on yhteenveto treeneistä, kiloista ja kehityksestä, ja sen voi jakaa kuvana.
 - Merkit tapahtumista kirjautuneelle: 1, 5 ja 10 kaveria, vahvistettu tulos, vahvistanut tuloksen ja kaverihaasteen voittaja. Palvelin myöntää ne, ja ne säilyvät, vaikka kaveri poistuisi. Vahvistus- ja voittajamerkeissä on sama juokseva numero.
+- Merkit yhteisistä treenipäivistä kirjautuneelle: ✌️ Penkkipari (sinä ja kaveri), 🔱 Kolmen kopla (sinä ja 2 kaveria) ja 🍀 Nelinveto (sinä ja vähintään 3 kaveria). Merkin saavat kaikki, joiden penkkitreeni on kirjattu samalle päivälle, myös ensimmäisenä treenannut. Paikalla ei ole väliä. Päivästä tulee yksi merkki suurimman porukan mukaan, ja numero kertoo kerrat. Treeni on kirjattava viimeistään seuraavana päivänä, ja ilman verkkoa kirjatun pitää päästä tilille viikon sisällä.
+- Rivi "✌️ Kaverisi on jo treenannut tänään" penkkipäivän kortissa, jos itse ei ole vielä treenannut eikä sovellus suosittele lepoa. Kavereista kerrotaan vain määrä. Profiilin valinta "Laske minut mukaan yhteistreeneihin" on valmiiksi päällä.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai arvioitu maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
 - Penkkivuosi: jaettava kuva vuoden kiloista, treeneistä kuukausittain, treeniputkesta, raskaimmasta nostosta ja kehityksestä. Kortti näkyy Treenit-välilehdellä 27.12.–15.1. Vasta aloittanut saa oman version, jossa on tanko ja lähtötaso seuraavaan vuoteen. Rajat ovat `year.js`-tiedostossa.
@@ -127,7 +129,7 @@ Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Robo
 
 ## Tilit ja kaverit
 
-Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, arvioidulle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen.
+Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, arvioidulle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen, mutta kaverit näkevät, montako kaveria on treenannut tänään.
 
 Uudet kaverit, tulokset ja vahvistukset haetaan 5 sekunnin välein, kun sovellus on näkyvissä. Jos näyttöön ei kosketa 2 minuuttiin, väli on 2 minuuttia, ja taustalla ei haeta mitään. Haku on noin 2 kt, joten Supabasen ilmaisversion siirtorajaan (5 Gt/kk) mahtuu arviolta satoja päivittäisiä käyttäjiä. Välit ovat `social.js`:n alussa.
 
@@ -151,4 +153,4 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Käyttäjämäärän testaa `tests/penkki_user_counter.sql`. Testit peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Yhteiset treenipäivät testaa `tests/penkki_joint_training.sql`. Käyttäjämäärän testaa `tests/penkki_user_counter.sql`. Testit peruvat kaikki tekemänsä muutokset.

@@ -4,7 +4,7 @@
 
    Treenimerkkejä (BADGES) ei tallenneta mihinkään, vaan ne lasketaan aina treeneistä. Siksi ne ovat samat kaikilla
    laitteilla, ja jos treenin poistaa, myös sen tuoma merkki poistuu. Tapahtumamerkit (EVENT_BADGES) kavereista,
-   vahvistuksista ja haasteesta myöntää palvelin, ja ne säilyvät (supabase/migrations).
+   vahvistuksista, haasteesta ja yhteisistä treenipäivistä myöntää palvelin, ja ne säilyvät (supabase/migrations).
 
    Kehitysmerkin voi saada monta kertaa: kun se on ansaittu, seuraava 10 tai 25 prosenttia lasketaan siitä tuloksesta,
    jolla merkki tuli. Samoin putkimerkki tulee uudelleen aina, kun samaan putkeen kertyy yhtä monta viikkoa lisää:
@@ -69,6 +69,10 @@ const EVENT_BADGES = [
   { id: 'confirmed', kind: 'event', emoji: '✅', name: 'Vahvistettu tulos', hint: 'Kun kaveri vahvistaa nostosi' },
   { id: 'confirmer', kind: 'event', emoji: '👀', name: 'Vahvistanut tuloksen', hint: 'Kun vahvistat kaverin noston' },
   { id: 'challenge', kind: 'event', emoji: '🏆', name: 'Kaveri\u00adhaasteen voittaja', hint: 'Kehityt kuussa eniten' },
+  // Penkkitreeni samana päivänä kavereiden kanssa. Päivästä tulee yksi merkki, suurimman porukan mukaan.
+  { id: 'pair', kind: 'event', emoji: '✌️', name: 'Penkkipari', hint: 'Sinä ja kaveri samana päivänä' },
+  { id: 'trio', kind: 'event', emoji: '🔱', name: 'Kolmen kopla', hint: 'Sinä ja 2 kaveria samana päivänä' },
+  { id: 'quad', kind: 'event', emoji: '🍀', name: 'Nelinveto', hint: 'Sinä ja vähintään 3 kaveria samana päivänä' },
 ];
 
 /* Merkit välipäivän huolloista ja aerobisista. Päivät tallennetaan kuten treenit, ja merkit lasketaan niistä.
@@ -304,6 +308,12 @@ const eventProgress = (awards, friendCount) => EVENT_BADGES.map((badge) => ({
   date: awards?.[badge.id]?.date ?? null,
 }));
 
+/** Rivi etusivulle, kun `count` kaveria on jo treenannut tänään. Nimiä ei kerrota. Kuva on siitä merkistä, jonka treenillä saisi. */
+function friendsTodayText(count) {
+  const { emoji } = EVENT_BADGES.find((b) => b.id === (count === 1 ? 'pair' : count === 2 ? 'trio' : 'quad'));
+  return `${emoji} ${count === 1 ? 'Kaverisi on' : `${count} kaveriasi on`} jo treenannut tänään`;
+}
+
 /** Merkit kavereille lähetettävänä listana: kg40, tai growth10x3, jos merkin on saanut monesti. Jokaisesta lähtee
     yksi tunniste, koska palvelin ottaa niitä enintään 50. Oman painon merkistä voisi päätellä painon, joten sitä ei jaeta. */
 const badgeCodes = (badges) => badges.filter((b) => b.count > 0 && b.id !== 'body')
@@ -370,4 +380,4 @@ function badgeRows(names) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
