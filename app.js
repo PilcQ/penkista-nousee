@@ -476,10 +476,10 @@ function renderReminder() {
 }
 
 const REST_REASONS = {
-  record: 'Teit ennätyksen',
-  heavy: 'Nostit tavallista enemmän kiloja',
+  record: 'Teit viimeksi ennätyksen',
+  heavy: 'Nostit viimeksi tavallista enemmän kiloja',
   tired: 'Edellinen treeni tuntui raskaalta',
-  other: 'Teit myös muita rinta- tai olkapääliikkeitä',
+  other: 'Teit viimeksi myös muita rinta- tai olkapääliikkeitä',
   frequent: 'Treenejä on kertynyt tiheään',
 };
 
