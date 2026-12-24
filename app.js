@@ -448,6 +448,7 @@ const REST_REASONS = {
 function renderNextDay() {
   const days = trainingDays();
   $('#next-day').hidden = days.length === 0;
+  window.renderCare?.();   // välipäivän huolto (care.js)
   if (days.length === 0) return;
   const today = toIsoDate();
   const { date, reason } = nextTrainingDay(days, today);
