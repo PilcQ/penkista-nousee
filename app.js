@@ -628,11 +628,11 @@ function renderHero() {
   const missing = TREND.minCurrentDays - current.days;
   const shown = current.value ?? max;
   const pct = Math.floor((shown / state.goal) * 100 + 1e-9);
-  $('#hero-title').textContent = current.value === null ? 'Arvioitu maksimi' : 'Nykyinen maksimi';
+  $('#hero-title').textContent = current.value === null ? 'Arvioitu maksimi' : 'Arvioitu maksimi nyt';
   $('#current-value').textContent = best ? formatKg(shown) : '–';
   $('#current-unit').hidden = !best;
   $('#current-basis').textContent = !best ? 'Tallenna ensimmäinen nostosi.'
-    : current.value === null ? `Nykyinen maksimi tulee, kun treenaat vielä ${missing} päivänä 6 viikon sisällä.`
+    : current.value === null ? `Tämänhetkinen arvio tulee, kun treenaat vielä ${missing} päivänä 6 viikon sisällä.`
     : `Viimeiset 6 viikkoa, ${current.days}\u00a0treenipäivää`;
   $('#current-lift').hidden = !heavy.best;
   $('#current-lift strong').textContent = heavy.best ? `${formatPlain(sessionWeight(heavy.best))} kg` : '';
@@ -818,7 +818,7 @@ function forecastText({ status, perWeek, daysToGoal }) {
   const goal = `${formatPlain(state.goal)} kg`;
   if (status === 'reached') return `Tavoite ${goal} on täynnä. Voit asettaa uuden tavoitteen profiilissa.`;
   if (status === 'too-few') return 'Ennuste tavoitteeseen tulee, kun olet treenannut neljällä eri viikolla ja viimeisten 6 viikon aikana vähintään kolmena päivänä.';
-  if (status === 'flat') return 'Nykyinen maksimisi on pysynyt suunnilleen samana, joten tavoitepäivää ei voi vielä arvioida.';
+  if (status === 'flat') return 'Arvioitu maksimisi on pysynyt viime viikkoina suunnilleen samana, joten tavoitepäivää ei voi vielä arvioida.';
   if (status === 'falling') return `Suunta on nyt laskeva, ${formatChange(perWeek)} viikossa. Tavoitepäivä tulee näkyviin, kun suunta kääntyy nousuun.`;
   return `Suunta ${formatChange(perWeek)} viikossa. Tällä vauhdilla tavoite ${goal} täyttyy ${goalTime(daysToGoal)}. Kehitys yleensä hidastuu ajan myötä, joten arvio on suuntaa antava.`;
 }
@@ -1280,7 +1280,7 @@ function renderStats() {
   const stats = [
     ['Paras arvioitu maksimi', best ? `${formatKg(max)} kg` : '–'],
     ['Raskain nosto', heavy ? `${formatPlain(sessionWeight(heavy))} kg` : '–'],
-    ['Nykyinen maksimi', current === null ? '–' : `${formatKg(current)} kg`],
+    ['Arvioitu maksimi nyt', current === null ? '–' : `${formatKg(current)} kg`],
     ['Treenejä', state.sessions.length],
     ['Taso', `${level} (seuraava: ${40 + level * 20} kg)`],
   ];

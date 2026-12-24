@@ -35,7 +35,7 @@
   <script defer src="sync.js?v=29"></script>
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=34"></script>
-  <script defer src="app.js?v=34"></script>
+  <script defer src="app.js?v=35"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=30"></script>
 
@@ -100,7 +100,7 @@
             <button type="button" id="year-open" class="btn-primary mt-4">Näytä vuoteni</button>
           </section>
 
-          <!-- Nykyinen maksimi: viime viikkojen treeneistä laskettu taso. Alussa arvioitu maksimi (app.js). -->
+          <!-- Arvioitu maksimi nyt: viime viikkojen treeneistä laskettu taso. Alussa paras arvio (app.js). -->
           <article class="hero rounded-2xl bg-hero p-5 text-white" aria-labelledby="hero-title">
             <div class="flex items-center gap-4 sm:gap-5">
               <div class="relative size-24 shrink-0">
@@ -253,7 +253,7 @@
             <ul id="chart-legend" class="mt-3 grid gap-1 text-sm">
               <li class="flex items-center gap-2"><span class="legend-line legend-max"></span>Arvioitu maksimi <strong id="change-max" class="ml-auto"></strong></li>
               <li class="flex items-center gap-2"><span class="legend-line legend-lift"></span>Raskain nosto <strong id="change-lift" class="ml-auto"></strong></li>
-              <li id="legend-forecast" class="flex items-center gap-2" hidden><span class="legend-line legend-dash"></span>Ennuste nykyisestä maksimista</li>
+              <li id="legend-forecast" class="flex items-center gap-2" hidden><span class="legend-line legend-dash"></span>Ennuste kohti tavoitetta</li>
               <li id="legend-badges" class="flex items-center gap-2" hidden><span class="legend-badge" aria-hidden="true">🏅</span>Ansaitut merkit. Napauta, niin näet nimen.</li>
             </ul>
             <div id="chart-box" class="relative mt-4 h-56"><canvas id="chart" role="img" aria-describedby="forecast"></canvas></div>

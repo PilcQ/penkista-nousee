@@ -4,7 +4,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
-<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: nykyinen maksimi 106,2 kg, seuraava penkkipäivä, treeniputki, viimeisimmät omat merkit ja treenit">
+<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 106,2 kg, seuraava penkkipäivä, treeniputki, viimeisimmät omat merkit ja treenit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset ja Aamuvirkku. Numero merkin kulmassa kertoo kerrat.">
@@ -17,7 +17,7 @@ Kuvissa on esimerkkitietoja.
 
 - Arvioitu maksimi Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla se on nostettu paino.
 - **Kirjaa treeni** aukeaa alapalkin plus-napista miltä välilehdeltä tahansa. Painon ja toistojen napit toistavat, kun niitä pitää pohjassa, ja luvun voi myös kirjoittaa.
-- Välilehdet: **Treenit** (nykyinen maksimi, seuraava penkkipäivä, viimeisimmät treenit), **Kehitys** (käyrä, treenitiheys, kaikki treenit, ennätykset), **Hall of Fame** ja **Kaverit**. Profiili aukeaa oikean yläkulman kirjaimesta.
+- Välilehdet: **Treenit** (arvioitu maksimi nyt, seuraava penkkipäivä, viimeisimmät treenit), **Kehitys** (käyrä, treenitiheys, kaikki treenit, ennätykset), **Hall of Fame** ja **Kaverit**. Profiili aukeaa oikean yläkulman kirjaimesta.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Nostetut kilot yhteensä (toistot × paino) jokaisessa tallennetussa treenissä ja kertyvänä summana lomakkeen alareunassa.
 - Tallennetun treenin voi muokata (sarjat, päivä, fiilis, muistiinpano ja muut liikkeet) tai poistaa. Molemmat voi perua heti ilmoituksesta.
@@ -40,9 +40,9 @@ Kuvissa on esimerkkitietoja.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai arvioitu maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
 - Penkkivuosi: jaettava kuva vuoden kiloista, treeneistä kuukausittain, treeniputkesta, raskaimmasta nostosta ja kehityksestä. Kortti näkyy Treenit-välilehdellä 27.12.–15.1. Vasta aloittanut saa oman version, jossa on tanko ja lähtötaso seuraavaan vuoteen. Rajat ovat `year.js`-tiedostossa.
-- Varmistajamuistutus lomakkeella, kun paino on vähintään 90 % nykyisestä maksimista. Nuorella on sen tilalla muistutus aikuisesta valvojasta.
+- Varmistajamuistutus lomakkeella, kun paino on vähintään 90 % tämänhetkisestä arvioidusta maksimista. Nuorella on sen tilalla muistutus aikuisesta valvojasta.
 - Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
-- Nykyinen maksimi: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
+- Arvioitu maksimi nyt: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
 - Tavoite-ennuste: suunta viimeisten 12 viikon ajalta ja arvio, milloin maksimitavoite täyttyy. Ennustetta ei anneta, jos suunta on tasainen, laskeva tai epäselvä.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
 - Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan. Tiedot ovat vapaaehtoisia eivätkä muuta maksimin laskentaa. Luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
@@ -111,7 +111,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `card.js` | Jaettavien kuvien pohja, ennätyskortti ja jakaminen |
 | `year.js` | Penkkivuosi: vuoden luvut, tekstit ja kuvan sisältö |
 | `challenge.js` | Kuukauden kaverihaasteen laskenta, säädettävät arvot tiedoston alussa |
-| `trend.js` | Nykyisen maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
+| `trend.js` | Tämänhetkisen arvioidun maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
 | `install.js` | Sovelluksen tallennus aloitusnäytölle, testit: `node --test` |

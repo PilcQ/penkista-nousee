@@ -1,12 +1,12 @@
 'use strict';
 
-/* Nykyinen maksimi ja tavoite-ennuste. Pelkkää laskentaa, ei sivun käsittelyä.
+/* Arvioitu maksimi nyt ja tavoite-ennuste. Pelkkää laskentaa, ei sivun käsittelyä.
 
    Syöte on lista treenien parhaista sarjoista: [{ date: 'VVVV-KK-PP', max: 1RM kiloina, reps }].
    Ajanjaksot ja painotukset ovat harkittuja lähtöarvoja, ja niitä voi säätää tästä. */
 
 const TREND = {
-  currentDays: 42,        // nykyinen maksimi: viimeiset 6 viikkoa
+  currentDays: 42,        // arvioitu maksimi nyt: viimeiset 6 viikkoa
   minCurrentDays: 3,      // treenipäiviä vähintään
   halfLifeDays: 14,       // kaksi viikkoa vanha tulos painaa puolet tämänpäiväisestä
   accurateReps: 10,       // tätä pidemmissä sarjoissa 1RM-arvio on epätarkempi
