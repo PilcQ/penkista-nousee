@@ -202,6 +202,7 @@ if (typeof document !== 'undefined') {
     if (!saveState()) { state = previous; return; }
     renderCare();
     renderBadges();
+    renderPeriods();
     window.syncAccount?.();
     if (undo) return;
     $('#care-dialog').close();
@@ -216,6 +217,7 @@ if (typeof document !== 'undefined') {
     if (!saveState()) { state = previous; return; }
     renderCare();
     renderBadges();
+    renderPeriods();
     window.syncAccount?.();
     celebrate(newBadges(oldBadges, getCardioBadges()), []);
   });
@@ -225,7 +227,7 @@ if (typeof document !== 'undefined') {
   // Ennen merkkejä tehty huolto mukaan kerran
   const oldMark = readSetting(CARE_DONE_KEY);
   if (oldMark !== null) {
-    if (isIsoDate(oldMark)) { state = addCare(state, [oldMark]); saveState(); renderBadges(); }
+    if (isIsoDate(oldMark)) { state = addCare(state, [oldMark]); saveState(); renderBadges(); renderPeriods(); }
     localStorage.removeItem(CARE_DONE_KEY);
   }
 

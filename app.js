@@ -691,6 +691,31 @@ function renderHero() {
   $('#ring-goal').textContent = `/ ${formatPlain(state.goal)} kg`;
 }
 
+/** Nostetut kilot, huollot ja aerobiset kuluvalta viikolta, kuukaudelta ja vuodelta.
+    Kovat väitteet jäävät pois kuten merkeistä. Huollon ja aerobisen määrä tulee näkyviin ensimmäisestä merkinnästä. */
+function renderPeriods() {
+  const today = toIsoDate();
+  const monday = mondayOf(today);
+  const sums = (items) => periodSums(items, monday, today);
+  const once = (dates) => dates.map((date) => ({ date, value: 1 }));
+  const lifted = sums(sortedSessions().filter((s) => !isImpossible(s)).map((s) => ({ date: s.date, value: totalWeight(s.sets) })));
+  const extras = [[careDays(), 'huolto', 'huoltoa'], [cardioDays(), 'aerobinen', 'aerobista']]
+    .filter(([dates]) => dates.length > 0)
+    .map(([dates, one, many]) => ({ counts: sums(once(dates)), one, many }));
+  const periods = [
+    ['week', `Viikko ${weekNumber(monday)}`],
+    ['month', parseIsoDate(today).toLocaleDateString('fi-FI', { month: 'long' })],
+    ['year', today.slice(0, 4)],
+  ];
+  $('#periods').hidden = trainingDays().length === 0 && extras.length === 0;
+  $('#periods-list').innerHTML = periods.map(([key, label]) => `
+    <div>
+      <dt>${label}</dt>
+      <dd class="periods-kg">${formatPlain(Math.round(lifted[key]))}<span class="sr-only"> kg</span></dd>
+      ${extras.map(({ counts, one, many }) => `<dd>${counts[key]} ${counts[key] === 1 ? one : many}</dd>`).join('')}
+    </div>`).join('');
+}
+
 /** Päivittää lomakkeen kentät input-muuttujan arvoihin. */
 function renderInputs() {
   for (const key of ['weight', 'reps']) {
@@ -1346,6 +1371,7 @@ function renderResults() {
   renderNextDay();
   window.renderSuggestion?.();   // guide.js latautuu tämän jälkeen
   renderHero();
+  renderPeriods();
   renderRecent();
   renderHistory();
   renderChart();
