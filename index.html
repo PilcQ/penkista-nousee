@@ -35,9 +35,10 @@
   <script defer src="sync.js?v=29"></script>
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=34"></script>
-  <script defer src="app.js?v=43"></script>
+  <script defer src="periods.js?v=45"></script>
+  <script defer src="app.js?v=45"></script>
   <script defer src="guide.js?v=22"></script>
-  <script defer src="care.js?v=31"></script>
+  <script defer src="care.js?v=45"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -53,7 +54,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=38">
+  <link rel="stylesheet" href="style.css?v=45">
   <link rel="stylesheet" href="themes.css?v=26">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -126,6 +127,12 @@
             </div>
             <a href="#kirjaa" id="first-lift" class="btn-hero mt-5" hidden><i data-lucide="plus"></i>Kirjaa ensimmäinen treeni</a>
           </article>
+
+          <!-- Kuluva viikko, kuukausi ja vuosi (periods.js) -->
+          <section id="periods" class="card" aria-labelledby="periods-title" hidden>
+            <h2 id="periods-title" class="sr-only">Nostetut kilot</h2>
+            <dl id="periods-list" class="periods"></dl>
+          </section>
 
           <!-- Kesken jäänyt treeni -->
           <a href="#kirjaa" id="draft-open" class="card draft-open" hidden><span class="min-w-0"><strong class="block">Treeni kesken</strong><span id="draft-text" class="text-sm text-muted"></span></span><i data-lucide="chevron-right"></i></a>
