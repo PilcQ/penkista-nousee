@@ -1251,7 +1251,7 @@ function renderChallenge() {
   $('#challenge-list').innerHTML = rows.map(hofRow).join('') + (note ? `<li class="row row-sub"><p>${note}</p></li>` : '');
 }
 
-/* ---------- Vertailu muihin nostajiin ---------- */
+/* ---------- Vertailut muihin ---------- */
 
 function renderPopulation(max) {
   const age = ageThisYear();
@@ -1284,23 +1284,71 @@ function renderPopulation(max) {
   $('#population-range').textContent = low === high ? '' : `Oletuksista riippuen ${low}–${high} %`;
 }
 
+/** Vertailukorttien valinnat. Ne muistetaan tällä laitteella. */
+const COMPARE_CHOICES = { lifters: ['gym', 'measured'], competitors: ['world', 'finland'] };
+const compareKey = (name) => `penkista-nousee:vertailu-${name}`;
+const compareChoice = Object.fromEntries(Object.entries(COMPARE_CHOICES).map(([name, choices]) => {
+  let saved = null;
+  try { saved = localStorage.getItem(compareKey(name)); } catch { /* tallennustila ei käytössä */ }
+  return [name, choices.includes(saved) ? saved : choices[0]];
+}));
+
+function setCompareChoice(name, value) {
+  compareChoice[name] = value;
+  try { localStorage.setItem(compareKey(name), value); } catch { /* valinta kestää tämän käynnin */ }
+  renderComparison();
+}
+
+const limitRow = (label, kg, max, badge) => `
+    <li class="row">
+      <span class="row-main">${label}</span>
+      ${max !== null && max >= kg ? badge : ''}
+      <span class="row-value">${formatKg(kg)} kg</span>
+    </li>`;
+// Prosenttirivi on pitkä, joten kapealla näytöllä merkkiin mahtuu vain ✓.
+const percentileRows = (limits, max) => [...limits].reverse()
+  .map(({ percentile, kg }) => limitRow(`Vahvempi kuin ${percentile}\u00a0%`, kg, max, '<span class="badge" role="img" aria-label="Ylitetty">✓</span>')).join('');
+
+/** Sijoitus prosenttirajoihin sanoina. group on muotoa "vertailuryhmästä", below sanotaan alimman rajan alla. */
+function percentileText(limits, max, group, below) {
+  const passed = limits.filter((l) => max >= l.kg);
+  const next = limits[passed.length];
+  return [
+    passed.length > 0 ? `Se on enemmän kuin noin ${passed.at(-1).percentile} prosentilla ${group}.` : below,
+    next ? `Seuraavaan rajaan on ${formatKg(Math.ceil((next.kg - max) * 10) / 10)} kg.` : '',
+  ].filter(Boolean).join(' ');
+}
+
+/** Vertailu muihin nostajiin: salikävijät tai tutkimuksessa mitatut nostajat. Valinta näkyy, kun kummastakin on lukuja. */
 function renderLevels(max) {
+  const age = ageThisYear();
+  const known = state.sex !== null && state.bodyWeight !== null && age !== null;
+  $('#levels-card').hidden = !known;
+  if (!known) return;
+
+  const gym = gymLimits(state.sex, age, state.bodyWeight);
   const levels = levelLimits();
-  $('#levels-card').hidden = state.sex === null || state.bodyWeight === null || ageThisYear() === null;
-  $('#levels-details').hidden = levels.length === 0;
+  const choice = gym === null ? 'measured' : levels.length === 0 ? 'gym' : compareChoice.lifters;
+  $('#levels-choice').hidden = gym === null || levels.length === 0;
+  document.querySelector(`input[name="lifters"][value="${choice}"]`).checked = true;
+  $('#levels-gym').hidden = choice !== 'gym';
+  $('#levels-measured').hidden = choice !== 'measured' || levels.length === 0;
+
+  const summary = $('#levels-summary');
+  if (choice === 'gym') {
+    summary.textContent = max === null ? 'Tallenna ensimmäinen nostosi, niin näet, mihin tuloksesi sijoittuu.'
+      : `Arvioitu maksimisi on ${formatKg(max)} kg. ${percentileText(gym, max, 'samanpainoisista salikävijöistä', 'Se jää vielä alimman rajan alle.')}`;
+    $('#levels-list').innerHTML = percentileRows(gym, max);
+    return;
+  }
   const passed = max === null ? [] : levels.filter((l) => max >= l.kg);
-  $('#levels-summary').textContent = levels.length === 0
+  summary.textContent = levels.length === 0
     ? 'Tähän vertailuun on mitattuja lukuja vain 16–64-vuotiaista.'
     : max === null ? 'Tallenna ensimmäinen nostosi, niin näet, mille tasolle tuloksesi yltää.'
     : passed.length === 0 ? `Arvioitu maksimisi on ${formatKg(max)} kg. Listan alin luku on ${formatKg(levels[0].kg)} kg.`
-    : passed[passed.length - 1].label === UNTRAINED.label ? `Arvioitu maksimisi ${formatKg(max)} kg ylittää treenaamattomien keskitason.`
-    : `Arvioitu maksimisi ${formatKg(max)} kg yltää tasolle ${passed[passed.length - 1].label}.`;
-  $('#levels-list').innerHTML = [...levels].reverse().map(({ label, kg }) => `
-    <li class="row">
-      <span class="row-main">${label}</span>
-      ${max !== null && max >= kg ? '<span class="badge">Ylitetty ✓</span>' : ''}
-      <span class="row-value">${formatKg(kg)} kg</span>
-    </li>`).join('');
+    : passed.at(-1).label === UNTRAINED.label ? `Arvioitu maksimisi ${formatKg(max)} kg ylittää treenaamattomien keskitason.`
+    : `Arvioitu maksimisi ${formatKg(max)} kg yltää tasolle ${passed.at(-1).label}.`;
+  $('#levels-list').innerHTML = [...levels].reverse().map(({ label, kg }) => limitRow(label, kg, max, '<span class="badge">Ylitetty ✓</span>')).join('');
   $('#levels-untrained-note').hidden = !levels.some((l) => l.label === UNTRAINED.label);
 }
 
@@ -1309,39 +1357,43 @@ function renderComparison() {
   // Tänä vuonna 18 täyttävä voi olla vielä 17, joten huomautus näytetään hänellekin.
   document.querySelectorAll('.youth-note').forEach((note) => { note.hidden = age === null || age > 18; });
 
-  const norm = normLimits();
   const { best } = getRecord();
-  renderLevels(best ? sessionMax(best) : null);
-  renderPopulation(best ? sessionMax(best) : null);
+  const max = best ? sessionMax(best) : null;
+  renderLevels(max);
+  renderPopulation(max);
+  renderCompetitors(max);
+}
+
+/** Vertailu kisanostajiin: kansainväliset tai suomalaiset. */
+function renderCompetitors(max) {
+  const age = ageThisYear();
+  const finnish = compareChoice.competitors === 'finland';
+  const world = normLimits();
+  const known = state.sex !== null && state.bodyWeight !== null && age !== null;
+  $('#compare-title').textContent = `Vertailu ${finnish ? 'suomalaisiin' : 'kansainvälisiin'} kisanostajiin`;
+  $('#compare-choice').hidden = world === null;
+  document.querySelector(`input[name="competitors"][value="${compareChoice.competitors}"]`).checked = true;
+
+  const norm = !finnish || !known ? world : finnishLimits(state.sex, age, state.bodyWeight);
   const summary = $('#compare-summary');
   $('#compare-details').hidden = norm === null;
   if (norm === null) {
-    summary.textContent = age !== null && age < NORMS[0].minAge
-      ? 'Alle 12-vuotiaille ei ole vertailulukuja.'
-      : 'Täytä yllä sukupuoli, syntymävuosi ja oma paino, niin näet, miten tuloksesi vertautuu kisanostajiin.';
+    summary.textContent = !known
+      ? 'Täytä yllä sukupuoli, syntymävuosi ja oma paino, niin näet, miten tuloksesi vertautuu kisanostajiin.'
+      : age < NORMS[0].minAge ? 'Alle 12-vuotiaille ei ole vertailulukuja.'
+      : 'Suomalaisista yli 79-vuotiaista kisanostajista on liian vähän tuloksia vertailuun.';
     return;
   }
 
-  const max = best ? sessionMax(best) : 0;
-  const passed = norm.limits.filter((l) => max >= l.kg);
-  const next = norm.limits[passed.length];
-  const parts = [];
-  if (!best) parts.push('Tallenna ensimmäinen nostosi, niin näet, mihin tuloksesi sijoittuu.');
-  else {
-    parts.push(`Arvioitu maksimisi on ${formatRatio(max / state.bodyWeight)} × oma painosi.`);
-    parts.push(passed.length > 0
-      ? `Se on enemmän kuin noin ${passed[passed.length - 1].percentile} prosentilla vertailuryhmästä.`
-      : 'Se jää vielä vertailun alimman rajan alle. Se on tavallista, koska mukana on vain kilpailijoita.');
-    if (next) parts.push(`Seuraavaan rajaan on ${formatKg(Math.ceil((next.kg - max) * 10) / 10)} kg.`);
-  }
-  summary.textContent = parts.join(' ');
-  $('#compare-group').textContent = `Vertailuryhmä: ${norm.label}`;
-  $('#compare-limits').innerHTML = [...norm.limits].reverse().map(({ percentile, kg }) => `
-    <li class="row">
-      <span class="row-main">Vahvempi kuin ${percentile} %</span>
-      ${best && max >= kg ? '<span class="badge">Ylitetty ✓</span>' : ''}
-      <span class="row-value">${formatKg(kg)} kg</span>
-    </li>`).join('');
+  summary.textContent = max === null ? 'Tallenna ensimmäinen nostosi, niin näet, mihin tuloksesi sijoittuu.'
+    : `Arvioitu maksimisi on ${formatRatio(max / state.bodyWeight)} × oma painosi. ${percentileText(norm.limits, max, 'vertailuryhmästä',
+      'Se jää vielä vertailun alimman rajan alle. Se on tavallista, koska mukana on vain kilpailijoita.')}`;
+  $('#compare-group').textContent = finnish
+    ? `Vertailuryhmä: ${(age < 18 ? YOUTH_LABELS : SEX_LABELS)[state.sex]}, ${norm.label}, ${norm.lifters}\u00a0nostajaa`
+    : `Vertailuryhmä: ${norm.label}`;
+  $('#compare-limits').innerHTML = percentileRows(norm.limits, max);
+  $('#compare-world').hidden = finnish;
+  $('#compare-finland').hidden = !finnish;
 }
 
 /* ---------- Profiili ---------- */
@@ -1881,6 +1933,11 @@ function bindEvents() {
 
   $('#export').addEventListener('click', exportData);
   $('#import').addEventListener('click', () => $('#import-file').click());
+  for (const name of Object.keys(COMPARE_CHOICES)) {
+    document.querySelectorAll(`input[name="${name}"]`).forEach((radio) => {
+      radio.addEventListener('change', () => setCompareChoice(name, radio.value));
+    });
+  }
   $('#import-file').addEventListener('change', async (e) => {
     const [file] = e.target.files;
     if (file) await importData(file);
