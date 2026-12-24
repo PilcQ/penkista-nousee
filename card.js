@@ -1,7 +1,7 @@
 'use strict';
 
-/* Jaettavat kuvat: ennätyskortti ja vuoden kooste (year.js). Käyttäjä näkee kuvan ennen jakamista.
-   Ladataan app.js:n ja year.js:n jälkeen. Kuva tehdään laitteessa, eikä sitä lähetetä palvelimelle.
+/* Jaettavat kuvat: ennätyskortti, vuoden kooste (year.js) ja Penkkisynttärit (birthday.js). Käyttäjä näkee kuvan ennen jakamista.
+   Ladataan app.js:n, year.js:n ja birthday.js:n jälkeen. Kuva tehdään laitteessa, eikä sitä lähetetä palvelimelle.
    Kuvassa on vain tulos, sovelluksen osoite ja nimi, jos käyttäjä valitsee sen näkyviin. */
 
 const CARD_LINK = 'www.kulppalabs.fi/penkki';   // lyhyt osoite, ohjaa sovellukseen
@@ -58,7 +58,7 @@ if (typeof window !== 'undefined') {
 
   const dialog = $('#card-dialog');
   const look = () => LOOKS[document.documentElement.dataset.theme ?? 'kirkas'];
-  let kind = 'record';    // 'record' = ennätyskortti, 'year' = vuoden kooste
+  let kind = 'record';    // avoinna oleva kuva (CARDS)
   let metric = 'lift';
   let file = null;        // valmis kuva: jakovalikko avautuu vain suoraan napautuksesta, joten kuva tehdään etukäteen
   let imageUrl = null;
@@ -87,7 +87,7 @@ if (typeof window !== 'undefined') {
     return Promise.race([loaded, new Promise((resolve) => { setTimeout(resolve, 2500); })]);
   }
 
-  /** Molempien kuvien pohja: tausta ja sovelluksen nimi. Palauttaa piirtovälineet. */
+  /** Kaikkien kuvien pohja: tausta ja sovelluksen nimi. Palauttaa piirtovälineet. */
   function prepareCanvas(canvas, style, { titleY, titleSize, glowY }) {
     const { width, height } = CARD_SIZE;
     canvas.width = width;
@@ -157,13 +157,30 @@ if (typeof window !== 'undefined') {
       ctx.textAlign = 'center';
     };
     const barbell = (weight, y) => drawBarbell(ctx, platesPerSide(weight), middle, y, box);
+    const panel = 'rgba(255, 255, 255, .08)';
+    /** Kuvan aihe värillisellä pohjalla */
+    const pill = (text, y) => {
+      ctx.font = `${style.weight} 54px "${style.font}", system-ui, sans-serif`;
+      const w = ctx.measureText(text).width + 96;
+      ctx.fillStyle = fill(style.badge, 0, width);
+      box(middle - w / 2, y, w, 96, Math.min(style.radius, 48));
+      line(text, y + 67, 54, { weight: style.weight, color: style.onBadge });
+    };
+    /** Laatikko, jossa on arvo ja selite */
+    const tile = ([value, label], x, y, w, size) => {
+      const at = { x: x + w / 2, max: w - 40 };
+      ctx.fillStyle = panel;
+      box(x, y, w, 168, Math.min(style.radius, 32));
+      line(value, y + 86, size, { ...at, weight: style.weight, font: style.title });
+      line(label, y + 138, 38, { ...at, color: style.muted });
+    };
     /** Sovelluksen osoite */
     const link = (y) => {
       ctx.fillStyle = fill(style.accent, 120, width - 120);
       box(120, y, width - 240, 124, Math.min(style.radius, 62));
       line(CARD_LINK, y + 80, 54, { weight: style.weight, color: style.onAccent, max: width - 320 });
     };
-    return { ctx, fill, box, line, amount, barbell, link };
+    return { ctx, fill, box, line, pill, tile, panel, amount, barbell, link };
   }
 
   function drawRecord({ ctx, fill, box, line, amount, barbell, link }, weight, texts, style) {
@@ -235,13 +252,43 @@ if (typeof window !== 'undefined') {
   };
   const setStatus = (text) => { $('#card-status').textContent = text; };
 
+  // Kuvat: sisältö, tekstit, pohjan mitat, piirto, tiedoston nimi ja kuvauksen yksityiskohdat
+  const tileTexts = ({ tiles }) => tiles.map((tile) => tile.join(' '));
+  const CARDS = {
+    record: {
+      content: () => cardRecord(metric),
+      texts: (record, name) => cardTexts({ ...record, name }),
+      base: { titleY: 330, titleSize: 76, glowY: 900 },
+      draw: (brush, record, texts, style) => drawRecord(brush, record.set.weight, texts, style),
+      file: () => 'penkista-nousee-ennatys',
+      details: ({ basis, gain }) => [basis, gain],
+    },
+    year: {
+      content: () => getYearSummary(),
+      texts: (summary, name) => yearTexts(summary, name),
+      base: { titleY: 300, titleSize: 58, glowY: 640 },
+      draw: (...args) => drawYearCard(...args),
+      file: ({ year }) => `penkkivuosi-${year}`,
+      details: (texts) => [texts.comparison, ...tileTexts(texts), texts.start?.join(', ')],
+    },
+    birthday: {
+      content: () => getBirthdaySummary(),
+      texts: (summary, name) => birthdayTexts(summary, name),
+      base: { titleY: 300, titleSize: 58, glowY: 700 },
+      draw: (brush, summary, texts, style) => drawBirthdayCard(brush, texts, style),
+      file: ({ years }) => `penkkisynttarit-${years}`,
+      details: (texts) => [texts.time, texts.comparison, ...tileTexts(texts)],
+    },
+  };
+
   async function renderCard() {
-    const content = kind === 'year' ? getYearSummary() : cardRecord(metric);
+    const card = CARDS[kind];
+    const content = card.content();
     if (content === null) { dialog.close(); return; }
     const turn = drawing += 1;
     const style = look();
     const name = $('#card-show-name').checked ? state.name : '';
-    const texts = kind === 'year' ? yearTexts(content, name) : cardTexts({ ...content, name });
+    const texts = card.texts(content, name);
     file = null;
     $('#card-share').disabled = $('#card-save').disabled = true;
     await loadFonts(style, `${Object.values(texts).flat(2).join('')}${CARD_LINK}PENKISTÄ NOUSEE Penkistä kg`);
@@ -249,20 +296,18 @@ if (typeof window !== 'undefined') {
     const canvas = document.createElement('canvas');
     let blob = null;
     try {
-      if (kind === 'year') drawYearCard(prepareCanvas(canvas, style, { titleY: 300, titleSize: 58, glowY: 640 }), content, texts, style);
-      else drawRecord(prepareCanvas(canvas, style, { titleY: 330, titleSize: 76, glowY: 900 }), content.set.weight, texts, style);
+      card.draw(prepareCanvas(canvas, style, card.base), content, texts, style);
       blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/png'); });
     } catch (error) {
       console.error('Kuvan piirto epäonnistui', error);
     }
     if (turn !== drawing) return;
     if (blob === null) { setStatus('Kuvan teko ei onnistunut tällä selaimella.'); return; }
-    file = new File([blob], kind === 'year' ? `penkkivuosi-${content.year}.png` : 'penkista-nousee-ennatys.png', { type: 'image/png' });
+    file = new File([blob], `${card.file(content)}.png`, { type: 'image/png' });
     if (imageUrl !== null) URL.revokeObjectURL(imageUrl);
     imageUrl = URL.createObjectURL(blob);
     $('#card-image').src = imageUrl;
-    const details = kind === 'year' ? [texts.comparison, ...texts.tiles.map((tile) => tile.join(' ')), texts.start?.join(', ')] : [texts.basis, texts.gain];
-    $('#card-image').alt = `Jaettava kuva: ${[texts.badge, `${texts.value} kg`, texts.title, ...details, texts.name, CARD_LINK].filter(Boolean).join(', ')}`;
+    $('#card-image').alt = `Jaettava kuva: ${[texts.badge, `${texts.value} kg`, texts.title, ...card.details(texts), texts.name, CARD_LINK].filter(Boolean).join(', ')}`;
     $('#card-share').hidden = !canShare();
     // Tietokoneella tallennus on pääpainike, kun jakovalikkoa ei ole.
     $('#card-save').className = canShare() ? 'btn-secondary' : 'btn-primary';
@@ -328,6 +373,11 @@ if (typeof window !== 'undefined') {
   window.openYearCard = () => {
     const summary = getYearSummary();
     if (summary !== null) openDialog('year', `Penkkivuosi ${summary.year}`);
+  };
+
+  /** Avaa synttärikuvan (birthday.js). */
+  window.openBirthdayCard = () => {
+    if (getBirthdaySummary() !== null) openDialog('birthday', 'Penkkisynttärit');
   };
 
   document.querySelectorAll('input[name="card-metric"]').forEach((radio) => {

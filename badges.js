@@ -20,12 +20,17 @@
    Uusivuosi on yksi juhla, vaikka sen väli (30.12.–3.1.) ylittää vuodenvaihteen.
    Teemapäivän merkin saa samoin, mutta vain oikeana päivänä.
 
+   Penkkisynttärit saa treenistä, jonka tekee viikon sisällä siitä, kun käytön aloituksesta on täynnä vuosi tai useampi
+   (birthdayWindow). Sen numero kertoo vuodet eikä kertoja, joten väliin jäänyt vuosi näkyy numerossa.
+
    Syöte on lista treeneistä vanhimmasta uusimpaan:
      { id: treenin tunniste, date: 'VVVV-KK-PP', week: viikon järjestysnumero, max: paras 1RM, total: nostetut kilot,
-       bodyWeight: oma paino tai null, morning: true, jos treeni alkoi ennen klo 10, holidays: treenin päivän juhlat (holidaysOn) } */
+       bodyWeight: oma paino tai null, morning: true, jos treeni alkoi ennen klo 10, holidays: treenin päivän juhlat (holidaysOn),
+       birthday: täyttyneet vuodet, jos treeni on synttäriviikolla, muuten null (birthdayYears) } */
 
 const BADGES = [
   { id: 'morning', kind: 'morning', target: 1, emoji: '🐦', name: 'Aamuvirkku', hint: 'Treenin alku ennen klo\u00a010' },
+  { id: 'birthday', kind: 'birthday', target: 1, emoji: '🎂', name: 'Penkki\u00adsynttärit' },
   { id: 'kg40', kind: 'weight', target: 40, emoji: '🥉', name: '40 kg' },
   { id: 'kg60', kind: 'weight', target: 60, emoji: '🥈', name: '60 kg' },
   { id: 'kg80', kind: 'weight', target: 80, emoji: '🥇', name: '80 kg' },
@@ -161,6 +166,41 @@ function openHoliday(badges, today, nextDay) {
     .sort((a, b) => a.to.localeCompare(b.to))[0] ?? null;
 }
 
+/* ---------- Penkkisynttärit ---------- */
+
+const RELEASED = '2026-12-23';   // sovelluksen julkaisu: sitä vanhempi tallennushetki on väärin käyvästä kellosta tai puuttuu (0)
+const BIRTHDAY_DAYS = 7;         // synttäripäivä ja kuusi seuraavaa
+
+/** Käytön aloituspäivä treenien tallennushetkistä (ms), tai null. Jälkikäteen lisätty vanha treeni ei aikaista sitä. */
+function birthdayStart(savedTimes) {
+  const days = savedTimes.map((ms) => { const d = new Date(ms); return isoDay(d.getFullYear(), d.getMonth() + 1, d.getDate()); });
+  return days.filter((day) => day >= RELEASED).sort()[0] ?? null;
+}
+
+/** Synttäriviikko { years, from, to }, joka on käynnissä päivänä `date` tai alkaa seuraavaksi.
+    Karkauspäivänä aloittaneen vuosi täyttyy tavallisena vuonna 1.3. */
+function birthdayWindow(start, date) {
+  const [year, month, day] = start.split('-').map(Number);
+  for (let years = 1; ; years += 1) {
+    const to = isoDay(year + years, month, day + BIRTHDAY_DAYS - 1);
+    if (to >= date) return { years, from: isoDay(year + years, month, day), to };
+  }
+}
+
+/** Montako vuotta täyttyi, jos `date` on synttäriviikolla, muuten null. */
+function birthdayYears(start, date) {
+  if (start === null) return null;
+  const { years, from } = birthdayWindow(start, date);
+  return from <= date ? years : null;
+}
+
+/** Käynnissä oleva synttäriviikko, jos sen merkkiä ei ole vielä saatu, muuten null. */
+function openBirthday(badges, start, today) {
+  if (birthdayYears(start, today) === null) return null;
+  const week = birthdayWindow(start, today);
+  return badges.find((b) => b.kind === 'birthday').date >= week.from ? null : week;
+}
+
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino
 
 /** Peräkkäiset treeniviikot. `current` on 0, kun viime viikko jäi väliin: kesken oleva viikko ei vielä katkaise putkea. */
@@ -177,9 +217,10 @@ function weekStreak(weeks, thisWeek) {
 }
 
 /** Treenimerkit: { ...merkki, value: tilanne nyt tai null, dates: ansaitut päivät,
-    sessionIds: samassa järjestyksessä treenit, joista merkki tuli, count: montako kertaa, date: viimeisin ansaittu päivä tai null }. */
+    sessionIds: samassa järjestyksessä treenit, joista merkki tuli,
+    numbers: samoin merkin numerot (1, 2, 3... tai synttäreissä vuodet), count: viimeisin numero, muuten 0, date: viimeisin ansaittu päivä tai null }. */
 function badgeProgress(sessions) {
-  const now = { weight: 0, body: null, streak: 0, total: 0, morning: 0, holiday: 0, theme: 0 };
+  const now = { weight: 0, body: null, streak: 0, total: 0, morning: 0, holiday: 0, theme: 0, birthday: 0 };
   const earned = Object.fromEntries(BADGES.map((b) => [b.id, []]));   // treenit, joista merkki tuli
   const base = {};   // kehitysmerkin lähtötaso: ensimmäinen treenipäivä tai tulos, jolla merkki viimeksi tuli
   const value = ({ id, kind }) => (kind === 'growth' ? (base[id] ? (now.weight / base[id] - 1) * 100 : 0) : now[kind]);
@@ -208,6 +249,10 @@ function badgeProgress(sessions) {
         if (session.morning && earned[id].at(-1)?.date !== session.date) now.morning = earned[id].push(session);
         continue;
       }
+      if (kind === 'birthday') {
+        if (session.birthday && earned[id].at(-1)?.birthday !== session.birthday) earned[id].push(session);
+        continue;
+      }
       if (kind === 'holiday' || kind === 'theme') {
         const holiday = session.holidays?.find((h) => h.id === id);
         const last = earned[id].at(-1)?.date ?? '';
@@ -220,14 +265,18 @@ function badgeProgress(sessions) {
       if (kind === 'growth') base[id] = now.weight;
     }
   }
-  return BADGES.map((badge) => ({
-    ...badge,
-    value: value(badge),
-    dates: earned[badge.id].map((s) => s.date),
-    sessionIds: earned[badge.id].map((s) => s.id),
-    count: earned[badge.id].length,
-    date: earned[badge.id].at(-1)?.date ?? null,
-  }));
+  return BADGES.map((badge) => {
+    const numbers = earned[badge.id].map((s, i) => (badge.kind === 'birthday' ? s.birthday : i + 1));
+    return {
+      ...badge,
+      value: value(badge),
+      dates: earned[badge.id].map((s) => s.date),
+      sessionIds: earned[badge.id].map((s) => s.id),
+      numbers,
+      count: numbers.at(-1) ?? 0,
+      date: earned[badge.id].at(-1)?.date ?? null,
+    };
+  });
 }
 
 /** Huolto- tai aerobisen merkit (badges) samassa muodossa. days: { date, week } vanhimmasta uusimpaan, today samoin.
@@ -284,7 +333,7 @@ const unseenBadges = (badges, seen, since) => badges.filter((b) => b.date !== nu
 function sessionBadges(badges) {
   const result = new Map();
   for (const badge of badges) {
-    badge.sessionIds.forEach((id, i) => result.set(id, [...(result.get(id) ?? []), { ...badge, count: i + 1 }]));
+    badge.sessionIds.forEach((id, i) => result.set(id, [...(result.get(id) ?? []), { ...badge, count: badge.numbers[i] }]));
   }
   return result;
 }
@@ -321,4 +370,4 @@ function badgeRows(names) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
