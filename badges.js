@@ -288,7 +288,7 @@ function badgeGroups(days, gap) {
   return groups.map((group) => ({ ...group, count: group.days.reduce((sum, day) => sum + day.badges.length, 0) }));
 }
 
-const ROW_LENGTH = 46;   // merkkejä rivillä, jotta kaavion selite mahtuu 360 pikselin näytölle
+const ROW_LENGTH = 48;   // merkkejä rivillä, jotta kaavion selite mahtuu 360 pikselin näytölle
 
 /** Merkkien nimet kaavion selitteen riveinä: kaksi rivillä, jos ne mahtuvat. */
 function badgeRows(names) {
