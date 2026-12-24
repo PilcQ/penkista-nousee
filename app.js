@@ -345,6 +345,7 @@ const getBadges = () => badgeProgress(sortedSessions()
     total: totalWeight(s.sets),
     bodyWeight: s.bodyWeight ?? state.bodyWeight,   // vanhoista treeneistä puuttuu
     morning: s.morning ?? morningStart(s.date, s.createdAt) === true,
+    holiday: holidayOn(s.date),
   })));
 
 /** Raskaimman noston päivä ja parannus edelliseen ennätykseen kiloina (null, jos ennätys on ensimmäinen). */
@@ -483,12 +484,22 @@ const REST_REASONS = {
   frequent: 'Treenejä on kertynyt tiheään',
 };
 
+/** Juhlapyhän aikana rivi merkistä, jota ei ole vielä saatu (badges.js). */
+function renderHoliday(today) {
+  const holiday = openHoliday(getBadges(), today);
+  $('#holiday-open').hidden = holiday === null;
+  if (holiday === null) return;
+  const last = parseIsoDate(holiday.to).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
+  $('#holiday-text').textContent = `${holiday.emoji} ${holiday.name}: treenaa ${holiday.to === today ? 'vielä tänään' : `viimeistään\u00a0${last}`}`;
+}
+
 function renderNextDay() {
   const days = trainingDays();
   $('#next-day').hidden = days.length === 0;
   window.renderCare?.();   // välipäivän huolto (care.js)
   if (days.length === 0) return;
   const today = toIsoDate();
+  renderHoliday(today);
   const { date, reason } = nextTrainingDay(days, today);
   const inDays = daysBetween(today, date);
   const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
@@ -588,12 +599,15 @@ function renderBadges() {
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#tile-badges').textContent = count;
-  // Aamuvirkku viimeisenä, jotta muut merkit pysyvät kolmen riveinä aiheittain.
-  const shown = [...badges.filter((b) => b.kind !== 'morning'), ...badges.filter((b) => b.kind === 'morning')];
-  $('#badges').innerHTML = shown.map((badge) => badgeItem(badge,
+  const list = (shown) => shown.map((badge) => badgeItem(badge,
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
+      : badge.kind === 'holiday' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
+  // Aamuvirkku viimeisenä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ovat oman otsikon alla.
+  const ofKind = (kind) => badges.filter((b) => b.kind === kind);
+  $('#badges').innerHTML = list([...badges.filter((b) => b.kind !== 'morning' && b.kind !== 'holiday'), ...ofKind('morning')]);
+  $('#holiday-badges').innerHTML = list(ofKind('holiday'));
 
   // Lähimpänä oleva merkki. Painorajaa ei tarjota tavoitteeksi, jottei se houkuttele kokeilemaan maksimia.
   const next = badges.filter((b) => b.date === null && (b.kind === 'streak' || b.kind === 'total'))
@@ -855,7 +869,7 @@ function chartBadgeGroups({ chartArea, scales }, days) {
   return badgeGroups(days.map((day) => ({ ...day, x: inside(scales.x.getPixelForValue(day.time)) })), 2 * BADGE_RADIUS + 8);
 }
 
-/** Kaavion selitteeseen pisteen kohdalla olevan ryhmän merkit, kaksi rivillä. Lähekkäiset treenipäivät ovat niin tiheässä,
+/** Kaavion selitteeseen pisteen kohdalla olevan ryhmän merkit. Lähekkäiset treenipäivät ovat niin tiheässä,
     että merkin alla oleva päiväkin kelpaa. Jos merkit ovat eri päiviltä, otsikossa on aikaväli. */
 function badgeLines(target, days, time) {
   const x = target.scales.x.getPixelForValue(time);
@@ -865,7 +879,7 @@ function badgeLines(target, days, time) {
   const [from, to] = [group.days[0], group.days[group.days.length - 1]].map((day) => formatDate(toIsoDate(new Date(day.time))));
   const names = group.days.flatMap((day) => day.badges.map(({ emoji, name, count }) => `${emoji} ${name}${count > 1 ? ` (${count}.)` : ''}`));
   const title = `${names.length === 1 ? 'Merkki' : 'Merkit'} ${from === to ? from : `${from}–${to}`}`;
-  return [title, ...names.flatMap((name, i) => (i % 2 === 0 ? [names.slice(i, i + 2).join('   ')] : []))];
+  return [title, ...badgeRows(names)];
 }
 
 /** Piirtää ansaitut merkit arvioidun maksimin käyrän yläpuolelle, selitteen alle. */

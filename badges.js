@@ -16,9 +16,12 @@
 
    Aamuvirkun saa jokaisesta päivästä, jona treeni on aloitettu ennen klo 10. Saman päivän treenit ovat yksi käynti.
 
+   Juhlapyhän merkin saa yhdestä treenistä, joka on enintään 2 päivän päässä juhlasta, kerran kussakin juhlassa.
+   Uusivuosi on yksi juhla, vaikka sen väli (30.12.–3.1.) ylittää vuodenvaihteen.
+
    Syöte on lista treeneistä vanhimmasta uusimpaan:
      { id: treenin tunniste, date: 'VVVV-KK-PP', week: viikon järjestysnumero, max: paras 1RM, total: nostetut kilot,
-       bodyWeight: oma paino tai null, morning: true, jos treeni alkoi ennen klo 10 } */
+       bodyWeight: oma paino tai null, morning: true, jos treeni alkoi ennen klo 10, holiday: juhla treenin päivänä (holidayOn) tai null } */
 
 const BADGES = [
   { id: 'morning', kind: 'morning', target: 1, emoji: '🐦', name: 'Aamuvirkku', hint: 'Treenin alku ennen klo\u00a010' },
@@ -38,6 +41,12 @@ const BADGES = [
   { id: 'car', kind: 'total', target: 1500, emoji: '🚗', name: 'Auton verran' },
   { id: 'elephant', kind: 'total', target: 5000, emoji: '🐘', name: 'Norsun verran' },
   { id: 'truck', kind: 'total', target: 76000, emoji: '🚛', name: 'Rekan verran' },
+  { id: 'newyear', kind: 'holiday', target: 1, emoji: '🎆', name: 'Uuden vuoden startti' },
+  { id: 'easter', kind: 'holiday', target: 1, emoji: '🐣', name: 'Pääsiäis\u00admuna' },
+  { id: 'mayday', kind: 'holiday', target: 1, emoji: '🎈', name: 'Vappu\u00adpumppi' },
+  { id: 'midsummer', kind: 'holiday', target: 1, emoji: '🌞', name: 'Juhannus\u00adnosto' },
+  { id: 'independence', kind: 'holiday', target: 1, emoji: '🇫🇮', name: 'Itsenäinen suoritus' },
+  { id: 'christmas', kind: 'holiday', target: 1, emoji: '🎅', name: 'Joulu\u00adpunnerrus' },
 ];
 
 // Tunnisteet ovat samat kuin tietokannassa. hint kertoo, mistä merkin saa.
@@ -78,6 +87,67 @@ function morningStart(date, savedAt) {
   return hour < MORNING_END ? true : null;
 }
 
+/* ---------- Juhlapyhät ---------- */
+
+const HOLIDAY_MARGIN = 2;   // päiviä ennen juhlaa ja sen jälkeen
+const isoDay = (year, month, day) => new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+
+/** Pääsiäissunnuntai gregoriaanisessa kalenterissa (Meeus–Jones–Butcher). */
+function easterSunday(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return [Math.floor(n / 31), (n % 31) + 1];
+}
+
+/** Juhannuspäivä on 20.–26.6. osuva lauantai. */
+const midsummerDay = (year) => [6, 26 - (new Date(Date.UTC(year, 5, 26)).getUTCDay() + 1) % 7];
+
+// Juhlan kuukausi ja päivä
+const HOLIDAYS = {
+  newyear: () => [1, 1],
+  easter: easterSunday,
+  mayday: () => [5, 1],
+  midsummer: midsummerDay,
+  independence: () => [12, 6],
+  christmas: () => [12, 25],
+};
+
+/** Juhlan väli { from, to }, joka on käynnissä päivänä `date` tai alkaa seuraavaksi. */
+function holidayWindow(id, date) {
+  for (let year = Number(date.slice(0, 4)); ; year += 1) {
+    const [month, day] = HOLIDAYS[id](year);
+    const to = isoDay(year, month, day + HOLIDAY_MARGIN);
+    if (to >= date) return { from: isoDay(year, month, day - HOLIDAY_MARGIN), to };
+  }
+}
+
+/** Päivän juhla { id, from, to } tai null. */
+function holidayOn(date) {
+  for (const id of Object.keys(HOLIDAYS)) {
+    const { from, to } = holidayWindow(id, date);
+    if (from <= date) return { id, from, to };
+  }
+  return null;
+}
+
+/** Aikaväli lyhyesti: 26.–30.3. tai 30.12.–3.1. */
+function holidaySpan({ from, to }) {
+  const [[fromMonth, fromDay], [toMonth, toDay]] = [from, to].map((iso) => iso.split('-').slice(1).map(Number));
+  return `${fromDay}.${fromMonth === toMonth ? '' : `${fromMonth}.`}–${toDay}.${toMonth}.`;
+}
+
+/** Käynnissä olevan juhlan merkki { ...merkki, from, to }, jos sitä ei ole vielä saatu tässä juhlassa. Muuten null. */
+function openHoliday(badges, today) {
+  const holiday = holidayOn(today);
+  const badge = holiday && badges.find((b) => b.id === holiday.id);
+  return !badge || badge.date >= holiday.from ? null : { ...badge, ...holiday };
+}
+
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino
 
 /** Peräkkäiset treeniviikot. `current` on 0, kun viime viikko jäi väliin: kesken oleva viikko ei vielä katkaise putkea. */
@@ -96,7 +166,7 @@ function weekStreak(weeks, thisWeek) {
 /** Treenimerkit: { ...merkki, value: tilanne nyt tai null, dates: ansaitut päivät,
     sessionIds: samassa järjestyksessä treenit, joista merkki tuli, count: montako kertaa, date: viimeisin ansaittu päivä tai null }. */
 function badgeProgress(sessions) {
-  const now = { weight: 0, body: null, streak: 0, total: 0, morning: 0 };
+  const now = { weight: 0, body: null, streak: 0, total: 0, morning: 0, holiday: 0 };
   const earned = Object.fromEntries(BADGES.map((b) => [b.id, []]));   // treenit, joista merkki tuli
   const base = {};   // kehitysmerkin lähtötaso: ensimmäinen treenipäivä tai tulos, jolla merkki viimeksi tuli
   const value = ({ id, kind }) => (kind === 'growth' ? (base[id] ? (now.weight / base[id] - 1) * 100 : 0) : now[kind]);
@@ -123,6 +193,11 @@ function badgeProgress(sessions) {
       }
       if (kind === 'morning') {
         if (session.morning && earned[id].at(-1)?.date !== session.date) now.morning = earned[id].push(session);
+        continue;
+      }
+      if (kind === 'holiday') {
+        const last = earned[id].at(-1)?.date ?? '';
+        if (session.holiday?.id === id && last < session.holiday.from) earned[id].push(session);
         continue;
       }
       if (kind !== 'growth' && earned[id].length > 0) continue;
@@ -167,14 +242,14 @@ const eventProgress = (awards, friendCount) => EVENT_BADGES.map((badge) => ({
 }));
 
 /** Merkit kavereille lähetettävänä listana. Monesti saadusta on mukana myös muoto growth10x3,
-    jota vanha sovellusversio ei tunne. Oman painon merkistä voisi päätellä painon, joten sitä ei jaeta. */
+    jota vanha sovellusversio ei tunne. Juhlapyhistä lähtee vain jälkimmäinen, koska palvelin ottaa enintään 50 tunnistetta. Oman painon merkistä voisi päätellä painon, joten sitä ei jaeta. */
 const badgeCodes = (badges) => badges.filter((b) => b.count > 0 && b.id !== 'body')
-  .flatMap((b) => (b.count > 1 ? [b.id, `${b.id}x${b.count}`] : [b.id]));
+  .flatMap((b) => (b.count === 1 ? [b.id] : b.kind === 'holiday' ? [`${b.id}x${b.count}`] : [b.id, `${b.id}x${b.count}`]));
 
 /** Kaverin merkit listasta: [{ ...merkki, count }]. */
 function badgesFromCodes(codes) {
   const times = new Map((codes ?? []).map((code) => code.split('x')).filter(([, n]) => n > 1).map(([id, n]) => [id, Number(n)]));
-  return [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].filter((b) => codes?.includes(b.id)).map((b) => ({ ...b, count: times.get(b.id) ?? 1 }));
+  return [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].filter((b) => codes?.includes(b.id) || times.has(b.id)).map((b) => ({ ...b, count: times.get(b.id) ?? 1 }));
 }
 
 /** Merkit, jotka on saatu edellisen tilanteen jälkeen, ensimmäistä kertaa tai uudelleen. */
@@ -213,8 +288,23 @@ function badgeGroups(days, gap) {
   return groups.map((group) => ({ ...group, count: group.days.reduce((sum, day) => sum + day.badges.length, 0) }));
 }
 
+const ROW_LENGTH = 48;   // merkkejä rivillä, jotta kaavion selite mahtuu 360 pikselin näytölle
+
+/** Merkkien nimet kaavion selitteen riveinä: kaksi rivillä, jos ne mahtuvat. */
+function badgeRows(names) {
+  const rows = [];
+  let single = false;   // onko viimeisellä rivillä yksi nimi
+  for (const name of names) {
+    const pair = `${rows.at(-1)}   ${name}`;
+    single = !(single && [...pair].length <= ROW_LENGTH);
+    if (single) rows.push(name);
+    else rows[rows.length - 1] = pair;
+  }
+  return rows;
+}
+
 /** Onko paino niin lähellä omaa maksimia, että varmistaja on tarpeen. */
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayOn, holidaySpan, openHoliday, badgeRows };
