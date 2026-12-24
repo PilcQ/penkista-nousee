@@ -53,7 +53,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
   <link rel="stylesheet" href="themes.css?v=26">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -477,6 +477,9 @@
       </div>
     </section>
 
+    <!-- Käyttäjämäärä (users.js) -->
+    <p id="users" class="users" hidden></p>
+
     <!-- Tekijä ja tuki, joka välilehden alla. Samat kuin Sveitsin rinteet -sovelluksessa. -->
     <footer class="signature">
       <a class="signature-round" href="https://www.kulppalabs.fi/" target="_blank" rel="noopener"><img src="icons/kulppa-labs.svg" alt="Kulppa Labs" width="34" height="34"></a>
@@ -676,6 +679,9 @@
 
   <!-- Sovelluksen tallentaminen aloitusnäytölle. Ladataan app.js:n jälkeen. -->
   <script defer src="install.js?v=9"></script>
+
+  <!-- Käyttäjämäärä sivun alareunassa -->
+  <script defer src="users.js?v=1"></script>
   <noscript><p class="p-4">Penkistä Nousee tarvitsee JavaScriptin toimiakseen.</p></noscript>
 </body>
 </html>

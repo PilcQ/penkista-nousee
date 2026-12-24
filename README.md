@@ -96,6 +96,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `sw.js` | Käyttö ilman verkkoa. Tiedostoluettelo luetaan `index.html`:stä |
 | `vendor/` | Kirjastot ja fontit lisensseineen. Versio on tiedoston nimessä |
 | `social.js` | Tilit, kutsulinkit ja kaverit |
+| `users.js` | Käyttäjämäärä sivun alareunassa |
 | `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
 | `themes.css` | Ulkoasujen Neonyö ja Raakarauta värit, fontit ja koristeet. Kirkkaan arvot ovat `style.css`:n alussa |
@@ -129,6 +130,8 @@ Uudet kaverit, tulokset ja vahvistukset haetaan 5 sekunnin välein, kun sovellus
 
 Koodi on tiedostossa `social.js` ja tietokanta kansiossa `supabase/migrations`. Tietokantana on Supabase-projekti `sveitsi-rinteet-app`, jossa tällä sovelluksella on oma skeema `penkki`. Sovellus käyttää sitä vain `penkki_*`-funktioiden kautta.
 
+Sivun alareunassa näkyy, monellako laitteella sovellusta on käytetty viimeisen 7 päivän aikana (`users.js`). Laite luo satunnaisen tunnisteen ja kirjaa käynnin enintään kerran päivässä. Tunnistetta ei yhdistetä tiliin. Sama ihminen puhelimella ja tietokoneella on kaksi käyttäjää.
+
 Google-kirjautumisen asetukset:
 
 1. Tee [Google Cloudissa](https://console.cloud.google.com/auth/clients) OAuth-tunniste tyyppiä **Web application**. Lisää kohtaan **Authorized redirect URIs** osoite `https://ucdpjogkfwougtswreta.supabase.co/auth/v1/callback`.
@@ -145,4 +148,4 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Testit peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Käyttäjämäärän testaa `tests/penkki_user_counter.sql`. Testit peruvat kaikki tekemänsä muutokset.
