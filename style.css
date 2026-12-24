@@ -111,7 +111,7 @@ button { cursor: pointer; }
   font-weight: 600;
 }
 
-.youth-note {
+.youth-note, .care-warning {
   padding: .75rem .875rem;
   border-radius: 12px;
   background: var(--notice);
@@ -366,6 +366,16 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .rest-timer strong { font-size: 1.625rem; font-weight: 800; }
 .rest-timer.done strong { margin-right: auto; font-size: 1.125rem; }
 .rest-timer button { min-height: 44px; padding: 0 .875rem; border-radius: 10px; background: rgba(255, 255, 255, .14); font-weight: 700; }
+
+/* Välipäivän huollon piirrokset (care.js) */
+.care-drawing { width: 100%; height: 112px; padding: .375rem; border-radius: 12px; background: var(--canvas); }
+.care-drawing path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.care-body { stroke: var(--muted); stroke-width: 8; }
+.care-head { fill: var(--muted); }
+.care-move { stroke: var(--accent); stroke-width: 8; }
+.care-thing { stroke: var(--ink); stroke-width: 4; }
+.care-floor { stroke: var(--field-line); stroke-width: 2; }
+.care-next { stroke: var(--ink); stroke-width: 2.5; }
 
 /* Uuden merkin juhla */
 .celebrate { max-height: calc(100dvh - 2rem); overflow: hidden auto; text-align: center; }

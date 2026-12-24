@@ -1,0 +1,98 @@
+'use strict';
+
+/* Välipäivän huolto: kolme kevyttä liikettä lepopäivälle. Rivi näkyy "Seuraava hyvä penkkipäivä" -kortissa vain
+   lepopäivinä, eikä huolto vaikuta viikkoputkeen, merkkeihin tai ehdotuksiin.
+
+   Pääpaino on yläselässä ja lapojen hallinnassa: mallinnuksessa lapojen veto taakse vähensi olkapään kuormaa
+   penkissä (https://pubmed.ncbi.nlm.nih.gov/38974522/). Venytys on vapaaehtoinen, koska sen ei ole osoitettu
+   nopeuttavan palautumista (https://pmc.ncbi.nlm.nih.gov/articles/PMC8133317/, näyttö hyvin epävarmaa).
+   Liikkeiden valinta ja toistomäärät ovat harkittuja lähtöarvoja, eivät tutkimustuloksia.
+
+   Valinta ja merkintä muistetaan vain tällä laitteella. */
+
+/* Piirrokset: lähtöasento vasemmalla, loppuasento oikealla. body = vartalo, move = liikkuva osa, thing = väline. */
+const pose = (x, parts) => `<g transform="translate(${x} 0)">${parts}</g>`;
+const body = (d) => `<path class="care-body" d="${d}"/>`;
+const move = (d) => `<path class="care-move" d="${d}"/>`;
+const thing = (d) => `<path class="care-thing" d="${d}"/>`;
+const head = (x, y) => `<circle class="care-head" cx="${x}" cy="${y}" r="9"/>`;
+const nextPose = '<path class="care-next" d="M133 50h14m-6-6 6 6-6 6"/>';
+const floor = '<path class="care-floor" d="M4 92h112"/>';
+
+const CARE_MOVES = [
+  {
+    id: 'band', name: 'Kuminauhan veto erilleen', amount: '2 × 15',
+    tip: 'Vedä nauha suorin käsin rintaa vasten ja purista lapoja yhteen. Ilman nauhaa: tee sama liike etukumarassa.',
+    drawing: pose(0, body('M42 40H78M60 40V92') + head(60, 20) + move('M42 40 50 60M78 40 70 60') + thing('M50 60H70'))
+      + nextPose
+      + pose(160, body('M42 40H78M60 40V92') + head(60, 20) + move('M42 40H8M78 40H112') + thing('M8 40H112')),
+  },
+  {
+    id: 'scapular', name: 'Lapapunnerrus', amount: '2 × 10',
+    tip: 'Pidä kädet suorina: anna rinnan laskea lapojen väliin ja työnnä sitten lattiaa poispäin.',
+    drawing: pose(0, floor + body('M34 48V89') + head(17, 50) + move('M34 56Q58 58 108 86'))
+      + nextPose
+      + pose(160, floor + body('M34 48V89') + head(17, 44) + move('M34 45Q52 38 108 86')),
+  },
+  {
+    id: 'rotation', name: 'Rintarangan avaus', amount: '8 / puoli',
+    tip: 'Ole kontillaan, toinen käsi niskan takana. Kierrä kyynärpäätä rauhallisesti kohti kattoa.',
+    drawing: pose(0, floor + body('M36 48H88V88H110M36 48V88') + head(18, 46) + move('M36 48 46 70 24 54'))
+      + nextPose
+      + pose(160, floor + body('M36 48H88V88H110M36 48V88') + head(18, 42) + move('M36 48 42 16 22 34')),
+  },
+  {
+    id: 'chest', name: 'Rintalihaksen venytys', amount: '30 s / puoli', optional: true,
+    tip: 'Nojaa kyynärvarsi ovenkarmiin ja astu eteenpäin, kunnes rinnassa tuntuu kevyt venytys.',
+    drawing: pose(80, thing('M34 6V92') + floor + body('M58 38 54 64 74 74 74 90M54 64 48 78 40 90') + head(62, 19) + move('M58 38 40 38V14')
+      + '<path class="care-next" d="M84 44h18m-6-6 6 6-6 6"/>'),
+  },
+];
+
+/** Lepopäivä: edellinen treeni on tehty ennen tätä päivää, ja seuraava penkkipäivä on vasta edessä. */
+const isRestDay = (lastDate, nextDate, today) => lastDate < today && nextDate > today;
+
+if (typeof document !== 'undefined') {
+  const CARE_KEY = 'penkista-nousee:huolto';            // '0' = ei näytetä
+  const CARE_DONE_KEY = 'penkista-nousee:huolto-tehty'; // päivä, jolloin huolto on viimeksi merkitty tehdyksi
+
+  const careDone = () => readSetting(CARE_DONE_KEY) === toIsoDate();
+
+  const renderCare = () => {
+    const days = trainingDays();
+    const today = toIsoDate();
+    const shown = readSetting(CARE_KEY) !== '0' && days.length > 0
+      && isRestDay(days.at(-1), nextTrainingDay(days, today).date, today);
+    $('#care-open').hidden = !shown;
+    $('#care-text').textContent = careDone() ? 'Välipäivän huolto tehty ✓' : 'Välipäivän huolto, noin 5 min';
+    $('#care-finish').textContent = careDone() ? 'Peru merkintä' : 'Tehty';
+    $('#care-finish').className = `${careDone() ? 'btn-secondary' : 'btn-primary'} mt-4`;
+  };
+  window.renderCare = renderCare;   // app.js päivittää rivin yhdessä penkkipäivän kanssa
+
+  $('#care-list').innerHTML = CARE_MOVES.map(({ name, amount, tip, drawing, optional }) => `
+    <li>
+      <svg class="care-drawing" viewBox="0 0 280 100" aria-hidden="true">${drawing}</svg>
+      <div class="mt-2 flex items-baseline justify-between gap-3"><h3 class="font-bold">${name}</h3><strong class="whitespace-nowrap">${amount}</strong></div>
+      ${optional ? '<p class="row-sub">Vapaaehtoinen lisä</p>' : ''}
+      <p class="text-sm">${tip}</p>
+    </li>`).join('');
+
+  $('#care-open').addEventListener('click', () => {
+    $('#care-dialog').showModal();
+    $('#care-dialog').scrollTop = 0;
+  });
+  $('#care-close').addEventListener('click', () => $('#care-dialog').close());
+  $('#care-finish').addEventListener('click', () => {
+    const undo = careDone();
+    writeSetting(CARE_DONE_KEY, undo ? '' : toIsoDate());
+    renderCare();
+    if (!undo) $('#care-dialog').close();
+  });
+  $('#care-on').checked = readSetting(CARE_KEY) !== '0';
+  $('#care-on').addEventListener('change', (e) => { writeSetting(CARE_KEY, e.target.checked ? '1' : '0'); renderCare(); });
+
+  renderCare();
+}
+
+if (typeof module !== 'undefined') module.exports = { isRestDay, CARE_MOVES };
