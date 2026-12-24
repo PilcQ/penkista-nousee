@@ -2,8 +2,12 @@
 
 /* Viikkoputki ja merkit. Pelkkää laskentaa, ei sivun käsittelyä.
 
-   Merkkejä ei tallenneta mihinkään, vaan ne lasketaan aina treeneistä. Siksi ne ovat samat kaikilla laitteilla,
-   ja jos treenin poistaa, myös sen tuoma merkki poistuu.
+   Treenimerkkejä (BADGES) ei tallenneta mihinkään, vaan ne lasketaan aina treeneistä. Siksi ne ovat samat kaikilla
+   laitteilla, ja jos treenin poistaa, myös sen tuoma merkki poistuu. Tapahtumamerkit (EVENT_BADGES) kavereista,
+   vahvistuksista ja haasteesta myöntää palvelin, ja ne säilyvät (supabase/migrations).
+
+   Kehitysmerkin voi saada monta kertaa: kun se on ansaittu, seuraava 10 tai 25 prosenttia lasketaan siitä tuloksesta,
+   jolla merkki tuli.
 
    Putki lasketaan kalenteriviikoista (ma–su), jotta lepopäivät eivät katkaise sitä. Merkeissä palkitaan
    säännöllisyydestä ja kehityksestä, ja painorajat saa myös teoreettisella maksimilla, jottei maksimia
@@ -31,6 +35,16 @@ const BADGES = [
   { id: 'truck', kind: 'total', target: 76000, emoji: '🚛', name: 'Rekan verran' },
 ];
 
+// Tunnisteet ovat samat kuin tietokannassa. hint kertoo, mistä merkin saa.
+const EVENT_BADGES = [
+  { id: 'friends1', kind: 'friends', target: 1, emoji: '🤝', name: '1 kaveri' },
+  { id: 'friends5', kind: 'friends', target: 5, emoji: '🙌', name: '5 kaveria' },
+  { id: 'friends10', kind: 'friends', target: 10, emoji: '🎉', name: '10 kaveria' },
+  { id: 'confirmed', kind: 'event', emoji: '✅', name: 'Vahvistettu tulos', hint: 'Kun kaveri vahvistaa nostosi' },
+  { id: 'confirmer', kind: 'event', emoji: '👀', name: 'Vahvistanut tuloksen', hint: 'Kun vahvistat kaverin noston' },
+  { id: 'challenge', kind: 'event', emoji: '🏆', name: 'Kuukauden kaveri\u00adhaasteen voittaja', hint: 'Kun kehityt kuukaudessa eniten' },
+];
+
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino
 
 /** Peräkkäiset treeniviikot. `current` on 0, kun viime viikko jäi väliin: kesken oleva viikko ei vielä katkaise putkea. */
@@ -46,10 +60,13 @@ function weekStreak(weeks, thisWeek) {
   return { current: last >= thisWeek - 1 ? run : 0, longest, doneThisWeek: last === thisWeek };
 }
 
-/** Kaikki merkit: { ...merkki, value: tilanne nyt tai null, date: ansaittu päivä tai null }. */
+/** Treenimerkit: { ...merkki, value: tilanne nyt tai null, dates: ansaitut päivät, count: montako kertaa,
+    date: viimeisin ansaittu päivä tai null }. */
 function badgeProgress(sessions) {
-  const now = { weight: 0, body: null, growth: 0, streak: 0, total: 0 };
-  const dates = {};
+  const now = { weight: 0, body: null, streak: 0, total: 0 };
+  const dates = Object.fromEntries(BADGES.map((b) => [b.id, []]));
+  const base = {};   // kehitysmerkin lähtötaso: ensimmäinen treenipäivä tai tulos, jolla merkki viimeksi tuli
+  const value = ({ id, kind }) => (kind === 'growth' ? (base[id] ? (now.weight / base[id] - 1) * 100 : 0) : now[kind]);
   let first = null;   // ensimmäisen treenipäivän paras: siihen kehitystä verrataan
   let run = 0;
   let week = null;
@@ -60,21 +77,46 @@ function badgeProgress(sessions) {
       week = session.week;
     }
     now.weight = Math.max(now.weight, session.max);
-    now.growth = Math.max(0, (now.weight / first.max - 1) * 100);
     now.streak = Math.max(now.streak, run);
     now.total += session.total;
     if (session.bodyWeight !== null) now.body = Math.max(now.body ?? 0, session.max / session.bodyWeight);
-    for (const { id, kind, target } of BADGES) {
-      if (!(id in dates) && now[kind] !== null && now[kind] >= target - 1e-9) dates[id] = session.date;
+    for (const badge of BADGES) {
+      const { id, kind, target } = badge;
+      if (kind === 'growth' && session.date === first.date) base[id] = first.max;
+      if (kind !== 'growth' && dates[id].length > 0) continue;
+      if (value(badge) === null || value(badge) < target - 1e-9) continue;
+      dates[id].push(session.date);
+      if (kind === 'growth') base[id] = now.weight;
     }
   }
-  return BADGES.map((badge) => ({ ...badge, value: now[badge.kind], date: dates[badge.id] ?? null }));
+  return BADGES.map((badge) => ({
+    ...badge, value: value(badge), dates: dates[badge.id], count: dates[badge.id].length, date: dates[badge.id].at(-1) ?? null,
+  }));
 }
 
-/** Merkit, jotka ovat uusia edelliseen tilanteeseen verrattuna. */
+/** Tapahtumamerkit samassa muodossa. awards on palvelimelta: { tunniste: { count, date } }, tai null ilman tiliä. */
+const eventProgress = (awards, friendCount) => EVENT_BADGES.map((badge) => ({
+  ...badge,
+  value: badge.kind === 'friends' ? Math.min(friendCount, badge.target) : null,
+  count: awards?.[badge.id]?.count ?? 0,
+  date: awards?.[badge.id]?.date ?? null,
+}));
+
+/** Merkit kavereille lähetettävänä listana. Monesti saadusta on mukana myös muoto growth10x3,
+    jota vanha sovellusversio ei tunne. Oman painon merkistä voisi päätellä painon, joten sitä ei jaeta. */
+const badgeCodes = (badges) => badges.filter((b) => b.count > 0 && b.id !== 'body')
+  .flatMap((b) => (b.count > 1 ? [b.id, `${b.id}x${b.count}`] : [b.id]));
+
+/** Kaverin merkit listasta: [{ ...merkki, count }]. */
+function badgesFromCodes(codes) {
+  const times = new Map((codes ?? []).map((code) => code.split('x')).filter(([, n]) => n > 1).map(([id, n]) => [id, Number(n)]));
+  return [...BADGES, ...EVENT_BADGES].filter((b) => codes?.includes(b.id)).map((b) => ({ ...b, count: times.get(b.id) ?? 1 }));
+}
+
+/** Merkit, jotka on saatu edellisen tilanteen jälkeen, ensimmäistä kertaa tai uudelleen. */
 function newBadges(before, after) {
-  const had = new Set(before.filter((b) => b.date !== null).map((b) => b.id));
-  return after.filter((b) => b.date !== null && !had.has(b.id));
+  const had = new Map(before.map((b) => [b.id, b.count]));
+  return after.filter((b) => b.count > (had.get(b.id) ?? 0));
 }
 
 /** Kehityskäyrän merkit ryhminä, jotta lähekkäiset eivät mene päällekkäin.
@@ -94,4 +136,4 @@ function badgeGroups(days, gap) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, weekStreak, badgeProgress, newBadges, badgeGroups, needsSpotter };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, badgeCodes, badgesFromCodes, newBadges, badgeGroups, needsSpotter };

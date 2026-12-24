@@ -461,9 +461,11 @@ function renderNextDay() {
 
 /** Paljonko merkistä puuttuu, tai null, jos sitä ei voi laskea. */
 function badgeMissing({ kind, target, value }) {
+  if (kind === 'event') return null;
   if (kind === 'body') return value === null ? null : `${formatKg(Math.ceil((1 - value) * state.bodyWeight * 10) / 10)} kg`;
   const left = target - value;
   if (kind === 'streak') return `${left} ${left === 1 ? 'viikko' : 'viikkoa'}`;
+  if (kind === 'friends') return `${left} ${left === 1 ? 'kaveri' : 'kaveria'}`;
   if (kind === 'growth') return `${formatPlain(Math.ceil(left * 10) / 10)} %`;
   return `${formatPlain(Math.ceil(left * 10) / 10)} kg`;
 }
@@ -485,19 +487,23 @@ function renderStreak() {
   ].join(' ').trim();
 }
 
-const badgeItem = ({ emoji, name, date }, text) => `
+/** Monesko kerta: numero merkin kulmassa toisesta kerrasta alkaen. */
+const badgeTimes = (count) => (count > 1 ? `<span class="badge-times">${count}</span>` : '');
+
+const badgeItem = ({ emoji, name, date, count }, text) => `
   <li class="${date === null ? 'locked' : ''}">
-    <span class="badge-icon" aria-hidden="true">${emoji}</span>
-    <span class="badge-name">${name}</span>
+    <span class="badge-icon" aria-hidden="true">${emoji}${badgeTimes(count)}</span>
+    <span class="badge-name">${name}${count > 1 ? `<span class="sr-only">, ${count} kertaa</span>` : ''}</span>
     ${text ? `<span class="badge-info">${text}</span>` : ''}
   </li>`;
 
 function renderBadges() {
-  const badges = getBadges();
+  const badges = [...getBadges(), ...eventProgress(social.awards, social.friends.length)];
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#badges').innerHTML = badges.map((badge) => badgeItem(badge,
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
+      : badge.hint ? badge.hint
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
 
   // Lähimpänä oleva merkki. Painorajaa ei tarjota tavoitteeksi, jottei se houkuttele kokeilemaan maksimia.
@@ -711,8 +717,10 @@ const BADGE_RADIUS = 13;   // merkin koko kehityskäyrällä, pikseleinä
 /** Käyrällä näkyvät merkit: [{ index: pisteen järjestysnumero, time, badges }] vanhimmasta uusimpaan. */
 function chartBadges(points) {
   const earned = getBadges().filter((b) => b.date !== null);
+  // Saman merkin eri kerrat näkyvät omilla päivillään, ja count on silloin kerran järjestysnumero.
+  const onDay = (iso) => earned.filter((b) => b.dates.includes(iso)).map((b) => ({ ...b, count: b.dates.lastIndexOf(iso) + 1 }));
   return points
-    .map(({ x }, index) => ({ index, time: x, badges: earned.filter((b) => b.date === toIsoDate(new Date(x))) }))
+    .map(({ x }, index) => ({ index, time: x, badges: onDay(toIsoDate(new Date(x))) }))
     .filter((day) => day.badges.length > 0);
 }
 
@@ -730,7 +738,7 @@ function badgeLines(target, days, time) {
   const group = groups.find((g) => g.days.some((day) => day.time === time)) ?? groups.find((g) => Math.abs(g.x - x) <= BADGE_RADIUS);
   if (!group) return [];
   const [from, to] = [group.days[0], group.days[group.days.length - 1]].map((day) => formatDate(toIsoDate(new Date(day.time))));
-  const names = group.days.flatMap((day) => day.badges.map(({ emoji, name }) => `${emoji} ${name}`));
+  const names = group.days.flatMap((day) => day.badges.map(({ emoji, name, count }) => `${emoji} ${name}${count > 1 ? ` (${count}.)` : ''}`));
   const title = `${names.length === 1 ? 'Merkki' : 'Merkit'} ${from === to ? from : `${from}–${to}`}`;
   return [title, ...names.flatMap((name, i) => (i % 2 === 0 ? [names.slice(i, i + 2).join('   ')] : []))];
 }
@@ -931,17 +939,18 @@ function renderFrequency() {
 
 // Esimerkkikaverit näyttävät uudelle käyttäjälle, miltä lista näyttää. Ne häviävät ensimmäisen oikean kaverin myötä.
 const DEMO_FRIENDS = [
-  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, growth: 1.8, badges: ['kg80', 'kg100', 'streak12', 'elephant'], demo: true },
+  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, confirm_count: 3, growth: 1.8, badges: ['kg80', 'kg100', 'growth10', 'growth10x3', 'streak12', 'elephant', 'challenge'], demo: true },
   { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, growth: 3.1, demo: true },
   { nickname: 'Risto Reenaaja', lift: 60, confirmed_lift: null, growth: 5.4, demo: true },
 ];
 const HIDDEN_NAME = 'Nimetön nostaja';
 
 // Tiedot palvelimelta. social.js päivittää ne kutsumalla setSocial-funktiota.
-let social = { friends: [], everyone: null, confirmed: null, declined: null, maxHidden: false };   // everyone on null, kun ei ole kirjauduttu
+let social = { friends: [], everyone: null, confirmed: null, declined: null, confirmCount: 0, awards: null, maxHidden: false };   // everyone on null, kun ei ole kirjauduttu
 
 function setSocial(next) {
   social = next;
+  renderBadges();
   renderHallOfFame();
   renderChallenge();
 }
@@ -949,9 +958,12 @@ function setSocial(next) {
 const friendName = (f) => `${escapeHtml(f.nickname ?? HIDDEN_NAME)}${f.demo ? ` ${demoTag}` : ''}`;
 const demoTag = '<span class="demo-tag">DEMO</span>';
 
-/** Onko raskain nosto vahvistettu. Kevyempi vahvistettu nosto kerrotaan erikseen. */
-function confirmationBadge(lift, confirmed, waiting = 'Odottaa vahvistusta') {
-  if (confirmed !== null && confirmed >= lift) return '<span class="badge badge-confirmed">Vahvistettu <span class="tick">✓</span></span>';
+/** Onko raskain nosto vahvistettu ja montako kaveria sen on vahvistanut. Kevyempi vahvistettu nosto kerrotaan erikseen. */
+function confirmationBadge(lift, confirmed, count, waiting = 'Odottaa vahvistusta') {
+  if (confirmed !== null && confirmed >= lift) {
+    return `<span class="badge badge-confirmed">Vahvistettu <span class="tick">✓</span>${
+      count > 1 ? `<span aria-hidden="true"> ×${count}</span><span class="sr-only">, ${count} kaveria vahvisti</span>` : ''}</span>`;
+  }
   return `<span class="badge badge-pending">${waiting}</span>${
     confirmed !== null ? ` <span class="row-sub">Vahvistettu ${formatPlain(confirmed)} kg</span>` : ''}`;
 }
@@ -971,10 +983,10 @@ function renderHallOfFame() {
   const rows = (demo ? DEMO_FRIENDS : social.friends).filter((f) => f.lift !== null).map((f) => ({
     name: friendName(f),
     lift: f.lift,
-    status: confirmationBadge(f.lift, f.confirmed_lift),
+    status: confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count),
   }));
   if (own) rows.push({ name: 'Sinä', lift: sessionWeight(own), status: confirmationBadge(
-    sessionWeight(own), social.confirmed, social.declined === sessionWeight(own) ? 'Kaveri ei vahvistanut' : undefined) });
+    sessionWeight(own), social.confirmed, social.confirmCount, social.declined === sessionWeight(own) ? 'Kaveri ei vahvistanut' : undefined) });
   rows.sort((a, b) => b.lift - a.lift);
   const hint = demo ? `
     <li class="row row-sub"><p>DEMO-kaverit ovat esimerkkejä. Ne häviävät, kun <a href="#kaverit" class="font-semibold text-accent-dark underline">lisäät ensimmäisen kaverin</a>.</p></li>` : '';
