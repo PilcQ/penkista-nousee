@@ -53,7 +53,7 @@ const BADGES = [
   { id: 'valentine', kind: 'theme', target: 1, emoji: '💝', name: 'Sydämellinen nosto' },
   { id: 'kalevala', kind: 'theme', target: 1, emoji: '🔨', name: 'Sammon takoja' },
   { id: 'april', kind: 'theme', target: 1, emoji: '🤡', name: 'Ei aprillipila' },
-  { id: 'force', kind: 'theme', target: 1, emoji: '🚀', name: 'Voiman päivä' },
+  { id: 'force', kind: 'theme', target: 1, emoji: '🌌', name: 'Voiman päivä' },
 ];
 
 // Tunnisteet ovat samat kuin tietokannassa. hint kertoo, mistä merkin saa.

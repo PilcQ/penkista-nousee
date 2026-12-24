@@ -381,3 +381,8 @@ test('muistutuksista näkyy se, jolla on vähiten aikaa', () => {
   assert.equal(open('2029-04-01', '2029-04-02'), 'easter', 'aprillipäivä on lepopäivä');
   assert.equal(open('2029-04-02', '2029-04-02'), 'easter');
 });
+
+test('jokaisella merkillä on oma emoji', () => {
+  const emojis = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.emoji);
+  assert.deepEqual(emojis.filter((e, i) => emojis.indexOf(e) !== i), []);
+});
