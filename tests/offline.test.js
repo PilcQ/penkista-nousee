@@ -24,3 +24,12 @@ test('omien tiedostojen osoitteessa on v-numero', () => {
   const own = pageFiles(html).filter((f) => /\.(js|css)(\?|$)/.test(f) && !/^vendor\/[^/]+\.js$/.test(f));
   for (const file of own) assert.match(file, /\?v=\d+$/);
 });
+
+test('Suomen lippu näkyy omasta fontista kaikissa ulkoasuissa ja kaaviossa, koska Windowsissa ei ole lippuemojeja', () => {
+  const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+  assert.match(css, /font-family: "Suomen lippu";.*suomen-lippu\.woff2.*unicode-range: U\+1F1EB, U\+1F1EE;/);
+  for (const file of ['style.css', 'themes.css']) {
+    for (const [line] of read(file).matchAll(/--font:.*/g)) assert.match(line, /^--font: "[^"]+", "Suomen lippu",/, file);
+  }
+  assert.match(read('app.js'), /Chart\.defaults\.font\.family = 'Inter, "Suomen lippu",/);
+});
