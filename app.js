@@ -1511,7 +1511,7 @@ function removeSession(id) {
 
 /* ---------- Tallennetun treenin muokkaus ---------- */
 
-let editing = null;   // avoinna olevan ikkunan treeni: { id, sets, feeling }
+let editing = null;   // avoinna olevan ikkunan treeni: { id, sets, feeling, before }
 
 function openEdit(id) {
   const session = state.sessions.find((s) => s.id === id);
@@ -1530,6 +1530,7 @@ function openEdit(id) {
   markFeeling('#edit-feelings', session.feeling);
   $('#edit-error').hidden = true;
   renderEditSets();
+  editing.before = editSnapshot();
   $('#edit-dialog').showModal();
   $('#edit-dialog').focus();   // muuten kohdistus menisi päivään ja avaisi puhelimessa valitsimen
   $('#edit-dialog').scrollTop = 0;
@@ -1564,6 +1565,19 @@ function readEditField(field) {
   }
   field.value = formatPlain(set[key]);
   renderEditSummary();
+}
+
+/** Ikkunan sisältö tekstinä. Lukee myös kentän, jossa kohdistus on vielä. */
+function editSnapshot() {
+  $('#edit-sets').querySelectorAll('[data-edit]').forEach(readEditField);
+  return JSON.stringify([editing.sets, editing.feeling, $('#edit-date').value, cleanNote($('#edit-note').value), $('#edit-other').checked]);
+}
+
+/** Rasti ja Esc: sulkee heti, jos mitään ei ole muutettu. Muuten kysyy, ettei muutos katoa vahingossa. */
+async function closeEdit() {
+  if (editSnapshot() !== editing.before
+    && !await confirmDialog('Hylätäänkö muutokset?', 'Muutoksia ei ole tallennettu.', 'Hylkää', 'Jatka muokkausta')) return;
+  $('#edit-dialog').close();
 }
 
 async function saveEdit(event) {
@@ -1617,6 +1631,8 @@ function bindEditEvents() {
     e.target.blur();
   });
   $('#edit-cancel').addEventListener('click', () => $('#edit-dialog').close());
+  $('#edit-close').addEventListener('click', closeEdit);
+  $('#edit-dialog').addEventListener('cancel', (e) => { e.preventDefault(); closeEdit(); });
   $('#edit-date').addEventListener('change', () => { $('#edit-error').hidden = true; });
   $('#edit-sets').addEventListener('change', (e) => { if (e.target.dataset.edit) readEditField(e.target); });
   $('#edit-sets').addEventListener('focusin', (e) => { if (e.target.dataset.edit) e.target.select(); });
