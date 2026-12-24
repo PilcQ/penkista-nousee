@@ -20,7 +20,7 @@ Kuvissa on esimerkkitietoja.
 - Välilehdet: **Treenit** (arvioitu maksimi nyt, seuraava penkkipäivä, viimeisimmät treenit), **Kehitys** (käyrä, treenitiheys, kaikki treenit, ennätykset), **Hall of Fame** ja **Kaverit**. Profiili aukeaa oikean yläkulman kirjaimesta.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Nostetut kilot yhteensä (toistot × paino) jokaisessa tallennetussa treenissä ja kertyvänä summana lomakkeen alareunassa.
-- Nostetut kilot -kortti Treenit-välilehdellä: nostetut kilot, välipäivän huollot ja aerobiset kuluvalta kalenteriviikolta, kuukaudelta ja vuodelta. Huollot ja aerobiset näkyvät ensimmäisestä merkinnästä alkaen. "Kova väite" ei ole mukana kiloissa.
+- Kortti pääkortin alla Treenit-välilehdellä: nostetut kilot, välipäivän huollot ja aerobiset kuluvalta kalenteriviikolta, kuukaudelta ja vuodelta. Huollot ja aerobiset näkyvät ensimmäisestä merkinnästä alkaen. "Kova väite" ei ole mukana kiloissa.
 - Tallennetun treenin voi muokata (sarjat, päivä, fiilis, muistiinpano ja muut liikkeet) tai poistaa. Molemmat voi perua heti ilmoituksesta.
 - Oma ennätys ja kehityskäyrä sekä arvioidulle maksimille että raskaimmalle oikeasti nostetulle painolle. Raskaimmasta nostosta näytetään sarja, jossa oli eniten toistoja, ja enemmän toistoja samalla painolla on uusi toistoennätys. Treenilistassa ja avatussa treenissä näkyy, jos treeni oli tekohetkellään ennätys.
 - Treenitiheys kirjauksista: keskiarvo viimeisiltä 4 viikolta ja treenipäivät viikoittain. Sovellus muistuttaa avattaessa, kun edellisestä treenistä on yli viikko, ja painokkaammin 3 viikon jälkeen.

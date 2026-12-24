@@ -711,7 +711,7 @@ function renderPeriods() {
   $('#periods-list').innerHTML = periods.map(([key, label]) => `
     <div>
       <dt>${label}</dt>
-      <dd class="periods-kg">${formatPlain(Math.round(lifted[key]))}<span class="sr-only"> kg</span></dd>
+      <dd class="periods-kg">${formatPlain(Math.round(lifted[key]))}<span> kg</span></dd>
       ${extras.map(({ counts, one, many }) => `<dd>${counts[key]} ${counts[key] === 1 ? one : many}</dd>`).join('')}
     </div>`).join('');
 }

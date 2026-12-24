@@ -158,11 +158,13 @@ button { cursor: pointer; }
 }
 .btn-hero:hover { background: rgba(255, 255, 255, .2); }
 /* Viikon, kuukauden ja vuoden nostetut kilot */
-.periods { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: .5rem; margin-top: .5rem; }
+.periods { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: .375rem; }
 .periods dt, .periods dd { font-size: .8125rem; white-space: nowrap; }
 .periods dt { color: var(--muted); }
 .periods dt::first-letter { text-transform: uppercase; }
-.periods .periods-kg { font-size: 1.25rem; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
+/* Kapealla näytöllä luvut pienenevät, jotta kuusinumeroinen vuosi mahtuu samalle riville */
+.periods .periods-kg { font-size: clamp(.875rem, 7.1vw - .48rem, 1.25rem); font-weight: 800; line-height: 1.75rem; letter-spacing: -.02em; }
+.periods-kg span { font-size: .65em; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 
 /* Kentät */
 input[type="checkbox"] { accent-color: var(--accent); }
