@@ -5,3 +5,5 @@
 @font-face { font-family: "Chakra Petch"; font-weight: 600; font-display: swap; src: url(chakra-petch-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url(chakra-petch-latin-700-normal.woff2) format("woff2"); }
 @font-face { font-family: "Saira Stencil One"; font-weight: 400; font-display: swap; src: url(saira-stencil-one-latin-400-normal.woff2) format("woff2"); }
+/* Oma piirros (suomen-lippu.py): Windowsissa ei ole lippuemojeja. */
+@font-face { font-family: "Suomen lippu"; font-display: swap; src: url(suomen-lippu.woff2) format("woff2"); unicode-range: U+1F1EB, U+1F1EE; }

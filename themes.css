@@ -109,7 +109,7 @@
 /* ---------- Raakarauta: betonia, terästä ja oranssia ---------- */
 
 [data-theme="raakarauta"] {
-  --font: "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font: "Roboto Condensed", "Suomen lippu", "Arial Narrow", system-ui, sans-serif;
   --canvas: #181818;
   --card: #232323;
   --ink: #F5F5F3;

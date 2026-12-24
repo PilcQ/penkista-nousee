@@ -2,7 +2,7 @@
    Asettelu (välit, sarakkeet) on index.html:n Tailwind-luokissa. */
 
 :root {
-  --font: "Inter", system-ui, sans-serif;
+  --font: "Inter", "Suomen lippu", system-ui, sans-serif;
   --canvas: #F4F6F8;
   --card: #FFFFFF;
   --ink: #111827;

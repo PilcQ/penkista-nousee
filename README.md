@@ -129,7 +129,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `manifest.webmanifest`, `icons/` | Tallennetun sovelluksen nimi, värit ja kuvakkeet |
 | `feeling.js` | Treenifiilikset ja muistiinpanon käsittely, testit: `node --test` |
 
-Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Roboto Condensed ja Saira Stencil One. Ne ovat kansiossa `vendor/`, joten sivu ei hae kirjastoja eikä fontteja ulkopuolelta. Kirjaston päivitys: lisää uusi tiedosto uudella versionumerolla, vaihda nimi `index.html`:ään ja poista vanha. Paikallinen kokeilu: `python3 -m http.server` ja selaimeen `http://localhost:8000`.
+Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Roboto Condensed ja Saira Stencil One. Suomen lippu on oma piirros fonttina (`vendor/fontit/suomen-lippu.py`), koska Windowsissa ei ole lippuemojeja. Ne ovat kansiossa `vendor/`, joten sivu ei hae kirjastoja eikä fontteja ulkopuolelta. Kirjaston päivitys: lisää uusi tiedosto uudella versionumerolla, vaihda nimi `index.html`:ään ja poista vanha. Paikallinen kokeilu: `python3 -m http.server` ja selaimeen `http://localhost:8000`.
 
 ## Tilit ja kaverit
 
