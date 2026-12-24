@@ -1,0 +1,7 @@
+/* Fontit omasta reposta, jotta sovellus toimii ilman verkkoa. Lisenssit: OFL-*.txt */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap; src: url(inter-latin-wght-normal.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap; src: url(inter-latin-ext-wght-normal.woff2) format("woff2"); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+@font-face { font-family: "Roboto Condensed"; font-weight: 100 900; font-display: swap; src: url(roboto-condensed-latin-wght-normal.woff2) format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; font-display: swap; src: url(chakra-petch-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url(chakra-petch-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Saira Stencil One"; font-weight: 400; font-display: swap; src: url(saira-stencil-one-latin-400-normal.woff2) format("woff2"); }

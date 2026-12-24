@@ -4,6 +4,8 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
+<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: nykyinen maksimi 105,8 kg, seuraava penkkipäivä, viikkoputki ja viimeisimmät treenit">
+<img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, viikkoputket, nostetut kilot, kaverit ja vahvistukset. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
@@ -13,6 +15,8 @@ Kuvissa on esimerkkitietoja.
 ## Ominaisuudet
 
 - 1RM Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla 1RM on nostettu paino.
+- **Kirjaa treeni** aukeaa alapalkin plus-napista miltä välilehdeltä tahansa. Painon ja toistojen napit toistavat, kun niitä pitää pohjassa, ja luvun voi myös kirjoittaa.
+- Välilehdet: **Treenit** (nykyinen maksimi, seuraava penkkipäivä, viimeisimmät treenit), **Kehitys** (käyrä, treenitiheys, kaikki treenit, ennätykset), **Hall of Fame** ja **Kaverit**. Profiili aukeaa oikean yläkulman kirjaimesta.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Nostetut kilot yhteensä (toistot × paino) jokaisessa tallennetussa treenissä ja kertyvänä summana lomakkeen alareunassa.
 - Tallennetun treenin voi muokata (sarjat, päivä, fiilis, muistiinpano ja muut liikkeet) tai poistaa. Molemmat voi perua heti ilmoituksesta.
@@ -39,6 +43,7 @@ Kuvissa on esimerkkitietoja.
 - Ei treenaavien keskitaso (18–40-vuotiaat) on laskettu viiden pienen tutkimuksen aloitusmittauksista: [1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6413571), [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11170668/), [3](https://pmc.ncbi.nlm.nih.gov/articles/PMC9107721/), [4](https://www.mdpi.com/2411-5142/3/4/50), [5](https://www.sciencedirect.com/science/article/abs/pii/S1360859214002058).
 - Vertailu suomalaisiin (pojat 12 ja tytöt 13 vuodesta alkaen, yläraja 64): laskennallinen arvio siitä, kuinka moni samanikäinen nostaa vähemmän. Nuorilla arvio on karkea, eikä keskitasoa pienempää lukua näytetä. Oletukset ja lähteet ovat `population.js`-tiedoston alussa.
 - Kirjautuneen käyttäjän treenit ja omat tiedot synkronoituvat kaikille hänen laitteilleen.
+- Toimii ilman verkkoa ensimmäisen avauksen jälkeen. Kaverit ja tili tarvitsevat verkon, ja treenit lähtevät tilille, kun yhteys palaa.
 - Varmuuskopion lataus ja palautus JSON-tiedostona.
 - Treenifiilis (🤩 😊 😐 😴 😖) ja lyhyt muistiinpano tallennuksen yhteydessä. Molemmat ovat vapaaehtoisia ja näkyvät treenilistassa ja kehityskäyrän pisteissä.
 - Kaveri voi vahvistaa raskaimman noston tai valita "En vahvista". Nostaja näkee, ettei joku vahvistanut, muttei kuka. Toinen kaveri voi silti vahvistaa, ja uusi raskain nosto kysytään uudelleen.
@@ -79,7 +84,9 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 
 | Tiedosto | Sisältö |
 |---|---|
-| `index.html` | Sivun rakenne, Tailwind-luokat ja CDN-kirjastot |
+| `index.html` | Sivun rakenne, Tailwind-luokat ja kirjastojen lataus |
+| `sw.js` | Käyttö ilman verkkoa. Tiedostoluettelo luetaan `index.html`:stä |
+| `vendor/` | Kirjastot ja fontit lisensseineen. Versio on tiedoston nimessä |
 | `social.js` | Tilit, kutsulinkit ja kaverit |
 | `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
@@ -102,7 +109,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `manifest.webmanifest`, `icons/` | Tallennetun sovelluksen nimi, värit ja kuvakkeet |
 | `feeling.js` | Treenifiilikset ja muistiinpanon käsittely, testit: `node --test` |
 
-Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Roboto Condensed ja Saira Stencil One (Google Fonts). Paikallinen kokeilu: avaa `index.html` selaimessa.
+Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Roboto Condensed ja Saira Stencil One. Ne ovat kansiossa `vendor/`, joten sivu ei hae kirjastoja eikä fontteja ulkopuolelta. Kirjaston päivitys: lisää uusi tiedosto uudella versionumerolla, vaihda nimi `index.html`:ään ja poista vanha. Paikallinen kokeilu: `python3 -m http.server` ja selaimeen `http://localhost:8000`.
 
 ## Tilit ja kaverit
 

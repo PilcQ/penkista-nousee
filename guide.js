@@ -172,7 +172,7 @@ $('#guide-use').addEventListener('click', () => {
   setInput('weight', guide.useFinisher ? finisherWeight(guide, bar) : guide.weight);
   if (!guide.useFinisher) setInput('reps', guide.reps);
   $('#guide-dialog').close();
-  $('#lift-form').scrollIntoView({ behavior: 'smooth' });
+  location.hash = '#kirjaa';
 });
 
 $('#timer-on').checked = timerOn();
