@@ -4,6 +4,8 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 **Sovellus:** https://pilcq.github.io/penkista-nousee/
 
+<img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: nykyinen maksimi 105,8 kg, seuraava penkkipäivä, viikkoputki ja viimeisimmät treenit">
+<img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, viikkoputket, nostetut kilot, kaverit ja vahvistukset. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
