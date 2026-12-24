@@ -9,6 +9,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: teoreettinen 1RM, raskain nosto ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, viikkoputket, nostetut kilot, kaverit ja vahvistukset. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
+<img src="kuvat/valipaivan-huolto.png" width="300" alt="Välipäivän huolto: kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
 Kuvissa on esimerkkitietoja.
 
@@ -138,7 +139,3 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
 Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Testit peruvat kaikki tekemänsä muutokset.
-
-## Seuraavaksi
-
-Kaverihaku kaupungin mukaan.
