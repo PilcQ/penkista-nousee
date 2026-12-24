@@ -8,6 +8,10 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, yhteiset treenipäivät, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
+<img src="kuvat/merkin-selitys.png" width="358" alt="Vappupumppi-merkin selitys: mitä vappu tarkoittaa, miten merkin saa ja seuraava mahdollisuus">
+<img src="kuvat/vertailu.png" width="358" alt="Vertailu muihin nostajiin: arvioitu maksimi 108 kg on enemmän kuin noin 90 prosentilla samanpainoisista salikävijöistä. Lähde: GymStreak 2026, CC BY 4.0">
+<img src="kuvat/yhteenveto.png" width="358" alt="Profiilin Yhteenveto: maksimit, treenit, välipäivän huollot, aerobiset, taso ja ansaitut merkit">
+<img src="kuvat/kaverit.png" width="358" alt="Kaverit-välilehti: kolme esimerkkikaveria, joiden kohdalla lukee Treenasi tänään, Treenasi eilen ja Treenasi viimeksi 21.12.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
@@ -138,7 +142,7 @@ Kirjastot: Tailwind CSS, Chart.js, Lucide sekä fontit Inter, Chakra Petch, Robo
 
 ## Tilit ja kaverit
 
-Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, arvioidulle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Ennätykset ja merkit voi näyttää kavereille tai pitää omana tietona. Oletuksena kaikki nämä näkyvät kavereille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen, mutta kaverit näkevät, montako kaveria on treenannut tänään.
+Kirjautuminen on vapaaehtoinen. Kirjautunut käyttäjä voi jakaa kutsulinkin, ja linkin kautta liittyvästä tulee kaveri. Vieressä olevalle kaverille voi näyttää kutsulinkin QR-koodina tai kuusimerkkisen koodin, joka on voimassa 15 minuuttia. Lempinimelle, penkkimaksimille, arvioidulle maksimille ja kaupungille valitaan erikseen, näkyykö tieto vain itselle, kavereille vai kaikille. Ennätykset ja merkit sekä viimeisimmän treenipäivän voi näyttää kavereille tai pitää omana tietona. Oletuksena kaikki nämä näkyvät kavereille. Treenit ja omat tiedot näkyvät vain käyttäjälle itselleen, mutta kaverit näkevät, montako kaveria on treenannut tänään. Kaverilistassa näkyy kaverin viimeisin penkkitreenin päivä, esimerkiksi "Treenasi eilen", jos hän on sallinut sen.
 
 Uudet kaverit, tulokset ja vahvistukset haetaan 5 sekunnin välein, kun sovellus on näkyvissä. Jos näyttöön ei kosketa 2 minuuttiin, väli on 2 minuuttia, ja taustalla ei haeta mitään. Haku on noin 2 kt, joten Supabasen ilmaisversion siirtorajaan (5 Gt/kk) mahtuu arviolta satoja päivittäisiä käyttäjiä. Välit ovat `social.js`:n alussa.
 
@@ -162,4 +166,4 @@ Kirjautuminen sähköpostiin tulevalla koodilla on valmiina, mutta pois päält�
 
 Tilin tekijä vahvistaa olevansa vähintään 13-vuotias. Tietosuojaseloste on tiedostossa `tietosuoja.html`. Päivitä se, jos tallennettavat tiedot muuttuvat.
 
-Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Yhteiset treenipäivät testaa `tests/penkki_joint_training.sql`. Käyttäjämäärän testaa `tests/penkki_user_counter.sql`. Tilin poiston testaa `tests/penkki_delete_account.sql`, ja se tarvitsee myös [MukiMuistin](https://github.com/PilcQ/mukimuisti) migraatiot. Testit peruvat kaikki tekemänsä muutokset.
+Tietokannan testit: `psql -v ON_ERROR_STOP=1 -f tests/penkki_accounts.sql` ja sama tiedostolle `tests/penkki_friend_codes.sql`. Vahvistukset testaavat `tests/penkki_confirmations.sql`, `tests/penkki_declines.sql` ja `tests/penkki_asked_friends.sql` ja synkronoinnin `tests/penkki_workouts.sql`. Yhteiset treenipäivät testaa `tests/penkki_joint_training.sql` ja viimeisimmän treenipäivän `tests/penkki_last_day.sql`. Käyttäjämäärän testaa `tests/penkki_user_counter.sql`. Tilin poiston testaa `tests/penkki_delete_account.sql`, ja se tarvitsee myös [MukiMuistin](https://github.com/PilcQ/mukimuisti) migraatiot. Testit peruvat kaikki tekemänsä muutokset.

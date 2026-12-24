@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -394,6 +394,14 @@ test('yhteisen treenipäivän porukka voi kasvaa: merkki vaihtuu suurempaan ja j
   assert.deepEqual(newBadges(at({}), pair).map((b) => b.id), ['pair']);
   assert.deepEqual(newBadges(pair, trio).map((b) => b.id), ['trio']);
   assert.deepEqual(badgeCodes(at({ pair: { count: 3, date: '2026-12-24' } })), ['pairx3']);
+});
+
+test('kaverin viimeisin treenipäivä', () => {
+  assert.equal(lastDayText('2026-12-25', '2026-12-25'), 'Treenasi tänään');
+  assert.equal(lastDayText('2026-12-26', '2026-12-25'), 'Treenasi tänään', 'kaveri on toisella aikavyöhykkeellä');
+  assert.equal(lastDayText('2026-12-31', '2027-01-01'), 'Treenasi eilen');
+  assert.equal(lastDayText('2026-03-28', '2026-03-30'), 'Treenasi viimeksi 28.3.', 'kesäaika alkaa välissä');
+  assert.equal(lastDayText('2026-12-05', '2027-01-01'), 'Treenasi viimeksi 5.12.2026');
 });
 
 test('rivi kertoo vain treenanneiden kavereiden määrän', () => {

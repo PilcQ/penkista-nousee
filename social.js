@@ -4,7 +4,7 @@
    Ladataan app.js:n jälkeen ja käyttää sen apufunktioita. Sovellus toimii ilman tätäkin tiedostoa.
 
    Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, arvioitu maksimi, kuukauden kehitys,
-   ennätyksen päivä ja parannus, merkit, annetut tsempit ja tieto siitä, moniko kaveri on treenannut tänään. Treenit ja omat tiedot
+   ennätyksen päivä ja parannus, merkit, viimeisin treenipäivä, annetut tsempit ja tieto siitä, moniko kaveri on treenannut tänään. Treenit ja omat tiedot
    synkronoidaan vain käyttäjän omille laitteille (sync.js). Näkyvyyden tarkistaa palvelin: supabase/migrations. */
 
 {
@@ -29,6 +29,7 @@
     { key: 'vis_lift', label: 'Penkkimaksimi', initial: 'friends' },
     { key: 'vis_max', label: 'Arvioitu maksimi', initial: 'friends' },
     { key: 'vis_records', label: 'Ennätykset ja merkit', initial: 'friends', choices: ['me', 'friends'] },
+    { key: 'vis_last_day', label: 'Viimeisin treenipäivä', initial: 'friends', choices: ['me', 'friends'] },
     { key: 'vis_city', label: 'Kaupunki', initial: 'friends' },
   ];
 
@@ -45,6 +46,7 @@
   let busy = 0;         // kesken olevat painikkeiden toiminnot
   let loads = 0;        // viimeisimmän haun järjestysnumero: vanhentunut vastaus hylätään
   let polledAt = 0;
+  let drawnOn = null;   // päivä, jona kaverilista piirrettiin: "Treenasi tänään" vanhenee yön yli
   let touchedAt = Date.now();
   let incoming = null;  // avattu kutsu: { token, accepted, nickname }, nickname on null, jos linkki ei ole voimassa
 
@@ -175,6 +177,7 @@
       <span class="medal" aria-hidden="true">${escapeHtml([...name][0].toLocaleUpperCase('fi'))}</span>
       <div class="row-main">
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
+        ${f.last_day ? `<p class="row-sub">${lastDayText(f.last_day, toIsoDate())}</p>` : ''}
         <p class="row-sub">${results.join(' • ') || 'Ei jaettuja tuloksia'}</p>
         ${recordsHtml(f)}
         ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
@@ -324,6 +327,7 @@
   }
 
   function renderFriends() {
+    drawnOn = toIsoDate();
     // Kesken oleva koodi ja näppäimistö säilyvät, kun lista päivittyy.
     const typed = $('#friend-code')?.value ?? '';
     const typing = document.activeElement?.id === 'friend-code';
@@ -369,11 +373,11 @@
         <label class="mt-4 flex min-h-11 items-center gap-3">
           <input name="joint" type="checkbox" class="size-5 shrink-0"${values.joint ? ' checked' : ''}> <span class="font-semibold">Laske minut mukaan yhteistreeneihin</span>
         </label>
-        <p class="text-sm text-muted">Saat merkin, kun sinä ja kaverisi treenaatte samana päivänä. Kaverisi näkevät vain, montako kaveria on treenannut, eivät nimiä. Jos kaverillasi ei ole muita kavereita, hän voi päätellä, että kyse on sinusta.</p>
+        <p class="text-sm text-muted">Saat merkin, kun sinä ja kaverisi treenaatte samana päivänä. Merkki ja etusivun rivi kertovat vain kavereiden määrän, eivät nimiä. Viimeisin treenipäiväsi näkyy kaverilistassa nimelläsi, jos olet sallinut sen yllä. Jos piilotat sen eikä kaverillasi ole muita kavereita, hän voi silti päätellä määrästä, että treenasit.</p>
         <button type="submit" class="btn-primary mt-4">${profile ? 'Tallenna näkyvyys' : 'Luo tili'}</button>
       </form>
       <p id="sync-status" class="mt-3 text-sm"></p>
-      <p class="mt-3 text-sm text-muted">Treenit, fiilikset, muistiinpanot ja profiilin tiedot näkyvät sovelluksessa vain sinulle. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
+      <p class="mt-3 text-sm text-muted">Treenit, fiilikset, muistiinpanot ja profiilin tiedot näkyvät sovelluksessa vain sinulle, lukuun ottamatta tietoja, jotka olet yllä sallinut. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
       <div class="mt-2 flex flex-wrap gap-x-6">
         <button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="sign-out">Kirjaudu ulos</button>
         <button type="button" class="min-h-11 text-sm font-semibold text-red-700" data-social="delete">Poista tili</button>
@@ -485,6 +489,7 @@
   /** Käynnistää haun, kun edellisestä on kulunut tarpeeksi. Ajetaan sekunnin välein. */
   function pollIfDue() {
     if (document.hidden || !profile || busy > 0) return;
+    if (drawnOn !== toIsoDate()) renderFriends();
     if (friendCode && new Date(friendCode.expires_at) < new Date()) { hideCode(); renderFriends(); }
     const wait = friendCode ? POLL_MS.code : Date.now() - touchedAt < IDLE_AFTER_MS ? POLL_MS.active : POLL_MS.idle;
     if (Date.now() - polledAt >= wait) poll();
