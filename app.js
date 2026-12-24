@@ -519,11 +519,51 @@ const badgeItem = ({ emoji, name, date, count }, text) => `
     ${text ? `<span class="badge-info">${text}</span>` : ''}
   </li>`;
 
+/* Merkit-ruutu Treenit-välilehdellä: viimeksi saadut merkit pieninä. Uusi merkki hehkuu, kunnes merkit on katsottu tällä laitteella. */
+const SEEN_BADGES_KEY = 'penkista-nousee:katsotut-merkit';   // { tunniste: montako kertaa saatu }
+const NEW_BADGE_DAYS = 14;
+
+function readSeenBadges() {
+  try { return JSON.parse(localStorage.getItem(SEEN_BADGES_KEY)) ?? {}; } catch { return {}; }
+}
+
+function renderBadgeTile(badges, next) {
+  let seen = readSeenBadges();
+  if (document.body.dataset.page === 'hall-of-fame') {
+    seen = Object.fromEntries(badges.filter((b) => b.date !== null).map((b) => [b.id, b.count]));
+    try { localStorage.setItem(SEEN_BADGES_KEY, JSON.stringify(seen)); } catch { /* tallennustila ei käytössä */ }
+  }
+  const latest = latestBadges(badges, 3);
+  const unseen = new Set(unseenBadges(badges, seen, addDays(toIsoDate(), -NEW_BADGE_DAYS)).map((b) => b.id));
+  const icon = ({ id, emoji }, type) => `<span class="tile-badge ${type}" data-id="${id}" aria-hidden="true">${emoji}</span>`;
+  const html = latest.length > 0
+    ? latest.map((b) => icon(b, unseen.has(b.id) ? 'new' : '')).join('') + (unseen.size > 0 ? '<span class="sr-only">Uusi merkki</span>' : '')
+    : next ? `${icon(next, 'locked')}<span class="sr-only">Seuraavaksi ${next.name}</span>` : '';
+  const box = $('#tile-badge-icons');
+  if (box.dataset.html === html) return;   // animaatio ei ala alusta turhaan
+  box.dataset.html = html;
+  box.innerHTML = html;
+}
+
+/** Merkit ponnahtavat esiin kerran, kun ruutu tulee näkyviin. */
+function watchBadgeTile() {
+  const box = $('#tile-badge-icons');
+  if (!('IntersectionObserver' in window)) return;
+  box.classList.add('waiting');
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer.disconnect();
+    box.classList.replace('waiting', 'pop');
+    setTimeout(() => box.classList.remove('pop'), 1200);
+  }, { threshold: .9 });
+  observer.observe(box);
+}
+
 function renderBadges() {
   const badges = [...getBadges(), ...getCareBadges(), ...eventProgress(social.awards, social.friends.length)];
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
-  $('#tile-badges').textContent = count.replace('/', ' / ');
+  $('#tile-badges').textContent = count;
   $('#badges').innerHTML = badges.map((badge) => badgeItem(badge,
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
@@ -533,6 +573,7 @@ function renderBadges() {
   const next = badges.filter((b) => b.date === null && (b.kind === 'streak' || b.kind === 'total'))
     .sort((a, b) => b.value / b.target - a.value / a.target)[0];
   $('#badge-next').textContent = next ? `Merkit ${count}. Seuraavaksi ${next.emoji} ${next.name}, puuttuu ${badgeMissing(next)}` : `Merkit ${count}`;
+  renderBadgeTile(badges, next);
 }
 
 function renderHero() {
@@ -1261,6 +1302,7 @@ function showView({ scroll = true } = {}) {
     if (link.hash === `#${current}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  if (current === 'hall-of-fame') renderBadges();   // uusi merkki on nyt katsottu
   if (scroll) window.scrollTo(0, 0);
 }
 
@@ -1716,3 +1758,4 @@ bindEvents();
 renderAll();
 drawIcons();
 showView({ scroll: false });
+watchBadgeTile();

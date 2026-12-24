@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, careProgress, badgeCodes, badgesFromCodes, newBadges, badgeGroups, needsSpotter } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, careProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -173,4 +173,20 @@ test('kaveri näkee huoltomerkit numeroineen', () => {
   const codes = badgeCodes(care([...december(1, 10), '2026-12-15', '2026-12-16']));
   assert.ok(codes.every((code) => /^[a-z0-9]{1,20}$/.test(code)), 'palvelin hyväksyy tunnisteet');
   assert.deepEqual(badgesFromCodes(codes).map((b) => b.count), care([...december(1, 10), '2026-12-15', '2026-12-16']).map((b) => b.count));
+});
+
+test('viimeksi saadut merkit ovat uusin ensin, saman päivän merkeistä isompi ensin', () => {
+  const badges = [['kg40', '2026-12-01'], ['kg60', '2026-12-01'], ['kg80', null], ['streak4', '2026-12-20'], ['car', '2026-11-02']]
+    .map(([id, date]) => ({ id, date }));
+  assert.deepEqual(latestBadges(badges, 3).map((b) => b.id), ['streak4', 'kg60', 'kg40']);
+  assert.deepEqual(latestBadges([{ id: 'kg40', date: null }], 3), []);
+});
+
+test('merkki on uusi, kunnes se on katsottu, ja uudelleen, kun sen saa toisen kerran', () => {
+  const unseen = (badge, seen) => unseenBadges([{ id: 'streak4', ...badge }], seen, '2026-12-10').length;
+  assert.equal(unseen({ date: '2026-12-20', count: 1 }, {}), 1);
+  assert.equal(unseen({ date: '2026-12-20', count: 1 }, { streak4: 1 }), 0);
+  assert.equal(unseen({ date: '2026-12-20', count: 2 }, { streak4: 1 }), 1);
+  assert.equal(unseen({ date: '2026-12-09', count: 1 }, {}), 0, 'vanha merkki ei ole uusi uudella laitteella');
+  assert.equal(unseen({ date: null, count: 0 }, {}), 0);
 });

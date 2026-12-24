@@ -151,6 +151,14 @@ function newBadges(before, after) {
   return after.filter((b) => b.count > (had.get(b.id) ?? 0));
 }
 
+/** Viimeksi saadut merkit, uusin ensin. Samana päivänä saaduista ensin luettelon myöhempi, esimerkiksi 60 kg ennen 40 kg:aa. */
+const latestBadges = (badges, limit) => badges.filter((b) => b.date !== null).reverse()
+  .sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+
+/** Merkit, joita ei ole vielä käyty katsomassa. seen on { tunniste: count }. Vanhat merkit eivät ole uusia,
+    vaikka laite tai kirjautuminen olisi: `since` on varhaisin päivä, jolta merkki voi olla uusi. */
+const unseenBadges = (badges, seen, since) => badges.filter((b) => b.date !== null && b.date >= since && b.count > (seen[b.id] ?? 0));
+
 /** Kehityskäyrän merkit ryhminä, jotta lähekkäiset eivät mene päällekkäin.
     `days` on lista { x: paikka pikseleinä, badges } vasemmalta oikealle. Alle `gap` pikselin päässä ryhmän alusta
     olevat päivät yhdistetään, ja ryhmästä näytetään ensimmäisen päivän raskain painomerkki tai viimeinen muu merkki. */
@@ -168,4 +176,4 @@ function badgeGroups(days, gap) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, careProgress, badgeCodes, badgesFromCodes, newBadges, badgeGroups, needsSpotter };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, careProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter };

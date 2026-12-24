@@ -547,6 +547,34 @@ input[type="checkbox"] { accent-color: var(--accent); }
 /* Treenit-välilehden lyhyet kortit */
 .tile { display: grid; align-content: start; gap: .125rem; padding: 1rem; }
 .tile strong { font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
+.tile-label, .tile-row { display: flex; align-items: center; justify-content: space-between; }
+.tile-label svg { width: 18px; height: 18px; margin-right: -.25rem; }
+.tile-badges { display: flex; min-height: 28px; }
+.tile-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--canvas);
+  box-shadow: 0 0 0 2px var(--card);
+  font-size: .8125rem;
+  line-height: 1;
+}
+.tile-badge + .tile-badge { margin-left: -6px; }
+.tile-badge:nth-child(1) { z-index: 3; }
+.tile-badge:nth-child(2) { z-index: 2; }
+.tile-badge.locked { border: 2px dashed var(--field-line); filter: grayscale(1); opacity: .6; }
+.tile-badge.new { box-shadow: 0 0 0 2px var(--card), 0 0 10px 4px var(--gold); animation: badge-glow 1.8s ease-in-out infinite alternate; }
+.tile-badges.waiting .tile-badge { opacity: 0; }
+.tile-badges.pop .tile-badge { animation: badge-pop .6s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.tile-badges.pop .tile-badge:nth-child(2) { animation-delay: .12s; }
+.tile-badges.pop .tile-badge:nth-child(3) { animation-delay: .24s; }
+@keyframes badge-glow { from { box-shadow: 0 0 0 2px var(--card), 0 0 4px 2px var(--gold); } }
+@media (max-width: 379px) { .tile-badge:nth-child(3) { display: none; } }
+@media (max-width: 339px) { .tile-badge:nth-child(2) { display: none; } }
 .draft-open { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: var(--soft); }
 .draft-open svg { flex: none; width: 20px; height: 20px; }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-dark); font-size: .875rem; font-weight: 600; }
