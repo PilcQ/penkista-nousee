@@ -114,11 +114,17 @@ const CARDIO_TIP = 'Niin reippaasti, että pystyt vielä puhumaan.';
 const CARDIO_UPPER_TIP = `${CARDIO_TIP} Kuormittaa myös ylävartaloa, joten ota penkkipäivän aattona rauhallisesti.`;
 const CARDIO_TYPES = {
   walk: { name: 'Kävely', tip: CARDIO_TIP },
+  dog: { name: 'Koiran ulkoilutus', tip: CARDIO_TIP },
+  run: { name: 'Juoksu', tip: CARDIO_TIP },
   bike: { name: 'Pyöräily', tip: CARDIO_TIP },
+  mtb: { name: 'Maastopyöräily', tip: CARDIO_TIP },
   swim: { name: 'Uinti', tip: CARDIO_UPPER_TIP },
   ski: { name: 'Hiihto', tip: CARDIO_UPPER_TIP },
   alpine: { name: 'Laskettelu', tip: CARDIO_TIP },
   orienteering: { name: 'Suunnistus', tip: CARDIO_TIP },
+  climbing: { name: 'Seinäkiipeily', tip: CARDIO_UPPER_TIP },
+  trampoline: { name: 'Trampoliini', tip: CARDIO_TIP },
+  snow: { name: 'Lumityöt', tip: CARDIO_UPPER_TIP },
   other: { name: 'Muu', tip: CARDIO_TIP },
 };
 
