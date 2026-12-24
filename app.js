@@ -391,6 +391,10 @@ const LIFT_LABELS = { weight: 'Uusi Ennätys! 🔥', reps: 'Uusi toistoennätys!
 
 /** Mahdottoman kova tulos (unusual.js) näkyy vain nostajalle itselleen, merkinnän kanssa. */
 const isImpossible = (session) => sessionMax(session) > possibleMax(state.sex, state.bodyWeight) + 1e-9;
+
+/** Treenit, jotka olivat tekohetkellään ennätyksiä (records.js). Kova väite ei ole ennätys eikä vie sitä muilta. */
+const getRecordHistory = () => recordHistory(sortedSessions().filter((s) => !isImpossible(s))
+  .map((s) => ({ id: s.id, set: heaviestSet(s.sets), max: sessionMax(s) })));
 const claimHtml = '<p class="mt-1"><span class="badge badge-pending">Kova väite 🤔</span></p><p class="row-sub mt-1">Tarkista tulos. Näin kovaa nostoa ei näytetä muille.</p>';
 
 /** Ennätystreeni niistä, jotka voi näyttää muille. */
@@ -743,6 +747,7 @@ function renderHistory() {
   const visible = showAllHistory ? sessions : sessions.slice(0, HISTORY_PREVIEW);
   const list = $('#history');
   const earned = sessionBadges(getBadges());
+  const records = getRecordHistory();
 
   list.innerHTML = visible.map((session) => {
     // Kaikki sarjat -treenistä näytetään jokainen sarja, muuten vain paras.
@@ -750,7 +755,7 @@ function renderHistory() {
       `<span class="whitespace-nowrap">${formatPlain(s.weight)} × ${s.reps}${i < session.sets.length - 1 ? ',' : ''}</span>`).join(' ');
     const felt = FEELINGS.find((f) => f.id === session.feeling);
     return `
-    <li class="row">
+    <li class="row flex-wrap">
       <div class="row-main">
         <p class="font-semibold">${formatDate(session.date)}${felt ? ` <span role="img" aria-label="${felt.label}" title="${felt.label}">${felt.emoji}</span>` : ''}</p>
         <p class="row-sub">${session.mode === 'all' ? 'Sarjat' : 'Paras sarja'}: ${sets}</p>
@@ -758,7 +763,6 @@ function renderHistory() {
         ${isImpossible(session) ? claimHtml : ''}
         ${session.other ? '<p class="row-sub">+ muita rinta- tai olkapääliikkeitä</p>' : ''}
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
-        ${rowBadges(session, earned.get(session.id))}
       </div>
       <div class="shrink-0 text-right">
         <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
@@ -767,6 +771,10 @@ function renderHistory() {
           <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
         </div>
       </div>
+      ${records.has(session.id) || earned.has(session.id) ? `<div class="row-awards">
+        ${records.has(session.id) ? `<span class="badge">${recordLabel(records.get(session.id))} 🔥</span>` : ''}
+        ${rowBadges(session, earned.get(session.id))}
+      </div>` : ''}
     </li>`;
   }).join('') || '<li class="row row-sub">Tallentamasi treenit näkyvät tässä.</li>';
   drawIcons(list);
@@ -1513,6 +1521,9 @@ function openEdit(id) {
   $('#edit-date').value = session.date;
   $('#edit-note').value = session.note;
   $('#edit-other').checked = session.other;
+  const record = getRecordHistory().get(id);
+  $('#edit-record').hidden = !record;
+  $('#edit-record').textContent = record ? `${recordLabel(record)} 🔥` : '';
   const badges = sessionBadges(getBadges()).get(id) ?? [];
   $('#edit-badges').hidden = badges.length === 0;
   $('#edit-badge-list').innerHTML = badges.map((b) => `<li><span class="tile-badge" aria-hidden="true">${b.emoji}</span>${badgeLabel(b)}</li>`).join('');
