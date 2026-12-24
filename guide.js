@@ -76,8 +76,12 @@ function renderGuide() {
     ...warmupSets(weight, bar).map((s) => ({ label: 'Lämmittely', value: repsLabel(s.reps), weight: s.weight })),
     { label: sets ? 'Treeni' : 'Tavoitepaino', value: sets ? `${sets} × ${repsLabel(reps)}` : repsLabel(reps), weight, main: true },
   ];
-  guide.picked = Math.min(guide.picked ?? steps.length - 1, steps.length - 1);
+  const mainIndex = steps.length - 1;
+  const finisher = why ? finisherWeight(guide, bar) : null;
+  if (finisher !== null) steps.push({ label: 'Loppusarja', sub: 'Niin monta kuin jaksat', value: '', weight: finisher, finisher: true });
+  guide.picked = Math.min(guide.picked ?? mainIndex, steps.length - 1);
   const shown = steps[guide.picked];
+  guide.useFinisher = shown.finisher === true;
   const plates = barPlates(shown.weight, bar);
 
   $('#guide-title').textContent = why ? 'Treeniehdotus' : 'Levyt ja lämmittely';
@@ -89,7 +93,7 @@ function renderGuide() {
     : `<strong>${formatPlain(shown.weight)} kg:</strong> molempiin päihin <strong>${plates.map(formatPlates).join(' + ')}</strong>`;
   $('#guide-steps').innerHTML = steps.map((s, i) => `
     <li><button type="button" class="guide-step${s.main ? ' guide-main' : ''}" data-step-index="${i}" aria-pressed="${i === guide.picked}">
-      <span>${s.label}</span><span class="row-sub ml-auto">${s.value}</span><strong>${formatPlain(s.weight)} kg</strong>
+      <span class="text-left">${s.label}${s.sub ? `<span class="row-sub block">${s.sub}</span>` : ''}</span><span class="row-sub ml-auto">${s.value}</span><strong>${formatPlain(s.weight)} kg</strong>
     </button></li>`).join('');
   document.querySelectorAll('input[name="bar"]').forEach((radio) => { radio.checked = Number(radio.value) === bar; });
   $('#guide-use').hidden = !why;
@@ -98,8 +102,10 @@ function renderGuide() {
   const best = getSharedRecord().best;
   const max = currentMax(trendSets(), toIsoDate()).value ?? (best && sessionMax(best));
   const young = age !== null && age <= 18;
-  $('#guide-note').hidden = !young && !needsSpotter(weight, max);
-  $('#guide-note').textContent = young ? 'Pyydä osaava aikuinen valvomaan. Lopeta sarja, jos tekniikka hajoaa.' : 'Raskas paino sinulle. Pyydä varmistaja viereen.';
+  const heavy = needsSpotter(weight, max);
+  $('#guide-note').hidden = !young && !heavy && finisher === null;
+  $('#guide-note').textContent = young ? 'Pyydä osaava aikuinen valvomaan. Lopeta sarja, jos tekniikka hajoaa.'
+    : [heavy ? 'Raskas paino sinulle.' : '', 'Pyydä varmistaja viereen.', finisher === null ? '' : 'Lopeta loppusarja, kun tekniikka pettää.'].filter(Boolean).join(' ');
 }
 
 function openGuide(next) {
@@ -162,8 +168,9 @@ document.querySelectorAll('input[name="bar"]').forEach((radio) => radio.addEvent
   renderGuide();
 }));
 $('#guide-use').addEventListener('click', () => {
-  setInput('weight', guide.weight);
-  setInput('reps', guide.reps);
+  // Loppusarjan toistot tietää vasta sarjan jälkeen, joten siitä viedään vain paino.
+  setInput('weight', guide.useFinisher ? finisherWeight(guide, bar) : guide.weight);
+  if (!guide.useFinisher) setInput('reps', guide.reps);
   $('#guide-dialog').close();
   $('#lift-form').scrollIntoView({ behavior: 'smooth' });
 });
