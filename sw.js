@@ -13,6 +13,7 @@
 
 const CACHE = 'penkista-nousee-1';
 const PAGE_TIMEOUT = 4000;   // salin huonolla yhteydellä ei odoteta loputtomiin
+const FILE_TIMEOUT = 10000;  // sen jälkeen avataan tiedoston edellinen versio, jos se on muistissa
 
 /** Sivun omat tiedostot: src- ja href-osoitteet ilman ulkopuolisia linkkejä ja muita sivuja. */
 function pageFiles(html) {
@@ -72,8 +73,11 @@ if (typeof self !== 'undefined' && 'clients' in self) {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(event.request);
     if (saved && url.pathname.includes('/vendor/')) return saved;
+    const older = saved ?? await cache.match(event.request, { ignoreSearch: true });
     const update = (async () => {
-      const response = await fetch(event.request, { cache: 'no-cache' });
+      // Ilman muistissa olevaa versiota odotetaan: hidas vastaus on silloin parempi kuin ei mitään.
+      const limit = older ? { signal: AbortSignal.timeout(FILE_TIMEOUT) } : {};
+      const response = await fetch(event.request, { cache: 'no-cache', ...limit });
       if (response.ok) {
         // Saman tiedoston vanhat v-numerot pois
         for (const old of await cache.keys(event.request, { ignoreSearch: true })) {
@@ -89,8 +93,7 @@ if (typeof self !== 'undefined' && 'clients' in self) {
     try {
       return await update;
     } catch (error) {
-      const other = await cache.match(event.request, { ignoreSearch: true });
-      if (other) return other;
+      if (older) return older;
       throw error;
     }
   };
