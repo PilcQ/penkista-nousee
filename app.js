@@ -334,8 +334,11 @@ function restInput() {
 /** Viikon järjestysnumero: peräkkäisten viikkojen erotus on 1 myös vuodenvaihteessa. */
 const weekIndex = (iso) => Math.round((dayNumber(mondayOf(iso)) + 3) / 7);
 
+/** Sovelluksen käytön aloituspäivä (badges.js) tai null. */
+const firstUseDay = () => birthdayStart(state.sessions.map((s) => s.createdAt));
+
 /** Merkkien tilanne (badges.js). Kova väite ei tuo merkkejä. */
-const getBadges = () => badgeProgress(sortedSessions()
+const getBadges = (start = firstUseDay()) => badgeProgress(sortedSessions()
   .filter((s) => s.date <= toIsoDate() && !isImpossible(s))
   .map((s) => ({
     id: s.id,
@@ -346,6 +349,7 @@ const getBadges = () => badgeProgress(sortedSessions()
     bodyWeight: s.bodyWeight ?? state.bodyWeight,   // vanhoista treeneistä puuttuu
     morning: s.morning ?? morningStart(s.date, s.createdAt) === true,
     holidays: holidaysOn(s.date),
+    birthday: birthdayYears(start, s.date),
   })));
 
 /** Raskaimman noston päivä ja parannus edelliseen ennätykseen kiloina (null, jos ennätys on ensimmäinen). */
@@ -494,6 +498,16 @@ function renderHoliday(today, nextDay) {
   $('#holiday-text').textContent = holiday.from > today ? `${holiday.emoji} Huomenna ${holiday.name}` : `${holiday.emoji} ${holiday.name}: treenaa ${when}`;
 }
 
+/** Synttäriviikolla rivi Penkkisynttäreistä, kunnes merkki on saatu (badges.js). Näkyy myös juhlapyhän rivin kanssa. */
+function renderBirthday(today) {
+  const week = openBirthday(getBadges(), firstUseDay(), today);
+  $('#birthday-open').hidden = week === null;
+  if (week === null) return;
+  const last = parseIsoDate(week.to).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
+  $('#birthday-text').textContent = `🎂 ${week.years === 1 ? 'Vuosi' : `${week.years} vuotta`} täynnä! Treenaa ${
+    week.to === today ? 'vielä tänään' : `viimeistään\u00a0${last}`}, niin saat Penkkisynttärit`;
+}
+
 function renderNextDay() {
   const days = trainingDays();
   $('#next-day').hidden = days.length === 0;
@@ -501,6 +515,7 @@ function renderNextDay() {
   if (days.length === 0) return;
   const today = toIsoDate();
   const { date, reason } = nextTrainingDay(days, today);
+  renderBirthday(today);
   renderHoliday(today, date);
   const inDays = daysBetween(today, date);
   const dayName = parseIsoDate(date).toLocaleDateString('fi-FI', { weekday: 'long' });
@@ -548,10 +563,10 @@ function renderStreak() {
 /** Monesko kerta: numero merkin kulmassa toisesta kerrasta alkaen. */
 const badgeTimes = (count) => (count > 1 ? `<span class="badge-times">${count}</span>` : '');
 
-const badgeItem = ({ emoji, name, date, count }, text) => `
+const badgeItem = ({ kind, emoji, name, date, count }, text) => `
   <li class="${date === null ? 'locked' : ''}">
     <span class="badge-icon" aria-hidden="true">${emoji}${badgeTimes(count)}</span>
-    <span class="badge-name">${name}${count > 1 ? `<span class="sr-only">, ${count} kertaa</span>` : ''}</span>
+    <span class="badge-name">${name}${count > 1 ? `<span class="sr-only">, ${count} ${kind === 'birthday' ? 'vuotta' : 'kertaa'}</span>` : ''}</span>
     ${text ? `<span class="badge-info">${text}</span>` : ''}
   </li>`;
 
@@ -595,6 +610,14 @@ function watchBadgeTile() {
   observer.observe(box);
 }
 
+/** Milloin Penkkisynttärit voi saada: 24.–30.12.2027. Ilman treenejä kerrotaan, mistä vuosi lasketaan. */
+function birthdayInfo() {
+  const start = firstUseDay();
+  if (start === null) return 'Vuosi ensimmäisestä kirjauksesta';
+  const week = birthdayWindow(start, toIsoDate());
+  return `${holidaySpan(week)}${week.to.slice(0, 4)}`;
+}
+
 function renderBadges() {
   const badges = [...getBadges(), ...getCareBadges(), ...getCardioBadges(), ...eventProgress(social.awards, social.friends.length)];
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
@@ -604,10 +627,11 @@ function renderBadges() {
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
       : badge.kind === 'holiday' || badge.kind === 'theme' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
+      : badge.kind === 'birthday' ? birthdayInfo()
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
-  // Aamuvirkku viimeisenä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
+  // Aamuvirkku ja Penkkisynttärit viimeisinä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
   const ofKind = (kind) => badges.filter((b) => b.kind === kind);
-  $('#badges').innerHTML = list([...badges.filter((b) => !['morning', 'holiday', 'theme'].includes(b.kind)), ...ofKind('morning')]);
+  $('#badges').innerHTML = list([...badges.filter((b) => !['morning', 'birthday', 'holiday', 'theme'].includes(b.kind)), ...ofKind('morning'), ...ofKind('birthday')]);
   $('#holiday-badges').innerHTML = list(ofKind('holiday'));
   $('#theme-badges').innerHTML = list(ofKind('theme'));
 
@@ -857,9 +881,9 @@ const BADGE_RADIUS = 13;   // merkin koko kehityskäyrällä, pikseleinä
 /** Käyrällä näkyvät merkit: [{ index: pisteen järjestysnumero, time, badges }] vanhimmasta uusimpaan. */
 function chartBadges(points) {
   const earned = getBadges().filter((b) => b.date !== null);
-  // Saman merkin eri kerrat näkyvät omilla päivillään, ja count on silloin kerran järjestysnumero.
+  // Saman merkin eri kerrat näkyvät omilla päivillään, ja count on silloin sen kerran numero.
   // Aamuvirkku näkyy vain ensimmäisen kerran, jottei se peitä aamutreenaajan käyrää.
-  const onDay = (iso) => earned.filter((b) => (b.kind === 'morning' ? b.dates[0] === iso : b.dates.includes(iso))).map((b) => ({ ...b, count: b.dates.lastIndexOf(iso) + 1 }));
+  const onDay = (iso) => earned.filter((b) => (b.kind === 'morning' ? b.dates[0] === iso : b.dates.includes(iso))).map((b) => ({ ...b, count: b.numbers[b.dates.lastIndexOf(iso)] }));
   return points
     .map(({ x }, index) => ({ index, time: x, badges: onDay(toIsoDate(new Date(x))) }))
     .filter((day) => day.badges.length > 0);
@@ -1501,6 +1525,9 @@ function celebrate(badges, records) {
   $('#celebrate-record').hidden = records.length === 0;
   $('#celebrate-record').textContent = `Uusi Ennätys! 🔥 ${records.join(', ')}`;
   $('#celebrate-share').hidden = records.length === 0 || !window.openRecordCard;   // jaettava ennätyskortti (card.js)
+  const birthday = badges.some((b) => b.kind === 'birthday') ? window.getBirthdaySummary?.() ?? null : null;   // birthday.js
+  $('#celebrate-birthday').hidden = $('#celebrate-birthday-share').hidden = birthday === null;
+  if (birthday !== null) $('#celebrate-birthday').textContent = birthdayTexts(birthday).sentence;
   $('#confetti').innerHTML = Array.from({ length: 36 }, (_, i) =>
     `<i style="--x: ${Math.round(Math.random() * 100)}%; --drift: ${Math.round(Math.random() * 80 - 40)}px; --spin: ${Math.round(Math.random() * 720 - 360)}deg; --delay: ${(Math.random() * .7).toFixed(2)}s; --color: var(--confetti-${i % 4 + 1})"></i>`).join('');
   $('#celebrate-dialog').showModal();
@@ -1818,6 +1845,11 @@ function bindEvents() {
   $('#celebrate-share').addEventListener('click', () => {
     $('#celebrate-dialog').close();
     window.openRecordCard?.();
+  });
+
+  $('#celebrate-birthday-share').addEventListener('click', () => {
+    $('#celebrate-dialog').close();
+    window.openBirthdayCard?.();
   });
 
   $('#toast-undo').addEventListener('click', () => { if (toastAction) toastAction(); });

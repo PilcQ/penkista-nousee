@@ -112,17 +112,12 @@ if (typeof window !== 'undefined') {
   };
 
   /** Piirtää koosteen. brush on card.js:n piirtovälineet. */
-  window.drawYearCard = ({ ctx, fill, box, line, amount, barbell, link }, summary, texts, style) => {
+  window.drawYearCard = ({ ctx, fill, box, line, pill, tile, panel, amount, barbell, link }, summary, texts, style) => {
     const left = 120;
     const right = 960;
-    const panel = 'rgba(255, 255, 255, .08)';
     const bold = { weight: style.weight };
 
-    ctx.font = `${style.weight} 54px "${style.font}", system-ui, sans-serif`;
-    const badgeWidth = ctx.measureText(texts.badge).width + 96;
-    ctx.fillStyle = fill(style.badge, 0, 1080);
-    box(540 - badgeWidth / 2, 345, badgeWidth, 96, Math.min(style.radius, 48));
-    line(texts.badge, 412, 54, { ...bold, color: style.onBadge });
+    pill(texts.badge, 345);
 
     amount(texts.value, 665, 230, 90);
     line(texts.title, 745, 56, bold);
@@ -142,13 +137,6 @@ if (typeof window !== 'undefined') {
       });
     }
 
-    const tile = ([value, label], x, y, width, size) => {
-      const at = { x: x + width / 2, max: width - 40 };
-      ctx.fillStyle = panel;
-      box(x, y, width, 168, Math.min(style.radius, 32));
-      line(value, y + 86, size, { ...at, ...bold, font: style.title });
-      line(label, y + 138, 38, { ...at, color: style.muted });
-    };
     texts.tiles.forEach((item, i) => tile(item, left + (i % 2) * 430, 1180 + Math.floor(i / 2) * 188, 410, 74));
     if (texts.start) tile(texts.start, left, 1368, right - left, 62);
 

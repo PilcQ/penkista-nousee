@@ -7,7 +7,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 100,9 kg, seuraava penkkipäivä, muistutus Joulupunnerrus-merkistä, treeniputki, viimeisimmät omat merkit ja treenit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
-<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, Aamuvirkku, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
+<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
 
@@ -38,6 +38,7 @@ Kuvissa on esimerkkitietoja.
 - Merkki 🐦 Aamuvirkku jokaisesta päivästä, jona penkkitreeni on aloitettu ennen klo 10, ja numero kertoo kerrat. Klo 4–10 tallennettu treeni tuo merkin itsestään. Klo 10–12 tallennettaessa sovellus kysyy "Aloititko ennen klo 10?". Toiselle päivälle kirjattu treeni ei tuo merkkiä, eivätkä huolto ja aerobinen kerrytä sitä. Kehityskäyrällä näkyy vain ensimmäinen kerta.
 - Merkit juhlapyhistä: 🎆 Uuden vuoden startti (30.12.–3.1.), 🐣 Pääsiäismuna (pääsiäissunnuntai ja 2 päivää ennen ja jälkeen), 🎈 Vappupumppi (29.4.–2.5.), 🌞 Juhannusnosto (juhannuspäivä ja 2 päivää ennen sitä), 🇫🇮 Itsenäinen suoritus (4.–8.12.) ja 🎅 Joulupunnerrus (23.–27.12.). Merkin saa yhdestä penkkitreenistä juhlan aikaan. Kustakin juhlasta saa yhden merkin vuodessa, ja numero kertoo kerrat. Huolto ja aerobinen eivät kerrytä näitä. Juhlan aikana penkkipäivän kortissa on rivi merkistä, jota ei ole vielä saatu.
 - Merkit teemapäivistä: 🧁 Runebergin torttu (5.2.), 💙 Saamelaisten kansallispäivä (6.2.), 💝 Sydämellinen nosto (14.2.), 🔨 Sammon takoja (28.2.), 🤡 Ei aprillipila (1.4.) ja 🌌 Voiman päivä (4.5.). Säännöt ovat samat kuin juhlapyhissä, mutta treenin pitää olla juuri oikeana päivänä. Muistutus näkyy edellisenä päivänä ja päivänä itsenään, paitsi jos sovellus suosittelee silloin lepoa.
+- Merkki 🎂 Penkkisynttärit, kun sovelluksen käytön aloittamisesta on täynnä vuosi, ja siitä eteenpäin joka vuosi. Merkin saa penkkitreenistä, jonka tekee synttäripäivänä tai kuutena seuraavana päivänä. Jos viikko menee ohi, seuraava mahdollisuus on vuoden päästä. Vuosi lasketaan päivästä, jolloin ensimmäinen tallessa oleva treeni kirjattiin, joten jälkikäteen lisätyt vanhat treenit eivät aikaista sitä. Numero kertoo vuodet, myös jos jokin vuosi on jäänyt väliin. Synttäriviikolla penkkipäivän kortissa on muistutus, kunnes merkki on saatu. Juhlaikkunassa on yhteenveto treeneistä, kiloista ja kehityksestä, ja sen voi jakaa kuvana.
 - Merkit tapahtumista kirjautuneelle: 1, 5 ja 10 kaveria, vahvistettu tulos, vahvistanut tuloksen ja kaverihaasteen voittaja. Palvelin myöntää ne, ja ne säilyvät, vaikka kaveri poistuisi. Vahvistus- ja voittajamerkeissä on sama juokseva numero.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai arvioitu maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
@@ -112,6 +113,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `care.js` | Välipäivän huollon liikkeet, piirrokset ja ikkuna |
 | `badges.js` | Treeniputki, merkit ja varmistajamuistutuksen raja |
 | `card.js` | Jaettavien kuvien pohja, ennätyskortti ja jakaminen |
+| `birthday.js` | Penkkisynttärit: yhteenvedon luvut, tekstit ja kuvan sisältö. Synttäriviikon säännöt ovat `badges.js`:ssä |
 | `year.js` | Penkkivuosi: vuoden luvut, tekstit ja kuvan sisältö |
 | `challenge.js` | Kuukauden kaverihaasteen laskenta, säädettävät arvot tiedoston alussa |
 | `trend.js` | Tämänhetkisen arvioidun maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |

@@ -213,7 +213,7 @@
     if (badges.length === 0) return record;
     return `${record}<details class="friend-badges" data-id="${escapeHtml(f.id ?? '')}">
       <summary><span aria-hidden="true">${badges.map((b) => `${b.emoji}${b.count > 1 ? `<sup>${b.count}</sup>` : ''}`).join(' ')}</span><span class="friend-badges-count">${badges.length} ${badges.length === 1 ? 'merkki' : 'merkkiä'}</span></summary>
-      <ul>${badges.map((b) => `<li><span aria-hidden="true">${b.emoji}</span> ${b.name}${b.count > 1 ? `, ${b.count} kertaa` : ''}</li>`).join('')}</ul>
+      <ul>${badges.map((b) => `<li><span aria-hidden="true">${b.emoji}</span> ${b.name}${b.count > 1 ? `, ${b.count} ${b.kind === 'birthday' ? 'vuotta' : 'kertaa'}` : ''}</li>`).join('')}</ul>
     </details>`;
   }
 
