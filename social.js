@@ -552,9 +552,9 @@
     } else {
       const device = readSlot(null);
       const previous = state;
-      state = addCare(addSessions(state, device.sessions), device.care.map((c) => c.date));
+      state = addMarks(addSessions(state, device.sessions), device);
       if (!saveState()) { state = previous; return; }
-      writeStored(slotKey(null), { ...device, sessions: [], care: [] });
+      writeStored(slotKey(null), { ...device, sessions: [], care: [], cardio: [] });
       renderAll();
     }
     renderOffer();
@@ -824,7 +824,8 @@
   function keepOnDevice() {
     if (!isAttached()) return;
     const device = readSlot(null);
-    state = addCare(addSessions(releaseState(state), device?.sessions ?? []), (device?.care ?? []).map((c) => c.date));
+    state = releaseState(state);
+    if (device) state = addMarks(addSessions(state, device.sessions), device);
     if (saveState()) writeStored(slotKey(null), null);
     renderAll();
   }
