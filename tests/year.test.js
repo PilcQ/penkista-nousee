@@ -62,7 +62,7 @@ test('aloittajan tekstit', () => {
 
 test('koko vuoden tekstit, ja nollakehityksen tilalla ovat toistot', () => {
   const summary = yearSummary(regular(), 2026);
-  assert.deepEqual(yearTexts(summary, ' Aino ').tiles, [['8', 'treeniä'], ['4 viikkoa', 'pisin viikkoputki'], ['50 kg', 'raskain nosto'], ['+11 %', 'kehitys maksimissa']]);
+  assert.deepEqual(yearTexts(summary, ' Aino ').tiles, [['8', 'treeniä'], ['4 viikkoa', 'pisin treeniputki'], ['50 kg', 'raskain nosto'], ['+11 %', 'kehitys maksimissa']]);
   assert.equal(yearTexts(summary, ' Aino ').name, 'Aino');
   assert.equal(yearTexts(summary).start, null);
   assert.deepEqual(yearTexts({ ...summary, growth: 0 }).tiles[3], ['80', 'toistoa']);

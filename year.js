@@ -70,7 +70,7 @@ function yearTexts(summary, name = '') {
     comparison: yearComparison(summary.total),
     tiles: starter ? [training, repetitions] : [
       training,
-      [count(streak, 'viikko', 'viikkoa').join(' '), 'pisin viikkoputki'],
+      [count(streak, 'viikko', 'viikkoa').join(' '), 'pisin treeniputki'],
       [`${number(lift)} kg`, 'raskain nosto'],
       growth > 0 ? [`+${growth} %`, 'kehitys maksimissa'] : repetitions,   // nollakehitystä ei näytetä
     ],

@@ -274,7 +274,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .reminder { display: flex; gap: .75rem; background: var(--notice); color: var(--on-notice); }
 .reminder svg { flex: none; width: 24px; height: 24px; }
 
-/* Viikkoputki ja merkit */
+/* Treeniputki ja merkit */
 .flame { flex: none; font-size: 2.5rem; line-height: 1; }
 .flame.out { filter: grayscale(1); opacity: .5; }
 .badge-link {

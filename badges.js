@@ -1,6 +1,6 @@
 'use strict';
 
-/* Viikkoputki ja merkit. Pelkkää laskentaa, ei sivun käsittelyä.
+/* Treeniputki ja merkit. Pelkkää laskentaa, ei sivun käsittelyä.
 
    Treenimerkkejä (BADGES) ei tallenneta mihinkään, vaan ne lasketaan aina treeneistä. Siksi ne ovat samat kaikilla
    laitteilla, ja jos treenin poistaa, myös sen tuoma merkki poistuu. Tapahtumamerkit (EVENT_BADGES) kavereista,

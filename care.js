@@ -1,7 +1,7 @@
 'use strict';
 
 /* Välipäivän huolto: kolme kevyttä liikettä treenittömälle päivälle. Rivi näkyy "Seuraava hyvä penkkipäivä" -kortissa
-   treenittöminä päivinä viikon ajan treenistä, eikä huolto vaikuta viikkoputkeen tai ehdotuksiin. Huollosta saa omat merkkinsä (badges.js).
+   treenittöminä päivinä viikon ajan treenistä, eikä huolto vaikuta treeniputkeen tai ehdotuksiin. Huollosta saa omat merkkinsä (badges.js).
 
    Pääpaino on yläselässä ja lapojen hallinnassa: mallinnuksessa lapojen veto taakse vähensi olkapään kuormaa
    penkissä (https://pubmed.ncbi.nlm.nih.gov/38974522/). Venytys on vapaaehtoinen, koska sen ei ole osoitettu
