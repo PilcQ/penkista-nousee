@@ -626,12 +626,20 @@ function birthdayInfo() {
   return `${holidaySpan(week)}${week.to.slice(0, 4)}`;
 }
 
+/** Kaikki merkit ja oma tilanne. Myös selitykset (badge-info.js) lukevat tämän. */
+window.getAllBadges = () => [...getBadges(), ...getCareBadges(), ...getCardioBadges(), ...eventProgress(social.awards, social.friends.length)];
+
+/** Hall of Famen merkki on painike, joka avaa selityksen (badge-info.js). */
+const badgeButton = (badge, text) => badgeItem(badge, text)
+  .replace(/<li class="(.*?)">/, `<li class="$1" data-badge="${badge.id}"><button type="button" aria-expanded="false">`)
+  .replace('</li>', '</button></li>');
+
 function renderBadges() {
-  const badges = [...getBadges(), ...getCareBadges(), ...getCardioBadges(), ...eventProgress(social.awards, social.friends.length)];
+  const badges = window.getAllBadges();
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#tile-badges').textContent = count;
-  const list = (shown) => shown.map((badge) => badgeItem(badge,
+  const list = (shown) => shown.map((badge) => badgeButton(badge,
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
       : badge.kind === 'holiday' || badge.kind === 'theme' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
@@ -639,9 +647,11 @@ function renderBadges() {
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
   // Aamuvirkku ja Penkkisynttärit viimeisinä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
   const ofKind = (kind) => badges.filter((b) => b.kind === kind);
+  const restoreInfo = window.keepBadgeInfo?.();   // avoin selitys jää auki
   $('#badges').innerHTML = list([...badges.filter((b) => !['morning', 'birthday', 'holiday', 'theme'].includes(b.kind)), ...ofKind('morning'), ...ofKind('birthday')]);
   $('#holiday-badges').innerHTML = list(ofKind('holiday'));
   $('#theme-badges').innerHTML = list(ofKind('theme'));
+  restoreInfo?.();
 
   // Lähimpänä oleva merkki. Painorajaa ei tarjota tavoitteeksi, jottei se houkuttele kokeilemaan maksimia.
   const next = badges.filter((b) => b.date === null && (b.kind === 'streak' || b.kind === 'total'))
