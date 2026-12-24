@@ -552,9 +552,9 @@
     } else {
       const device = readSlot(null);
       const previous = state;
-      state = addSessions(state, device.sessions);
+      state = addCare(addSessions(state, device.sessions), device.care.map((c) => c.date));
       if (!saveState()) { state = previous; return; }
-      writeStored(slotKey(null), { ...device, sessions: [] });
+      writeStored(slotKey(null), { ...device, sessions: [], care: [] });
       renderAll();
     }
     renderOffer();
@@ -626,7 +626,7 @@
       user: user.id, lift: lift && round(sessionWeight(lift)), max: max && round(sessionMax(max)),
       month, growth: ownGrowth(month), growthBefore: ownGrowth(monthStart(month, -1)),
       recordDate: record.date, recordGain: record.gain,
-      badges: badgeCodes([...getBadges(), ...eventProgress(profile.awards, friends.length)]).join(' '),
+      badges: badgeCodes([...getBadges(), ...getCareBadges(), ...eventProgress(profile.awards, friends.length)]).join(' '),
     };
     if (previous && Object.keys(next).every((key) => previous[key] === next[key])) return;
     try {
@@ -824,7 +824,7 @@
   function keepOnDevice() {
     if (!isAttached()) return;
     const device = readSlot(null);
-    state = addSessions(releaseState(state), device?.sessions ?? []);
+    state = addCare(addSessions(releaseState(state), device?.sessions ?? []), (device?.care ?? []).map((c) => c.date));
     if (saveState()) writeStored(slotKey(null), null);
     renderAll();
   }

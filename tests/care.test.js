@@ -1,18 +1,17 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { isRestDay, CARE_MOVES } = require('../care.js');
+const { isCareDay, CARE_MOVES } = require('../care.js');
 
-test('välipäivä on treenin ja seuraavan penkkipäivän välissä', () => {
-  assert.equal(isRestDay('2026-12-23', '2026-12-25', '2026-12-24'), true);
+test('huoltoa ehdotetaan treenittöminä päivinä viikon ajan treenistä', () => {
+  assert.equal(isCareDay('2026-12-23', '2026-12-24'), true);
+  assert.equal(isCareDay('2026-12-23', '2026-12-30'), true);
+  assert.equal(isCareDay('2026-12-23', '2026-12-31'), false);
+  assert.equal(isCareDay('2026-12-28', '2027-01-02'), true, 'vuodenvaihteen yli');
 });
 
 test('treenipäivänä huoltoa ei ehdoteta', () => {
-  assert.equal(isRestDay('2026-12-24', '2026-12-26', '2026-12-24'), false);
-});
-
-test('kun seuraava penkkipäivä on tänään, huoltoa ei ehdoteta', () => {
-  assert.equal(isRestDay('2026-12-22', '2026-12-24', '2026-12-24'), false);
+  assert.equal(isCareDay('2026-12-24', '2026-12-24'), false);
 });
 
 test('kolme liikettä kuuluu huoltoon ja venytys on vapaaehtoinen', () => {

@@ -46,6 +46,14 @@ const EVENT_BADGES = [
   { id: 'challenge', kind: 'event', emoji: '🏆', name: 'Kuukauden kaveri\u00adhaasteen voittaja', hint: 'Kun kehityt kuukaudessa eniten' },
 ];
 
+/* Merkit välipäivän huolloista. Päivät tallennetaan kuten treenit, ja merkit lasketaan niistä.
+   Viikko- ja kuukausimerkin saa kerran kalenteriviikossa ja -kuukaudessa, joten huoltoja ei kannata kerätä levon kustannuksella. */
+const CARE_BADGES = [
+  { id: 'care1', kind: 'care', target: 1, emoji: '🔧', name: 'Ensimmäinen huolto' },
+  { id: 'careweek', kind: 'care', target: 2, emoji: '🧰', name: '2 huoltoa viikossa' },
+  { id: 'caremonth', kind: 'care', target: 8, emoji: '🛡️', name: '8 huoltoa kuussa' },
+];
+
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino
 
 /** Peräkkäiset treeniviikot. `current` on 0, kun viime viikko jäi väliin: kesken oleva viikko ei vielä katkaise putkea. */
@@ -100,6 +108,24 @@ function badgeProgress(sessions) {
   }));
 }
 
+/** Huoltomerkit samassa muodossa. days: { date, week } vanhimmasta uusimpaan, today samoin.
+    value on huoltojen määrä: ensimmäisessä merkissä kaikki, muissa kuluvalta viikolta ja kuukaudelta. */
+function careProgress(days, today) {
+  const month = (day) => day.date.slice(0, 7);
+  const periods = { care1: () => 'aina', careweek: (day) => day.week, caremonth: month };
+  return CARE_BADGES.map((badge) => {
+    const period = periods[badge.id];
+    const done = new Map();
+    const dates = [];
+    for (const day of days) {
+      const count = (done.get(period(day)) ?? 0) + 1;
+      done.set(period(day), count);
+      if (count === badge.target) dates.push(day.date);
+    }
+    return { ...badge, value: done.get(period(today)) ?? 0, dates, count: dates.length, date: dates.at(-1) ?? null };
+  });
+}
+
 /** Tapahtumamerkit samassa muodossa. awards on palvelimelta: { tunniste: { count, date } }, tai null ilman tiliä. */
 const eventProgress = (awards, friendCount) => EVENT_BADGES.map((badge) => ({
   ...badge,
@@ -116,7 +142,7 @@ const badgeCodes = (badges) => badges.filter((b) => b.count > 0 && b.id !== 'bod
 /** Kaverin merkit listasta: [{ ...merkki, count }]. */
 function badgesFromCodes(codes) {
   const times = new Map((codes ?? []).map((code) => code.split('x')).filter(([, n]) => n > 1).map(([id, n]) => [id, Number(n)]));
-  return [...BADGES, ...EVENT_BADGES].filter((b) => codes?.includes(b.id)).map((b) => ({ ...b, count: times.get(b.id) ?? 1 }));
+  return [...BADGES, ...CARE_BADGES, ...EVENT_BADGES].filter((b) => codes?.includes(b.id)).map((b) => ({ ...b, count: times.get(b.id) ?? 1 }));
 }
 
 /** Merkit, jotka on saatu edellisen tilanteen jälkeen, ensimmäistä kertaa tai uudelleen. */
@@ -142,4 +168,4 @@ function badgeGroups(days, gap) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, badgeCodes, badgesFromCodes, newBadges, badgeGroups, needsSpotter };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, careProgress, badgeCodes, badgesFromCodes, newBadges, badgeGroups, needsSpotter };

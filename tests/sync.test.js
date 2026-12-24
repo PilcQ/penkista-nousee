@@ -2,15 +2,15 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { SYNC_BATCH, addSessions, removeSessions, replaceSession, setProfileFields, adoptState, releaseState, nextBatch, applySync } = require('../sync.js');
+const { SYNC_BATCH, addSessions, removeSessions, replaceSession, addCare, removeCare, setProfileFields, adoptState, releaseState, nextBatch, applySync } = require('../sync.js');
 
 const defaults = () => ({
-  name: '', goal: 100, sex: null, birthYear: null, bodyWeight: null, sessions: [],
+  name: '', goal: 100, sex: null, birthYear: null, bodyWeight: null, sessions: [], care: [],
   owner: null, seq: 0, deleted: [], unsent: [], unsentProfile: {}, skipDevice: false,
 });
 const w = (...ids) => ids.map((id) => ({ id }));
 const ids = (state) => state.sessions.map((s) => s.id).sort();
-const clean = (raw) => ({ ...defaults(), ...raw, sessions: (raw.sessions ?? []).filter(Boolean) });
+const clean = (raw) => ({ ...defaults(), ...raw, sessions: (raw.sessions ?? []).filter(Boolean), care: raw.care ?? [] });
 const device = (sessions = [], own = {}) => adoptState({ ...defaults(), ...own, sessions: w(...sessions) }, 'antti', defaults());
 
 /** Palvelin, joka noudattaa samoja sääntöjä kuin migraatio penkki_workouts.sql. */
@@ -170,4 +170,42 @@ test('ilman tiliä mitään ei merkitä lähetettäväksi', () => {
   assert.deepEqual([s.unsent, s.deleted, s.unsentProfile], [[], [], {}]);
   assert.deepEqual(ids(s), ['2']);
   assert.deepEqual(ids(releaseState(device(['1']))), ['1']);
+});
+
+const careDates = (state) => state.care.map((c) => c.date).sort();
+
+test('huollot siirtyvät laitteiden välillä sekoittumatta treeneihin', () => {
+  const call = server();
+  let a = sync(addCare(device(['1']), ['2026-12-24']), call);
+  let b = sync(addCare(device(), ['2026-12-26']), call);
+  a = sync(a, call);
+  assert.deepEqual(careDates(a), ['2026-12-24', '2026-12-26']);
+  assert.deepEqual(careDates(b), ['2026-12-24', '2026-12-26']);
+  assert.deepEqual(ids(b), ['1']);
+  assert.deepEqual(a.unsent, []);
+});
+
+test('perutun huollon voi merkitä uudelleen, ja peruminen siirtyy', () => {
+  const call = server();
+  let a = sync(addCare(device(), ['2026-12-24']), call);
+  let b = sync(device(), call);
+  a = sync(removeCare(a, '2026-12-24'), call);
+  b = sync(b, call);
+  assert.deepEqual(careDates(b), []);
+  b = sync(addCare(b, ['2026-12-24']), call);
+  assert.deepEqual(careDates(sync(a, call)), ['2026-12-24']);
+});
+
+test('saman päivän huolto on yksi, vaikka sen merkitsee kahdesti tai kahdella laitteella', () => {
+  const call = server();
+  let a = sync(addCare(addCare(device(), ['2026-12-24']), ['2026-12-24']), call);
+  const b = sync(addCare(device(), ['2026-12-24']), call);
+  a = sync(a, call);
+  assert.deepEqual(careDates(a), ['2026-12-24']);
+  assert.deepEqual(careDates(b), ['2026-12-24']);
+});
+
+test('tiliin liitettäessä laitteen huollot lähtevät mukaan', () => {
+  const attached = adoptState(addCare(defaults(), ['2026-12-24']), 'antti', defaults());
+  assert.equal(nextBatch(attached).add.length, 1);
 });
