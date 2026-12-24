@@ -17,6 +17,7 @@ const WORKOUT = {
   adult: { reps: 5, share: 0.8 },
   easy: { reps: 8, share: 0.7 },   // alle 18-vuotias tai ikä ei tiedossa
   lighter: 0.9,                    // väsyneen treenin tai pitkän tauon jälkeen
+  finisher: 0.5,                   // loppusarja, osuus treenipainosta
   longBreakDays: 21,
   goodFeelings: ['great', 'good'],
   tiredFeelings: ['tired', 'bad'],
@@ -56,6 +57,13 @@ function warmupSets(weight, bar = 20) {
   return sets;
 }
 
+/** Kevyen loppusarjan paino: puolet treenipainosta, vähintään tanko. Tehdään niin monta toistoa kuin jaksaa.
+    null, kun treeni on kevennetty väsymyksen tai tauon takia tai treenipaino on pelkkä tanko. */
+function finisherWeight({ weight, why }, bar = 20) {
+  if (why === 'tired' || why === 'break' || weight <= bar) return null;
+  return Math.max(bar, roundDown(weight * WORKOUT.finisher, WORKOUT.step));
+}
+
 /** Levyt tangon toiseen päähän raskaimmasta kevyimpään (card.js:llä on oma versionsa 20 kg:n tangolle). null, jos painoa ei saa näillä levyillä. */
 function barPlates(weight, bar = 20) {
   let left = (weight - bar) / 2;
@@ -66,4 +74,4 @@ function barPlates(weight, bar = 20) {
 }
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { suggestWorkout, warmupSets, barPlates, BARS };
+if (typeof module !== 'undefined') module.exports = { suggestWorkout, warmupSets, finisherWeight, barPlates, BARS };

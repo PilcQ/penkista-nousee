@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { suggestWorkout, warmupSets, barPlates } = require('../workout.js');
+const { suggestWorkout, warmupSets, finisherWeight, barPlates } = require('../workout.js');
 
 const last = (weight, reps, feeling = null, record = false) => ({ sets: [{ weight, reps }], feelings: [feeling], record });
 const suggest = (over) => suggestWorkout({ best: 100, last: last(80, 5), daysOff: 2, adult: true, ...over });
@@ -47,6 +47,14 @@ test('lämmittely nousee eikä yllä treenipainoon', () => {
   assert.deepEqual(warmupSets(120).map((s) => s.weight), [20, 60, 90, 105]);
   assert.deepEqual(warmupSets(30), [{ weight: 20, reps: 10 }]);
   assert.deepEqual(warmupSets(20), []);
+});
+
+test('loppusarja on puolet treenipainosta, muttei tankoa kevyempi', () => {
+  const finisher = (weight, why = 'base', bar = 20) => finisherWeight({ weight, why }, bar);
+  assert.equal(finisher(75), 37.5);
+  assert.equal(finisher(82.5), 40);
+  assert.deepEqual([finisher(35), finisher(35, 'base', 15), finisher(20)], [20, 17.5, null]);
+  assert.deepEqual([finisher(75, 'tired'), finisher(75, 'break')], [null, null]);
 });
 
 test('levyt laskevat aina täsmälleen oikeaan painoon', () => {
