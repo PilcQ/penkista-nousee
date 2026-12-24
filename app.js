@@ -658,6 +658,7 @@ function renderBadges() {
     .sort((a, b) => b.value / b.target - a.value / a.target)[0];
   $('#badge-next').textContent = next ? `Merkit ${count}. Seuraavaksi ${next.emoji} ${next.name}, puuttuu ${badgeMissing(next)}` : `Merkit ${count}`;
   renderBadgeTile(badges, next);
+  renderStats(badges);
 }
 
 function renderHero() {
@@ -865,6 +866,7 @@ function renderHistory() {
   const more = $('#history-more');
   more.hidden = sessions.length <= HISTORY_PREVIEW;
   more.textContent = showAllHistory ? 'Näytä vähemmän' : `Näytä kaikki (${sessions.length})`;
+  document.querySelectorAll('[data-send-history]').forEach((button) => { button.hidden = sessions.length === 0; });   // history.js
   window.renderInstall?.();   // kortti sovelluksen tallentamiseen tulee ensimmäisen treenin jälkeen (install.js)
 }
 
@@ -1355,7 +1357,18 @@ function renderProfileForm() {
   $('#body-weight').value = state.bodyWeight === null ? '' : formatPlain(state.bodyWeight);
 }
 
-function renderStats() {
+/** Ansaitut merkit pieninä, uusin ensin. Kaikki näkyvät: rivi jatkuu tarvittaessa seuraavalle. Napautus avaa Hall of Famen, jossa merkeillä on selitykset. */
+function statsBadges(badges) {
+  const earned = latestBadges(badges, badges.length);
+  const link = earned.length === 0 ? '' : `
+    <a href="#hall-of-fame" class="row-badges" aria-label="Ansaitut merkit: ${earned.map(badgeLabel).join(', ')}. Avaa Hall of Fame">
+      ${earned.map((b) => `<span class="tile-badge" title="${badgeLabel(b)}">${b.emoji}${badgeTimes(b.count)}</span>`).join('')}
+    </a>`;
+  return `<div class="row stats-badges"><dt class="row-main text-muted">Merkit</dt><dd class="font-bold">${earned.length}/${badges.length}</dd>${link && `<dd class="row-awards">${link}</dd>`}</div>`;
+}
+
+/** Yhteenveto. Kutsutaan merkkien mukana (renderBadges), jotta myös huollon ja aerobisen merkitseminen päivittää sen. */
+function renderStats(badges) {
   const { best } = getRecord();
   const max = best ? sessionMax(best) : 0;
   const heavy = getRecord(sessionWeight).best;
@@ -1366,10 +1379,12 @@ function renderStats() {
     ['Raskain nosto', heavy ? `${formatPlain(sessionWeight(heavy))} kg` : '–'],
     ['Arvioitu maksimi nyt', current === null ? '–' : `${formatKg(current)} kg`],
     ['Treenejä', state.sessions.length],
+    ['Välipäivän huoltoja', careDays().length],
+    ['Aerobisia', cardioDays().length],
     ['Taso', `${level} (seuraava: ${40 + level * 20} kg)`],
   ];
   $('#stats').innerHTML = stats.map(([label, value]) =>
-    `<div class="row"><dt class="row-main text-muted">${label}</dt><dd class="font-bold">${value}</dd></div>`).join('');
+    `<div class="row"><dt class="row-main text-muted">${label}</dt><dd class="font-bold">${value}</dd></div>`).join('') + statsBadges(badges);
 }
 
 /** Treeneistä ja omista tiedoista riippuvat osat. Kesken oleviin lomakkeisiin ei kosketa. */
@@ -1388,7 +1403,6 @@ function renderResults() {
   renderFrequency();
   renderHallOfFame();
   renderChallenge();
-  renderStats();
   renderComparison();
   window.renderYear?.();   // vuoden kooste vuodenvaihteessa (year.js)
 }
