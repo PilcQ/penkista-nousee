@@ -103,7 +103,7 @@ test('uudelleen saatu merkki on uusi, ja muut merkit saa vain kerran', () => {
   const before = [session(1, { max: 100 }), session(2, { max: 110 })];
   const after = [...before, session(3, { max: 121 })];
   assert.deepEqual(newBadges(badgeProgress(before), badgeProgress(after)).map((b) => [b.id, b.count]), [['kg120', 1], ['growth10', 2]]);
-  assert.ok(badgeProgress(after).filter((b) => b.kind !== 'growth').every((b) => b.count <= 1));
+  assert.ok(badgeProgress(after).filter((b) => b.kind !== 'growth' && b.kind !== 'streak').every((b) => b.count <= 1));
 });
 
 test('tapahtumamerkit tulevat palvelimelta', () => {
@@ -121,4 +121,16 @@ test('kaverille lähtevä merkkilista palautuu samoiksi merkeiksi ilman oman pai
   assert.deepEqual(codes, ['kg40', 'growth10', 'growth10x12', 'challenge', 'challengex2']);
   assert.deepEqual(badgesFromCodes(codes).map((b) => [b.id, b.count]), [['kg40', 1], ['growth10', 12], ['challenge', 2]]);
   assert.deepEqual(badgesFromCodes(undefined), []);
+});
+
+test('putkimerkin saa uudelleen aina, kun putkeen kertyy yhtä monta viikkoa lisää', () => {
+  const weeks = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => session(from + i));
+  const streaks = (sessions) => badgeProgress(sessions).filter((b) => b.kind === 'streak').map((b) => b.count);
+  assert.deepEqual(streaks(weeks(1, 12)), [3, 1, 0]);
+  assert.deepEqual(streaks(weeks(1, 26)), [6, 2, 1]);
+  assert.deepEqual(streaks(weeks(1, 7)), [1, 0, 0]);
+  assert.deepEqual(streaks([...weeks(1, 7), ...weeks(9, 11)]), [1, 0, 0], 'katkennut putki alkaa alusta');
+  assert.deepEqual(streaks([...weeks(1, 7), ...weeks(9, 12)]), [2, 0, 0], 'ansaittu merkki säilyy');
+  assert.deepEqual(streaks([...weeks(1, 4), session(4), session(4)]), [1, 0, 0], 'saman viikon treenit eivät tuo lisää');
+  assert.deepEqual(badgeProgress(weeks(1, 8)).find((b) => b.id === 'streak4').dates, ['v4', 'v8']);
 });

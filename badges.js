@@ -7,7 +7,8 @@
    vahvistuksista ja haasteesta myöntää palvelin, ja ne säilyvät (supabase/migrations).
 
    Kehitysmerkin voi saada monta kertaa: kun se on ansaittu, seuraava 10 tai 25 prosenttia lasketaan siitä tuloksesta,
-   jolla merkki tuli.
+   jolla merkki tuli. Samoin putkimerkki tulee uudelleen aina, kun samaan putkeen kertyy yhtä monta viikkoa lisää:
+   12 viikon putki tuo 4 viikon merkin kolmesti. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
 
    Putki lasketaan kalenteriviikoista (ma–su), jotta lepopäivät eivät katkaise sitä. Merkeissä palkitaan
    säännöllisyydestä ja kehityksestä, ja painorajat saa myös teoreettisella maksimilla, jottei maksimia
@@ -72,7 +73,8 @@ function badgeProgress(sessions) {
   let week = null;
   for (const session of sessions) {
     if (first === null || (session.date === first.date && session.max > first.max)) first = session;
-    if (session.week !== week) {
+    const newWeek = session.week !== week;
+    if (newWeek) {
       run = week !== null && session.week === week + 1 ? run + 1 : 1;
       week = session.week;
     }
@@ -83,6 +85,10 @@ function badgeProgress(sessions) {
     for (const badge of BADGES) {
       const { id, kind, target } = badge;
       if (kind === 'growth' && session.date === first.date) base[id] = first.max;
+      if (kind === 'streak') {
+        if (newWeek && run % target === 0) dates[id].push(session.date);
+        continue;
+      }
       if (kind !== 'growth' && dates[id].length > 0) continue;
       if (value(badge) === null || value(badge) < target - 1e-9) continue;
       dates[id].push(session.date);
