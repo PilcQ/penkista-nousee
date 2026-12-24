@@ -28,18 +28,20 @@
   <script defer src="vendor/chart-4.6.3.min.js"></script>
   <script defer src="trend.js?v=5"></script>
   <script defer src="rest.js?v=10"></script>
-  <script defer src="badges.js?v=43"></script>
+  <script defer src="badges.js?v=48"></script>
   <script defer src="population.js?v=12"></script>
-  <script defer src="compare.js?v=47"></script>
+  <script defer src="compare.js?v=49"></script>
   <script defer src="unusual.js?v=13"></script>
   <script defer src="challenge.js?v=14"></script>
   <script defer src="sync.js?v=29"></script>
   <script defer src="workout.js?v=21"></script>
   <script defer src="records.js?v=34"></script>
   <script defer src="periods.js?v=45"></script>
-  <script defer src="app.js?v=47"></script>
+  <script defer src="app.js?v=49"></script>
+  <script defer src="badge-info.js?v=1"></script>
   <script defer src="guide.js?v=22"></script>
   <script defer src="care.js?v=45"></script>
+  <script defer src="history.js?v=47"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
   <style type="text/tailwindcss">
@@ -55,7 +57,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=46">
+  <link rel="stylesheet" href="style.css?v=48">
   <link rel="stylesheet" href="themes.css?v=46">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -288,6 +290,7 @@
             <h2 id="history-title" class="card-title">Tallennetut treenit</h2>
             <ul id="history" class="mt-2"></ul>
             <button type="button" id="history-more" class="btn-secondary mt-3" hidden>Näytä kaikki</button>
+            <button type="button" class="btn-secondary mt-3" data-send-history hidden><i data-lucide="send"></i>Lähetä treenihistoria</button>
           </section>
 
           <!-- Ennätykset: arvioitu maksimi ja raskain oikeasti nostettu paino -->
@@ -337,12 +340,13 @@
           <h1 id="own-title" class="card-title">Oma uusin tuloksesi</h1>
           <div id="own-latest" class="mt-3"></div>
         </section>
-        <section class="card" aria-labelledby="badges-title">
+        <section id="badge-lists" class="card" aria-labelledby="badges-title">
           <div class="flex items-baseline justify-between gap-3">
             <h2 id="badges-title" class="card-title">Omat merkit</h2>
             <strong id="badges-count"></strong>
           </div>
           <p class="mt-1 text-sm text-muted">Painomerkit saa myös arvioidulla maksimilla, joten maksimia ei tarvitse kokeilla. Pyydä raskaisiin nostoihin aina varmistaja.</p>
+          <p class="mt-2 text-sm font-semibold">Avaa merkin selitys napauttamalla tai klikkaamalla merkkiä.</p>
           <ul id="badges" class="badges mt-4"></ul>
           <h3 id="holidays-title" class="mt-6 border-t border-[var(--line)] pt-4 font-bold">Juhlapyhät</h3>
           <p class="mt-1 text-sm text-muted">Yksi penkkitreeni juhlan aikaan riittää. Merkin voi saada uudelleen joka vuosi.</p>
@@ -495,6 +499,7 @@
           <div class="mt-4 grid gap-2 sm:grid-cols-2">
             <button type="button" id="export" class="btn-secondary"><i data-lucide="download"></i>Lataa varmuuskopio</button>
             <button type="button" id="import" class="btn-secondary"><i data-lucide="upload"></i>Palauta varmuuskopio</button>
+            <button type="button" class="btn-secondary sm:col-span-2" data-send-history hidden><i data-lucide="send"></i>Lähetä treenihistoria</button>
           </div>
           <input id="import-file" type="file" accept="application/json,.json" hidden>
           <button type="button" id="wipe" class="mt-4 min-h-11 text-sm font-semibold text-red-700">Poista kaikki treenit</button>
@@ -640,6 +645,27 @@
       <button type="button" id="card-copy" class="min-h-11 text-sm font-semibold text-accent-dark">Kopioi sovelluksen linkki</button>
     </div>
     <p id="card-status" class="min-h-5 text-center text-sm text-muted" role="status"></p>
+  </dialog>
+
+  <!-- Treenihistorian lähetys omalla sähköpostilla tai jakovalikosta. history.js täyttää. -->
+  <dialog id="history-dialog" class="dialog edit-dialog" tabindex="-1" aria-labelledby="history-dialog-title">
+    <div class="dialog-head">
+      <h2 id="history-dialog-title" class="card-title">Lähetä treenihistoria</h2>
+      <button type="button" id="history-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
+    </div>
+    <label for="history-to" class="mt-2 block font-semibold">Sähköpostiosoite <span class="font-normal text-muted">vapaaehtoinen</span></label>
+    <input id="history-to" type="email" multiple inputmode="email" autocomplete="email" autocapitalize="off" placeholder="oma@osoite.fi" class="text-input mt-1">
+    <label class="check mt-1"><input id="history-keep" type="checkbox" checked><span>Muista osoite tällä laitteella</span></label>
+    <label class="check"><input id="history-feelings" type="checkbox" checked><span>Fiilikset ja muistiinpanot mukaan</span></label>
+    <p id="history-preview-title" class="mt-3 font-semibold">Viestin sisältö</p>
+    <div id="history-text" class="history-text mt-1" tabindex="0" role="region" aria-labelledby="history-preview-title"></div>
+    <p id="history-long" class="mt-3 text-sm" hidden></p>
+    <p id="history-status" class="mt-1 min-h-5 text-center text-sm text-muted" role="status"></p>
+    <div class="mt-1 grid gap-2">
+      <a id="history-mail" class="btn-primary" href="mailto:"><i data-lucide="mail"></i>Avaa sähköpostissa</a>
+      <button type="button" id="history-share" class="btn-secondary" hidden><i data-lucide="share-2"></i>Jaa</button>
+      <button type="button" id="history-copy" class="min-h-11 text-sm font-semibold text-accent-dark">Kopioi teksti</button>
+    </div>
   </dialog>
 
   <!-- Uuden merkin juhla. app.js täyttää. -->

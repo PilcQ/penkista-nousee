@@ -626,12 +626,20 @@ function birthdayInfo() {
   return `${holidaySpan(week)}${week.to.slice(0, 4)}`;
 }
 
+/** Kaikki merkit ja oma tilanne. Myös selitykset (badge-info.js) lukevat tämän. */
+window.getAllBadges = () => [...getBadges(), ...getCareBadges(), ...getCardioBadges(), ...eventProgress(social.awards, social.friends.length)];
+
+/** Hall of Famen merkki on painike, joka avaa selityksen (badge-info.js). */
+const badgeButton = (badge, text) => badgeItem(badge, text)
+  .replace(/<li class="(.*?)">/, `<li class="$1" data-badge="${badge.id}"><button type="button" aria-expanded="false">`)
+  .replace('</li>', '</button></li>');
+
 function renderBadges() {
-  const badges = [...getBadges(), ...getCareBadges(), ...getCardioBadges(), ...eventProgress(social.awards, social.friends.length)];
+  const badges = window.getAllBadges();
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#tile-badges').textContent = count;
-  const list = (shown) => shown.map((badge) => badgeItem(badge,
+  const list = (shown) => shown.map((badge) => badgeButton(badge,
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
       : badge.kind === 'holiday' || badge.kind === 'theme' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
@@ -639,15 +647,18 @@ function renderBadges() {
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
   // Aamuvirkku ja Penkkisynttärit viimeisinä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
   const ofKind = (kind) => badges.filter((b) => b.kind === kind);
+  const restoreInfo = window.keepBadgeInfo?.();   // avoin selitys jää auki
   $('#badges').innerHTML = list([...badges.filter((b) => !['morning', 'birthday', 'holiday', 'theme'].includes(b.kind)), ...ofKind('morning'), ...ofKind('birthday')]);
   $('#holiday-badges').innerHTML = list(ofKind('holiday'));
   $('#theme-badges').innerHTML = list(ofKind('theme'));
+  restoreInfo?.();
 
   // Lähimpänä oleva merkki. Painorajaa ei tarjota tavoitteeksi, jottei se houkuttele kokeilemaan maksimia.
   const next = badges.filter((b) => b.date === null && (b.kind === 'streak' || b.kind === 'total'))
     .sort((a, b) => b.value / b.target - a.value / a.target)[0];
   $('#badge-next').textContent = next ? `Merkit ${count}. Seuraavaksi ${next.emoji} ${next.name}, puuttuu ${badgeMissing(next)}` : `Merkit ${count}`;
   renderBadgeTile(badges, next);
+  renderStats(badges);
 }
 
 function renderHero() {
@@ -855,6 +866,7 @@ function renderHistory() {
   const more = $('#history-more');
   more.hidden = sessions.length <= HISTORY_PREVIEW;
   more.textContent = showAllHistory ? 'Näytä vähemmän' : `Näytä kaikki (${sessions.length})`;
+  document.querySelectorAll('[data-send-history]').forEach((button) => { button.hidden = sessions.length === 0; });   // history.js
   window.renderInstall?.();   // kortti sovelluksen tallentamiseen tulee ensimmäisen treenin jälkeen (install.js)
 }
 
@@ -1397,7 +1409,18 @@ function renderProfileForm() {
   $('#body-weight').value = state.bodyWeight === null ? '' : formatPlain(state.bodyWeight);
 }
 
-function renderStats() {
+/** Ansaitut merkit pieninä, uusin ensin. Kaikki näkyvät: rivi jatkuu tarvittaessa seuraavalle. Napautus avaa Hall of Famen, jossa merkeillä on selitykset. */
+function statsBadges(badges) {
+  const earned = latestBadges(badges, badges.length);
+  const link = earned.length === 0 ? '' : `
+    <a href="#hall-of-fame" class="row-badges" aria-label="Ansaitut merkit: ${earned.map(badgeLabel).join(', ')}. Avaa Hall of Fame">
+      ${earned.map((b) => `<span class="tile-badge" title="${badgeLabel(b)}">${b.emoji}${badgeTimes(b.count)}</span>`).join('')}
+    </a>`;
+  return `<div class="row stats-badges"><dt class="row-main text-muted">Merkit</dt><dd class="font-bold">${earned.length}/${badges.length}</dd>${link && `<dd class="row-awards">${link}</dd>`}</div>`;
+}
+
+/** Yhteenveto. Kutsutaan merkkien mukana (renderBadges), jotta myös huollon ja aerobisen merkitseminen päivittää sen. */
+function renderStats(badges) {
   const { best } = getRecord();
   const max = best ? sessionMax(best) : 0;
   const heavy = getRecord(sessionWeight).best;
@@ -1408,10 +1431,12 @@ function renderStats() {
     ['Raskain nosto', heavy ? `${formatPlain(sessionWeight(heavy))} kg` : '–'],
     ['Arvioitu maksimi nyt', current === null ? '–' : `${formatKg(current)} kg`],
     ['Treenejä', state.sessions.length],
+    ['Välipäivän huoltoja', careDays().length],
+    ['Aerobisia', cardioDays().length],
     ['Taso', `${level} (seuraava: ${40 + level * 20} kg)`],
   ];
   $('#stats').innerHTML = stats.map(([label, value]) =>
-    `<div class="row"><dt class="row-main text-muted">${label}</dt><dd class="font-bold">${value}</dd></div>`).join('');
+    `<div class="row"><dt class="row-main text-muted">${label}</dt><dd class="font-bold">${value}</dd></div>`).join('') + statsBadges(badges);
 }
 
 /** Treeneistä ja omista tiedoista riippuvat osat. Kesken oleviin lomakkeisiin ei kosketa. */
@@ -1430,7 +1455,6 @@ function renderResults() {
   renderFrequency();
   renderHallOfFame();
   renderChallenge();
-  renderStats();
   renderComparison();
   window.renderYear?.();   // vuoden kooste vuodenvaihteessa (year.js)
 }
