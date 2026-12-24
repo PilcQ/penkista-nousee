@@ -24,7 +24,8 @@ const LIMITS = {
   reps: { min: 1, max: 20, step: 1 },
 };
 const HISTORY_PREVIEW = 5;
-const VIEWS = ['treenit', 'hall-of-fame', 'kaverit', 'profiili'];
+const VIEWS = ['treenit', 'kirjaa', 'kehitys', 'hall-of-fame', 'kaverit', 'profiili'];
+const RECENT_COUNT = 2;   // viimeisimmät treenit Treenit-välilehdellä
 
 /* Vertailuluvut: penkkitulos jaettuna omalla painolla, kun 10, 25, 50, 75 ja 90 % kisanostajista jää alle.
    Lähde: van den Hoek ym. 2024, 809 986 kisatulosta ilman varusteita (https://pubmed.ncbi.nlm.nih.gov/39060209/),
@@ -472,13 +473,17 @@ function badgeMissing({ kind, target, value }) {
 
 function renderStreak() {
   const days = trainingDays();
-  $('#streak').hidden = days.length === 0;
+  $('#streak').hidden = $('#tiles').hidden = days.length === 0;
   if (days.length === 0) return;
   const today = toIsoDate();
   const { current, longest, doneThisWeek } = weekStreak(days.map(weekIndex), weekIndex(today));
   const lastDay = mondayOf(today) === addDays(today, -6);
   $('#streak-flame').classList.toggle('out', !doneThisWeek);
   $('#streak-value').textContent = current === 0 ? 'Aloita uusi putki' : `${current} ${current === 1 ? 'viikko' : 'viikkoa'}`;
+  $('#tile-streak').textContent = $('#streak-value').textContent;
+  // Lyhyesti vain silloin, kun putki vaatii jotain
+  $('#tile-streak-text').hidden = doneThisWeek || current === 0;
+  $('#tile-streak-text').textContent = lastDay ? 'Treenaa vielä tänään' : 'Treenaa viimeistään su';
   $('#streak-text').textContent = [
     current === 0 ? 'Yksi treeni viikossa riittää.'
       : doneThisWeek ? 'Tämän viikon treeni on tehty. Lepopäivät eivät katkaise putkea.'
@@ -501,6 +506,7 @@ function renderBadges() {
   const badges = [...getBadges(), ...eventProgress(social.awards, social.friends.length)];
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
+  $('#tile-badges').textContent = count.replace('/', ' / ');
   $('#badges').innerHTML = badges.map((badge) => badgeItem(badge,
     badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
@@ -515,8 +521,6 @@ function renderBadges() {
 function renderHero() {
   const { best, isNew } = getRecord();
   const max = best ? sessionMax(best) : 0;
-  const pct = Math.floor((max / state.goal) * 100 + 1e-9);
-
   $('#hero-value').textContent = best ? formatKg(max) : '–';
   $('#hero-unit').hidden = !best;
   $('#hero-basis').textContent = best
@@ -532,27 +536,30 @@ function renderHero() {
   $('#lift-pr').hidden = !heavy.isNew || isImpossible(heavy.best);
   $('#share-record').hidden = getSharedRecord().best === null;
 
+  // Pääkortissa on viime viikkojen taso. Ennen kuin sen voi laskea, luku on teoreettinen 1RM.
   const current = currentMax(trendSets(), toIsoDate());
   const missing = TREND.minCurrentDays - current.days;
-  $('#current-value').textContent = current.value === null ? '–' : `${formatKg(current.value)} kg`;
-  $('#current-basis').textContent = current.value === null
-    ? `Tarvitaan vielä ${missing} ${missing === 1 ? 'treenipäivä' : 'treenipäivää'} 6 viikon sisällä.`
+  const shown = current.value ?? max;
+  const pct = Math.floor((shown / state.goal) * 100 + 1e-9);
+  $('#hero-title').textContent = current.value === null ? 'Teoreettinen 1RM' : 'Nykyinen maksimi';
+  $('#current-value').textContent = best ? formatKg(shown) : '–';
+  $('#current-unit').hidden = !best;
+  $('#current-basis').textContent = !best ? 'Tallenna ensimmäinen nostosi.'
+    : current.value === null ? `Nykyinen maksimi tulee, kun treenaat vielä ${missing} päivänä 6 viikon sisällä.`
     : `Viimeiset 6 viikkoa, ${current.days}\u00a0treenipäivää`;
+  $('#current-lift').hidden = !heavy.best;
+  $('#current-lift strong').textContent = heavy.best ? `${formatPlain(sessionWeight(heavy.best))} kg` : '';
+  $('#first-lift').hidden = best !== null;
   $('#ring').setAttribute('stroke-dasharray', `${Math.min(100, pct)} 100`);
   $('#ring').style.visibility = pct > 0 ? 'visible' : 'hidden';
   $('#ring-pct').textContent = `${pct} %`;
   $('#ring-goal').textContent = `/ ${formatPlain(state.goal)} kg`;
 }
 
-/** Päivittää lomakkeen kentät ja liukusäätimet input-muuttujan arvoihin. */
+/** Päivittää lomakkeen kentät input-muuttujan arvoihin. */
 function renderInputs() {
   for (const key of ['weight', 'reps']) {
-    const { min, max } = LIMITS[key];
-    const range = $(`#${key}-range`);
     $(`#${key}`).value = formatPlain(input[key]);
-    range.value = input[key];
-    range.style.setProperty('--fill', `${((input[key] - min) / (max - min)) * 100}%`);
-    range.setAttribute('aria-valuetext', key === 'weight' ? `${formatPlain(input[key])} kg` : `${input[key]} toistoa`);
   }
   $('#estimate').textContent = `${formatKg(oneRepMax(input))} kg`;
   renderSpotter();
@@ -593,6 +600,8 @@ function renderForm() {
       <button type="button" class="icon-btn" data-remove-set="${i}" aria-label="Poista sarja ${i + 1}"><i data-lucide="x"></i></button>
     </li>`).join('');
   drawIcons($('#draft-sets'));
+  $('#draft-open').hidden = !all || count === 0;
+  $('#draft-text').textContent = `${count} ${count === 1 ? 'sarja' : 'sarjaa'}, ${formatPlain(totalWeight(state.draft))} kg`;
   renderTotal();
 }
 
@@ -616,6 +625,20 @@ function markFeeling(box, id) {
 function setFeeling(id) {
   feeling = id;
   markFeeling('#feelings', id);
+}
+
+/** Viimeisimmät treenit lyhyesti. Muokkaus ja poisto ovat Kehitys-välilehden listassa. */
+function renderRecent() {
+  const sessions = sortedSessions().reverse().slice(0, RECENT_COUNT);
+  $('#recent-card').hidden = sessions.length === 0;
+  $('#recent').innerHTML = sessions.map((session) => `
+    <li class="row">
+      <div class="row-main">
+        <p class="font-semibold">${parseIsoDate(session.date).toLocaleDateString('fi-FI', { weekday: 'short', day: 'numeric', month: 'numeric' })}</p>
+        <p class="row-sub">${session.sets.map((s) => `<span class="whitespace-nowrap">${formatPlain(s.weight)} × ${s.reps}</span>`).join(', ')}</p>
+      </div>
+      <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
+    </li>`).join('');
 }
 
 function resetDate() {
@@ -990,7 +1013,6 @@ function renderHallOfFame() {
   rows.sort((a, b) => b.lift - a.lift);
   const hint = demo ? `
     <li class="row row-sub"><p>DEMO-kaverit ovat esimerkkejä. Ne häviävät, kun <a href="#kaverit" class="font-semibold text-accent-dark underline">lisäät ensimmäisen kaverin</a>.</p></li>` : '';
-  $('#hof-mini').innerHTML = rows.slice(0, 3).map(hofRow).join('') + hint;
   $('#hof-full').innerHTML = rows.map(hofRow).join('') + hint;
 
   $('#hof-everyone').innerHTML = social.everyone === null
@@ -1002,7 +1024,7 @@ function renderHallOfFame() {
   $('#own-latest').innerHTML = latest ? `
     <p class="text-3xl font-extrabold tracking-tight">${formatKg(sessionMax(latest))} kg</p>
     <p class="row-sub">Teoreettinen 1RM: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>${isImpossible(latest) ? claimHtml : ''}`
-    : '<p class="row-sub">Et ole vielä tallentanut nostoja. <a href="#treenit" class="font-semibold text-accent-dark underline">Lisää ensimmäinen nosto</a></p>';
+    : '<p class="row-sub">Et ole vielä tallentanut nostoja. <a href="#kirjaa" class="font-semibold text-accent-dark underline">Lisää ensimmäinen nosto</a></p>';
 }
 
 /* ---------- Kuukauden kaverihaaste (challenge.js) ---------- */
@@ -1173,6 +1195,7 @@ function renderResults() {
   renderNextDay();
   window.renderSuggestion?.();   // guide.js latautuu tämän jälkeen
   renderHero();
+  renderRecent();
   renderHistory();
   renderChart();
   renderFrequency();
@@ -1215,6 +1238,7 @@ function showToast(text, { gold = false, undo = null, share = null } = {}) {
 function showView({ scroll = true } = {}) {
   const hash = location.hash.slice(1);
   const current = VIEWS.includes(hash) ? hash : 'treenit';
+  document.body.dataset.page = current;   // kirjausnäkymässä ei ole ylä- eikä alapalkkia (style.css)
   document.querySelectorAll('.view').forEach((view) => { view.hidden = view.dataset.view !== current; });
   document.querySelectorAll('.bottom-nav a').forEach((link) => {
     if (link.hash === `#${current}`) link.setAttribute('aria-current', 'page');
@@ -1228,6 +1252,26 @@ function showView({ scroll = true } = {}) {
 function setInput(key, value) {
   if (Number.isFinite(value)) input[key] = snap(value, LIMITS[key]);
   renderInputs();   // virheellinen syöte palautuu edelliseen arvoon
+}
+
+/** Napautus muuttaa arvoa kerran. Pohjassa pidetty painike toistaa, jotta isokin muutos on nopea. */
+function holdToRepeat(button, action) {
+  let timer = 0;
+  let repeated = false;
+  const stop = () => clearTimeout(timer);
+  const repeat = () => { repeated = true; action(); timer = setTimeout(repeat, 110); };
+  button.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    stop();
+    repeated = false;
+    timer = setTimeout(repeat, 450);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(type, stop);
+  button.addEventListener('contextmenu', (e) => e.preventDefault());   // pitkä painallus ei avaa valikkoa
+  button.addEventListener('click', () => {
+    if (!repeated) action();   // toiston jälkeinen click ei lisää enää yhtä askelta
+    repeated = false;
+  });
 }
 
 /** Kysyy vahvistuksen ikkunassa. Palauttaa true, kun käyttäjä hyväksyy. */
@@ -1292,7 +1336,6 @@ async function saveLift(event) {
     bodyWeight: state.bodyWeight,
   };
   const oldBadges = getBadges();
-  const oldBest = getRecord().best;
   const previous = state;
   state = { ...addSessions(state, [session]), draft: all ? [] : state.draft };
   if (!saveState()) { state = previous; return; }
@@ -1301,6 +1344,7 @@ async function saveLift(event) {
   setFeeling(null);
   $('#note').value = '';
   $('#other').checked = false;
+  $('#extras').open = false;
   renderAll();
   const max = sessionMax(session);
   // Ennätykset ilmoitetaan samoilla ehdoilla kuin pääkortin merkit.
@@ -1313,12 +1357,10 @@ async function saveLift(event) {
   if (isRecordBy(sessionMax)) records.push(`1RM ${formatKg(max)} kg`);
   const impossible = isImpossible(session);
   const isRecord = records.length > 0 && !impossible;
-  // Lomakkeelta ei näe yläreunan lepomuistutusta, joten siitä kerrotaan myös tässä.
   const days = trainingDays();
   const restNote = date >= addDays(toIsoDate(), -1) && trainingStreak(days) >= REST_STREAK_DAYS ? '. Muista myös levätä!' : '';
   showToast(impossible ? 'Tallennettu. Kova väite 🤔 Tulosta ei näytetä muille.' : isRecord ? `Uusi Ennätys! 🔥 ${records.join(', ')}` : `Tallennettu. 1RM ${formatKg(max)} kg${restNote}`, { gold: isRecord, share: isRecord ? () => window.openRecordCard?.() : null });
-  // Pääkortti on lomakkeen yläpuolella: näytetään uusi ennätys heti.
-  if (isRecord && oldBest) window.scrollTo({ top: 0, behavior: 'smooth' });
+  location.replace('#treenit');   // Takaisin-painike ei palaa tyhjään lomakkeeseen
   celebrate(newBadges(oldBadges, getBadges()), isRecord ? records : []);
 }
 
@@ -1524,12 +1566,10 @@ function bindEvents() {
   window.addEventListener('themechange', renderChart);   // theme.js: kaavion värit eivät vaihdu tyyleistä
 
   for (const key of ['weight', 'reps']) {
-    $(`#${key}-range`).addEventListener('input', (e) => setInput(key, Number(e.target.value)));
     $(`#${key}`).addEventListener('change', (e) => setInput(key, parseNumber(e.target.value)));
     $(`#${key}`).addEventListener('focus', (e) => e.target.select());
-    $(`[data-stepper="${key}"]`).addEventListener('click', (e) => {
-      const button = e.target.closest('[data-step]');
-      if (button) setInput(key, input[key] + Number(button.dataset.step) * LIMITS[key].step);
+    document.querySelectorAll(`[data-stepper="${key}"] [data-step]`).forEach((button) => {
+      holdToRepeat(button, () => setInput(key, input[key] + Number(button.dataset.step) * LIMITS[key].step));
     });
   }
 

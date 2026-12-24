@@ -59,7 +59,7 @@
     radial-gradient(60rem 30rem at 110% 20%, rgba(69, 247, 46, .07), transparent 60%),
     var(--canvas);
 }
-[data-theme="neonyo"] :is(.wordmark, .card-title, .btn-primary, #hero-value, #hero-unit, #lift-value, #current-value, #ring-pct, .row-value) {
+[data-theme="neonyo"] :is(.wordmark, .card-title, .btn-primary, #hero-value, #hero-unit, #lift-value, #current-value, #current-unit, #ring-pct, .row-value) {
   font-family: var(--title-font);
   font-weight: 700;
 }
@@ -84,7 +84,7 @@
   background: linear-gradient(var(--hero), var(--hero)) padding-box, var(--neon) border-box;
   box-shadow: 0 0 22px rgba(25, 227, 232, .28);
 }
-[data-theme="neonyo"] :is(#hero-value, #hero-unit) {
+[data-theme="neonyo"] :is(#current-value, #current-unit) {
   background: var(--neon);
   -webkit-background-clip: text;
   background-clip: text;
@@ -93,7 +93,6 @@
 [data-theme="neonyo"] #ring { filter: drop-shadow(0 0 3px rgba(25, 227, 232, .8)); }
 [data-theme="neonyo"] .btn-primary:not(:disabled) { background: var(--neon); box-shadow: 0 0 16px rgba(43, 238, 150, .3); }
 [data-theme="neonyo"] .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
-[data-theme="neonyo"] input[type="range"]::-webkit-slider-thumb { box-shadow: 0 0 10px rgba(25, 227, 232, .8); }
 [data-theme="neonyo"] .row:has(> .medal-1) {
   margin: 0 -.625rem;
   padding-inline: .5rem;

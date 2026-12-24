@@ -13,6 +13,8 @@ Kuvissa on esimerkkitietoja.
 ## Ominaisuudet
 
 - 1RM Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla 1RM on nostettu paino.
+- **Kirjaa treeni** aukeaa alapalkin plus-napista miltä välilehdeltä tahansa. Painon ja toistojen napit toistavat, kun niitä pitää pohjassa, ja luvun voi myös kirjoittaa.
+- Välilehdet: **Treenit** (nykyinen maksimi, seuraava penkkipäivä, viimeisimmät treenit), **Kehitys** (käyrä, treenitiheys, kaikki treenit, ennätykset), **Hall of Fame** ja **Kaverit**. Profiili aukeaa oikean yläkulman kirjaimesta.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
 - Nostetut kilot yhteensä (toistot × paino) jokaisessa tallennetussa treenissä ja kertyvänä summana lomakkeen alareunassa.
 - Tallennetun treenin voi muokata (sarjat, päivä, fiilis, muistiinpano ja muut liikkeet) tai poistaa. Molemmat voi perua heti ilmoituksesta.

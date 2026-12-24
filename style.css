@@ -233,65 +233,33 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .cheers button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
 
 /* Numerokenttä − ja + -painikkeilla */
-.stepper { display: flex; align-items: center; gap: .25rem; }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .25rem; }
 .stepper button {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
-  background: var(--canvas);
+  background: var(--soft);
   touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .stepper button:hover { background: var(--line); }
-.stepper svg { width: 20px; height: 20px; }
+.stepper svg { width: 28px; height: 28px; }
 .stepper input {
-  width: 5.25rem;
-  height: 48px;
-  border-radius: 10px;
+  flex: 1;
+  min-width: 0;
+  height: 68px;
+  border-radius: 12px;
+  background: transparent;
   text-align: center;
-  font-size: 1.75rem;
+  font-size: 3.25rem;
   font-weight: 800;
   letter-spacing: -.02em;
 }
-
-/* Liukusäädin. app.js päivittää --fill-muuttujan (0–100 %). */
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 44px;
-  background: transparent;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-input[type="range"]::-webkit-slider-runnable-track {
-  height: 8px;
-  border-radius: 4px;
-  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%));
-}
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 28px;
-  height: 28px;
-  margin-top: -10px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--thumb);
-  box-shadow: 0 1px 6px rgba(0, 0, 0, .28);
-}
-input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--track); }
-input[type="range"]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--accent); }
-input[type="range"]::-moz-range-thumb {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--thumb);
-  box-shadow: 0 1px 6px rgba(0, 0, 0, .28);
-}
-.range-ends { display: flex; justify-content: space-between; margin-top: -.375rem; color: var(--muted); font-size: .75rem; }
 
 /* Listarivit (sarjat, historia, Hall of Fame, kaverit, yhteenveto) */
 .row { display: flex; align-items: center; gap: .75rem; padding: .75rem 0; }
@@ -495,7 +463,7 @@ input[type="range"]::-moz-range-thumb {
   z-index: 10;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1fr 1fr 84px 1fr 1fr;
   padding: .375rem max(.5rem, calc((100vw - 34rem) / 2)) calc(.375rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--nav);
@@ -514,6 +482,19 @@ input[type="range"]::-moz-range-thumb {
 }
 .bottom-nav a[aria-current="page"] { color: var(--nav-active); font-weight: 700; }
 .bottom-nav svg { width: 24px; height: 24px; }
+/* Kirjaa treeni: päätoiminto keskellä */
+.bottom-nav .nav-add {
+  place-content: center;
+  justify-self: center;
+  width: 68px;
+  height: 68px;
+  margin-top: -28px;
+  border: 5px solid var(--nav);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.bottom-nav .nav-add svg { width: 32px; height: 32px; stroke-width: 2.6; }
 .bottom-nav a { position: relative; }
 .count:not([hidden]) {
   position: absolute;
@@ -532,6 +513,34 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 700;
   line-height: 1;
 }
+
+/* Kirjausnäkymä: koko näyttö lomakkeelle ja tallennus aina näkyvissä */
+[data-page="kirjaa"] :is(.page-header, .bottom-nav, .signature, #sync-offer) { display: none; }
+[data-page="kirjaa"] .page { padding-bottom: 0; }
+.lift-form { display: flex; flex-direction: column; max-width: 34rem; min-height: 100dvh; margin: 0 auto; padding-top: max(.75rem, env(safe-area-inset-top)); }
+.close-form { margin: 0 0 0 -.625rem; color: var(--ink); }
+.close-form svg { width: 24px; height: 24px; }
+.save-bar { position: sticky; bottom: 0; margin-top: auto; padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); background: var(--canvas); }
+.lift-form .segmented { background: var(--track); }
+.lift-form .segmented span { color: var(--ink); }
+[data-theme] .lift-form .segmented { background: var(--card); }   /* tummissa valittu erottuu vasta kortin väristä */
+.lift-form h1 { white-space: nowrap; }
+@media (max-width: 359px) { .lift-form h1 { font-size: 1.0625rem; } .lift-form .date-input { padding: 0 .375rem; font-size: .9375rem; } }
+.extras { border-block: 1px solid var(--line); padding-bottom: .25rem; }
+.extras[open] { padding-bottom: 1rem; }
+.extras summary { display: flex; align-items: center; gap: .5rem; min-height: 52px; cursor: pointer; list-style: none; }
+.extras summary::-webkit-details-marker { display: none; }
+.extras summary svg { width: 20px; height: 20px; color: var(--muted); }
+.extras[open] summary svg { transform: rotate(180deg); }
+.lift-form .feelings button { background: var(--card); }
+
+/* Treenit-välilehden lyhyet kortit */
+.tile { display: grid; align-content: start; gap: .125rem; padding: 1rem; }
+.tile strong { font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
+.draft-open { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: var(--soft); }
+.draft-open svg { flex: none; width: 20px; height: 20px; }
+.text-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-dark); font-size: .875rem; font-weight: 600; }
+.record-value { flex: none; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 
 /* Ilmoitus alapalkin yläpuolella */
 .toast {
