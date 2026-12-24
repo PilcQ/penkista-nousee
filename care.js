@@ -8,10 +8,10 @@
    nopeuttavan palautumista (https://pmc.ncbi.nlm.nih.gov/articles/PMC8133317/, näyttö hyvin epävarmaa).
    Liikkeiden valinta ja toistomäärät ovat harkittuja lähtöarvoja, eivät tutkimustuloksia.
 
-   Lisäksi voi merkitä 20 minuuttia reipasta liikettä. Kestävyysharjoittelu ei heikentänyt maksimivoiman kehitystä
+   Lisäksi voi merkitä 20 minuuttia aerobista. Kestävyysharjoittelu ei heikentänyt maksimivoiman kehitystä
    tutkimuskoosteessa (https://pmc.ncbi.nlm.nih.gov/articles/PMC8891239/), jossa voima mitattiin jaloista, ei penkistä.
    Räjähtävä voima heikkeni hieman, etenkin kun molemmat tehtiin samalla kerralla. Välipäivä on siis hyvä paikka.
-   Hyöty on kunto ja terveys, joten paremmasta penkkituloksesta tai palautumisesta ei luvata mitään. Liike ei tuo merkkejä.
+   Hyöty on kunto ja terveys, joten paremmasta penkkituloksesta tai palautumisesta ei luvata mitään. Aerobisesta saa omat merkkinsä.
 
    Tehdyt huollot ovat app.js:n tilassa treenien rinnalla ja kulkevat tilille. Rivin näkyminen on laitekohtainen valinta. */
 
@@ -109,17 +109,23 @@ const CARE_EXTRA = {
     ja koska huollot ovat tilillä, vuoro on sama kaikilla laitteilla. */
 const careProgram = (doneDates, today) => CARE_PROGRAMS[doneDates.filter((date) => date < today).length % CARE_PROGRAMS.length];
 
-/* Reippaan liikkeen lajit. Tilille tallentuu tunniste, joten sitä ei saa muuttaa. */
+/* Aerobisen lajit. Tilille tallentuu tunniste, joten sitä ei saa muuttaa. */
+const CARDIO_TIP = 'Niin reippaasti, että pystyt vielä puhumaan.';
+const CARDIO_UPPER_TIP = `${CARDIO_TIP} Kuormittaa myös ylävartaloa, joten ota penkkipäivän aattona rauhallisesti.`;
 const CARDIO_TYPES = {
-  walk: { name: 'Kävely', tip: 'Niin reippaasti, että pystyt vielä puhumaan.' },
-  bike: { name: 'Pyöräily', tip: 'Niin reippaasti, että pystyt vielä puhumaan.' },
-  other: { name: 'Muu', tip: 'Pystyt vielä puhumaan. Jätä soutu, uinti ja kovat vedot pois penkkipäivän aatolta.' },
+  walk: { name: 'Kävely', tip: CARDIO_TIP },
+  bike: { name: 'Pyöräily', tip: CARDIO_TIP },
+  swim: { name: 'Uinti', tip: CARDIO_UPPER_TIP },
+  ski: { name: 'Hiihto', tip: CARDIO_UPPER_TIP },
+  alpine: { name: 'Laskettelu', tip: CARDIO_TIP },
+  orienteering: { name: 'Suunnistus', tip: CARDIO_TIP },
+  other: { name: 'Muu', tip: CARDIO_TIP },
 };
 
 /** Penkkipäivän kortin rivi: mikä on tänään tehty ja mitä on jäljellä. */
 function careLabel(care, cardio) {
-  if (care) return cardio ? 'Huolto ja liike tehty ✓' : 'Välipäivän huolto tehty ✓';
-  return cardio ? 'Liike tehty ✓ Huolto, noin 5 min' : 'Välipäivän huolto, noin 5 min';
+  if (care) return cardio ? 'Huolto ja aerobinen tehty ✓' : 'Välipäivän huolto tehty ✓';
+  return cardio ? 'Aerobinen tehty ✓ Huolto, noin 5 min' : 'Välipäivän huolto, noin 5 min';
 }
 
 const CARE_DAYS = 7;   // huoltoa ehdotetaan näin monta päivää treenin jälkeen, jotta kuukausimerkin saa myös 2 viikkotreenillä
@@ -139,13 +145,18 @@ if (typeof document !== 'undefined') {
   const lastCardio = [...state.cardio].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.type;
   let cardioType = Object.hasOwn(CARDIO_TYPES, lastCardio) ? lastCardio : 'walk';   // ehdotetaan viimeksi tehtyä
 
+  const countText = ([, week, month]) => `Tällä viikolla ${Math.min(week.value, week.target)}/${week.target} ${week.emoji}, tässä kuussa ${Math.min(month.value, month.target)}/${month.target} ${month.emoji}`;
+
+  $('#cardio-types').innerHTML = Object.entries(CARDIO_TYPES).map(([id, { name }]) => `<option value="${id}">${name}</option>`).join('');
+
   const renderCardio = () => {
     const done = cardioToday();
     const type = CARDIO_TYPES[done?.type ?? cardioType] ?? CARDIO_TYPES.other;
     $('#cardio-types').hidden = Boolean(done);
-    document.querySelectorAll('input[name="cardio"]').forEach((radio) => { radio.checked = radio.value === cardioType; });
+    $('#cardio-types').value = cardioType;
     $('#cardio-tip').textContent = done ? `${type.name} tehty tänään ✓` : type.tip;
-    $('#cardio-finish').textContent = done ? 'Peru merkintä' : 'Liike tehty';
+    $('#cardio-count').textContent = countText(getCardioBadges());
+    $('#cardio-finish').textContent = done ? 'Peru merkintä' : 'Aerobinen tehty';
   };
 
   const moveItem = ({ name, amount, tip, drawing }, note = '') => `
@@ -166,8 +177,7 @@ if (typeof document !== 'undefined') {
     const program = careProgram(careDays(), today);
     $('#care-program').textContent = `Ohjelma ${CARE_PROGRAMS.indexOf(program) + 1}/${CARE_PROGRAMS.length}, vaihtuu ensi kerralla`;
     $('#care-list').innerHTML = program.map((m) => moveItem(m)).join('') + moveItem(CARE_EXTRA, '<p class="row-sub">Vapaaehtoinen lisä</p>');
-    const [, week, month] = getCareBadges();
-    $('#care-count').textContent = `Tällä viikolla ${Math.min(week.value, week.target)}/${week.target} ${week.emoji}, tässä kuussa ${Math.min(month.value, month.target)}/${month.target} ${month.emoji}`;
+    $('#care-count').textContent = countText(getCareBadges());
     $('#care-finish').textContent = careDone() ? 'Peru merkintä' : 'Tehty';
     $('#care-finish').className = `${careDone() ? 'btn-secondary' : 'btn-primary'} mt-2`;
   };
@@ -194,11 +204,14 @@ if (typeof document !== 'undefined') {
   $('#cardio-types').addEventListener('change', (e) => { cardioType = e.target.value; renderCardio(); });
   $('#cardio-finish').addEventListener('click', () => {
     const previous = state;
+    const oldBadges = getCardioBadges();
     const today = toIsoDate();
     state = cardioToday() ? removeCardio(state, today) : addCardio(state, today, cardioType);
     if (!saveState()) { state = previous; return; }
     renderCare();
+    renderBadges();
     window.syncAccount?.();
+    celebrate(newBadges(oldBadges, getCardioBadges()), []);
   });
   $('#care-on').checked = readSetting(CARE_KEY) !== '0';
   $('#care-on').addEventListener('change', (e) => { writeSetting(CARE_KEY, e.target.checked ? '1' : '0'); renderCare(); });
@@ -213,4 +226,4 @@ if (typeof document !== 'undefined') {
   renderCare();
 }
 
-if (typeof module !== 'undefined') module.exports = { isCareDay, careProgram, careLabel, CARE_PROGRAMS, CARE_EXTRA };
+if (typeof module !== 'undefined') module.exports = { isCareDay, careProgram, careLabel, CARDIO_TYPES, CARE_PROGRAMS, CARE_EXTRA };

@@ -10,7 +10,7 @@
      unsent       treenit, joiden lisäys tai poisto (muokkaus on molemmat) pitää vielä lähettää
      unsentProfile { kenttä: muutoksen aika ms }, omien tietojen lähettämättömät muutokset
      care         välipäivän huollot { id, date }. Ne kulkevat tilille samassa jonossa treenien kanssa, merkintänä kind: 'care'
-     cardio       välipäivän reipas liike { id, date, type }, samoin merkintänä kind: 'cardio'
+     cardio       välipäivän aerobinen { id, date, type }, samoin merkintänä kind: 'cardio'
      skipDevice   true, kun käyttäjä on kertonut, etteivät laitteen tilittömät treenit ole hänen */
 
 const PROFILE_FIELDS = ['name', 'goal', 'sex', 'birthYear', 'bodyWeight'];
@@ -60,12 +60,12 @@ const addCare = (state, dates) => addItems(state, 'care', dates
   .map((date) => ({ id: `huolto-${date}`, date })));
 const removeCare = (state, date) => removeItems(state, 'care', state.care.filter((c) => c.date === date).map((c) => c.id));
 
-/** Merkitsee päivän reippaan liikkeen. Yksi merkintä päivässä, ja lajin voi vaihtaa perumalla merkinnän. */
+/** Merkitsee päivän aerobisen. Yksi merkintä päivässä, ja lajin voi vaihtaa perumalla merkinnän. */
 const addCardio = (state, date, type) => (state.cardio.some((c) => c.date === date) ? state
   : addItems(state, 'cardio', [{ id: `liike-${date}`, date, type }]));
 const removeCardio = (state, date) => removeItems(state, 'cardio', state.cardio.filter((c) => c.date === date).map((c) => c.id));
 
-/** Kaikki huollot ja liikkeet toisesta tilasta, esimerkiksi varmuuskopiosta. */
+/** Kaikki huollot ja aerobiset toisesta tilasta, esimerkiksi varmuuskopiosta. */
 const addMarks = (state, from) => from.cardio.reduce((next, { date, type }) => addCardio(next, date, type),
   addCare(state, from.care.map((c) => c.date)));
 const removeMarks = (state) => MARKS.reduce((next, key) => removeItems(next, key, next[key].map((c) => c.id)), state);

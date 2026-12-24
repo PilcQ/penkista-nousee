@@ -626,7 +626,7 @@
       user: user.id, lift: lift && round(sessionWeight(lift)), max: max && round(sessionMax(max)),
       month, growth: ownGrowth(month), growthBefore: ownGrowth(monthStart(month, -1)),
       recordDate: record.date, recordGain: record.gain,
-      badges: badgeCodes([...getBadges(), ...getCareBadges(), ...eventProgress(profile.awards, friends.length)]).join(' '),
+      badges: badgeCodes([...getBadges(), ...getCareBadges(), ...getCardioBadges(), ...eventProgress(profile.awards, friends.length)]).join(' '),
     };
     if (previous && Object.keys(next).every((key) => previous[key] === next[key])) return;
     try {

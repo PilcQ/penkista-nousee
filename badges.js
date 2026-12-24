@@ -46,12 +46,17 @@ const EVENT_BADGES = [
   { id: 'challenge', kind: 'event', emoji: '🏆', name: 'Kuukauden kaveri\u00adhaasteen voittaja', hint: 'Kun kehityt kuukaudessa eniten' },
 ];
 
-/* Merkit välipäivän huolloista. Päivät tallennetaan kuten treenit, ja merkit lasketaan niistä.
-   Viikko- ja kuukausimerkin saa kerran kalenteriviikossa ja -kuukaudessa, joten huoltoja ei kannata kerätä levon kustannuksella. */
+/* Merkit välipäivän huolloista ja aerobisista. Päivät tallennetaan kuten treenit, ja merkit lasketaan niistä.
+   Viikko- ja kuukausimerkin saa kerran kalenteriviikossa ja -kuukaudessa, joten kertoja ei kannata kerätä levon kustannuksella. */
 const CARE_BADGES = [
-  { id: 'care1', kind: 'care', target: 1, emoji: '🔧', name: 'Ensimmäinen huolto' },
-  { id: 'careweek', kind: 'care', target: 2, emoji: '🧰', name: '2 huoltoa viikossa' },
-  { id: 'caremonth', kind: 'care', target: 8, emoji: '🛡️', name: '8 huoltoa kuussa' },
+  { id: 'care1', kind: 'care', period: 'all', target: 1, emoji: '🔧', name: 'Ensimmäinen huolto' },
+  { id: 'careweek', kind: 'care', period: 'week', target: 2, emoji: '🧰', name: '2 huoltoa viikossa' },
+  { id: 'caremonth', kind: 'care', period: 'month', target: 8, emoji: '🛡️', name: '8 huoltoa kuussa' },
+];
+const CARDIO_BADGES = [
+  { id: 'move1', kind: 'cardio', period: 'all', target: 1, emoji: '👟', name: 'Ensimmäinen aerobinen' },
+  { id: 'moveweek', kind: 'cardio', period: 'week', target: 2, emoji: '🚴', name: '2 aerobista viikossa' },
+  { id: 'movemonth', kind: 'cardio', period: 'month', target: 8, emoji: '❤️‍🔥', name: '8 aerobista kuukaudessa' },
 ];
 
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino
@@ -108,13 +113,12 @@ function badgeProgress(sessions) {
   }));
 }
 
-/** Huoltomerkit samassa muodossa. days: { date, week } vanhimmasta uusimpaan, today samoin.
-    value on huoltojen määrä: ensimmäisessä merkissä kaikki, muissa kuluvalta viikolta ja kuukaudelta. */
-function careProgress(days, today) {
-  const month = (day) => day.date.slice(0, 7);
-  const periods = { care1: () => 'aina', careweek: (day) => day.week, caremonth: month };
-  return CARE_BADGES.map((badge) => {
-    const period = periods[badge.id];
+/** Huolto- tai aerobisen merkit (badges) samassa muodossa. days: { date, week } vanhimmasta uusimpaan, today samoin.
+    value on kertojen määrä merkin jaksolla: kaikki, kuluva viikko tai kuluva kuukausi. */
+function periodProgress(badges, days, today) {
+  const periodOf = { all: () => 'kaikki', week: (day) => day.week, month: (day) => day.date.slice(0, 7) };
+  return badges.map((badge) => {
+    const period = periodOf[badge.period];
     const done = new Map();
     const dates = [];
     for (const day of days) {
@@ -142,7 +146,7 @@ const badgeCodes = (badges) => badges.filter((b) => b.count > 0 && b.id !== 'bod
 /** Kaverin merkit listasta: [{ ...merkki, count }]. */
 function badgesFromCodes(codes) {
   const times = new Map((codes ?? []).map((code) => code.split('x')).filter(([, n]) => n > 1).map(([id, n]) => [id, Number(n)]));
-  return [...BADGES, ...CARE_BADGES, ...EVENT_BADGES].filter((b) => codes?.includes(b.id)).map((b) => ({ ...b, count: times.get(b.id) ?? 1 }));
+  return [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].filter((b) => codes?.includes(b.id)).map((b) => ({ ...b, count: times.get(b.id) ?? 1 }));
 }
 
 /** Merkit, jotka on saatu edellisen tilanteen jälkeen, ensimmäistä kertaa tai uudelleen. */
@@ -176,4 +180,4 @@ function badgeGroups(days, gap) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, careProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter };

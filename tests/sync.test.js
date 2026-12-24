@@ -212,7 +212,7 @@ test('tiliin liitettäessä laitteen huollot lähtevät mukaan', () => {
 
 const cardio = (state) => state.cardio.map((c) => `${c.date} ${c.type}`).sort();
 
-test('reipas liike siirtyy laitteiden välillä sekoittumatta huoltoihin', () => {
+test('aerobinen siirtyy laitteiden välillä sekoittumatta huoltoihin', () => {
   const call = server();
   let a = sync(addCare(addCardio(device(['1']), '2026-12-24', 'walk'), ['2026-12-24']), call);
   let b = sync(addCardio(device(), '2026-12-26', 'bike'), call);
@@ -224,7 +224,7 @@ test('reipas liike siirtyy laitteiden välillä sekoittumatta huoltoihin', () =>
   assert.deepEqual(a.unsent, []);
 });
 
-test('perutun liikkeen voi merkitä uudelleen toisella lajilla', () => {
+test('perutun aerobisen voi merkitä uudelleen toisella lajilla', () => {
   const call = server();
   let a = sync(addCardio(device(), '2026-12-24', 'walk'), call);
   let b = sync(device(), call);
