@@ -102,6 +102,7 @@ button { cursor: pointer; }
   font-weight: 700;
 }
 .badge-pending { background: var(--notice); color: var(--on-notice); }
+.badge-quiet { background: var(--canvas); color: var(--ink); }
 .demo-tag {
   padding: .125rem .5rem;
   border-radius: 6px;

@@ -39,7 +39,10 @@ function cardTexts({ metric, value, set, previous, isNew, name = '' }) {
 }
 
 if (typeof window !== 'undefined') {
-  const METRICS = { lift: { of: sessionWeight, set: heaviestSet }, max: { of: sessionMax, set: bestSet } };
+  const METRICS = {
+    lift: { of: sessionWeight, set: (best, sessions) => getLiftRecord(sessions).set },   // sama sarja kuin Ennätykset-kortissa
+    max: { of: sessionMax, set: (best) => bestSet(best.sets) },
+  };
 
   // Kuvan värit ulkoasuittain. Samat sävyt kuin style.css- ja themes.css-tiedostoissa.
   const LOOKS = {
@@ -67,9 +70,10 @@ if (typeof window !== 'undefined') {
     const { best } = getSharedRecord(of);
     if (best === null) return null;
     const sessions = sortedSessions();
-    const earlier = sessions.slice(0, sessions.indexOf(best)).filter((s) => !isImpossible(s)).map(of);
+    const shared = sessions.filter((s) => !isImpossible(s));
+    const earlier = shared.slice(0, shared.indexOf(best)).map(of);
     return {
-      metric: name, value: of(best), set: set(best.sets),
+      metric: name, value: of(best), set: set(best, shared),
       previous: earlier.length === 0 ? null : Math.max(...earlier),
       isNew: best === sessions[sessions.length - 1],
     };

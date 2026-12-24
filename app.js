@@ -370,6 +370,14 @@ function getRecord(metric = sessionMax, sessions = sortedSessions()) {
   return { best, isNew: best !== null && best === sessions[sessions.length - 1] };
 }
 
+/** Raskaimman noston paras sarja ja sen treeni (records.js). null, jos treenejä ei ole. */
+function getLiftRecord(sessions = sortedSessions()) {
+  const sets = sessions.map((s) => heaviestSet(s.sets));
+  const record = liftRecord(sets);
+  return record && { session: sessions[record.index], set: sets[record.index], kind: record.kind };
+}
+const LIFT_LABELS = { weight: 'Uusi Ennätys! 🔥', reps: 'Uusi toistoennätys! 🔥', own: '🏆 Oma ennätys' };
+
 /** Mahdottoman kova tulos (unusual.js) näkyy vain nostajalle itselleen, merkinnän kanssa. */
 const isImpossible = (session) => sessionMax(session) > possibleMax(state.sex, state.bodyWeight) + 1e-9;
 const claimHtml = '<p class="mt-1"><span class="badge badge-pending">Kova väite 🤔</span></p><p class="row-sub mt-1">Tarkista tulos. Näin kovaa nostoa ei näytetä muille.</p>';
@@ -588,10 +596,13 @@ function renderHero() {
 
   const heavy = getRecord(sessionWeight);
   $('#lift-value').textContent = heavy.best ? `${formatPlain(sessionWeight(heavy.best))} kg` : '–';
-  $('#lift-basis').textContent = heavy.best
-    ? `${repsLabel(heaviestSet(heavy.best.sets).reps)}, ${formatDate(heavy.best.date)}`
+  const lift = getLiftRecord();
+  $('#lift-basis').textContent = lift
+    ? `${repsLabel(lift.set.reps)}, ${formatDate(lift.session.date)}`
     : 'Suurin paino, jonka olet nostanut.';
-  $('#lift-pr').hidden = !heavy.isNew || isImpossible(heavy.best);
+  $('#lift-pr').hidden = !lift || isImpossible(lift.session);
+  $('#lift-pr').textContent = LIFT_LABELS[lift?.kind] ?? '';
+  $('#lift-pr').classList.toggle('badge-quiet', lift?.kind === 'own');
   $('#share-record').hidden = getSharedRecord().best === null;
 
   // Pääkortissa on viime viikkojen taso. Ennen kuin sen voi laskea, luku on teoreettinen 1RM.
@@ -1406,7 +1417,7 @@ async function saveLift(event) {
   $('#extras').open = false;
   renderAll();
   const max = sessionMax(session);
-  // Ennätykset ilmoitetaan samoilla ehdoilla kuin pääkortin merkit.
+  // Uusi paino ja uusi 1RM ilmoitetaan. Pelkkä toistoennätys näkyy Ennätykset-kortissa.
   const isRecordBy = (metric) => {
     const record = getRecord(metric);
     return record.isNew && record.best.id === session.id;
