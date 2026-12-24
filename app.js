@@ -336,6 +336,7 @@ const weekIndex = (iso) => Math.round((dayNumber(mondayOf(iso)) + 3) / 7);
 const getBadges = () => badgeProgress(sortedSessions()
   .filter((s) => s.date <= toIsoDate() && !isImpossible(s))
   .map((s) => ({
+    id: s.id,
     date: s.date,
     week: weekIndex(s.date),
     max: sessionMax(s),
@@ -704,6 +705,14 @@ function setFeeling(id) {
   markFeeling('#feelings', id);
 }
 
+const badgeLabel = ({ name, count }) => `${name}${count > 1 ? ` (${count}.)` : ''}`;
+
+/** Treenin tuomat merkit pieninä. Napautus avaa treenin, jossa merkeillä on nimet. */
+const rowBadges = (session, badges) => (badges ? `
+        <button type="button" class="row-badges" data-edit-session="${escapeHtml(session.id)}" aria-label="Treenin merkit: ${badges.map(badgeLabel).join(', ')}. Avaa treeni ${formatDate(session.date)}">
+          ${badges.map((b) => `<span class="tile-badge" title="${badgeLabel(b)}">${b.emoji}</span>`).join('')}
+        </button>` : '');
+
 /** Viimeisimmät treenit lyhyesti. Muokkaus ja poisto ovat Kehitys-välilehden listassa. */
 function renderRecent() {
   const sessions = sortedSessions().reverse().slice(0, RECENT_COUNT);
@@ -728,6 +737,7 @@ function renderHistory() {
   const sessions = sortedSessions().reverse();
   const visible = showAllHistory ? sessions : sessions.slice(0, HISTORY_PREVIEW);
   const list = $('#history');
+  const earned = sessionBadges(getBadges());
 
   list.innerHTML = visible.map((session) => {
     // Kaikki sarjat -treenistä näytetään jokainen sarja, muuten vain paras.
@@ -743,6 +753,7 @@ function renderHistory() {
         ${isImpossible(session) ? claimHtml : ''}
         ${session.other ? '<p class="row-sub">+ muita rinta- tai olkapääliikkeitä</p>' : ''}
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
+        ${rowBadges(session, earned.get(session.id))}
       </div>
       <div class="shrink-0 text-right">
         <span class="row-value"><span class="row-sub font-normal">1RM</span> ${formatKg(sessionMax(session))} kg</span>
@@ -1486,6 +1497,9 @@ function openEdit(id) {
   $('#edit-date').value = session.date;
   $('#edit-note').value = session.note;
   $('#edit-other').checked = session.other;
+  const badges = sessionBadges(getBadges()).get(id) ?? [];
+  $('#edit-badges').hidden = badges.length === 0;
+  $('#edit-badge-list').innerHTML = badges.map((b) => `<li><span class="tile-badge" aria-hidden="true">${b.emoji}</span>${badgeLabel(b)}</li>`).join('');
   markFeeling('#edit-feelings', session.feeling);
   $('#edit-error').hidden = true;
   renderEditSets();

@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -207,4 +207,22 @@ test('kaveri näkee aerobisen merkit numeroineen', () => {
 test('merkkien tunnisteet ovat erilaiset', () => {
   const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
   assert.equal(new Set(ids).size, 27);
+});
+
+const sessionIds = (sessions) => Object.fromEntries([...sessionBadges(badgeProgress(sessions))].map(([id, badges]) => [id, badges.map((b) => b.id)]));
+
+test('merkki kuuluu sille treenille, joka sen toi, myös kun päivässä on kaksi treeniä', () => {
+  const sameDay = { date: '2026-12-01' };
+  assert.deepEqual(sessionIds([session(1, { ...sameDay, id: 'aamu', max: 40 }), session(1, { ...sameDay, id: 'ilta', max: 60 }), session(2, { id: 'seuraava' })]),
+    { aamu: ['kg40'], ilta: ['kg60'] });
+});
+
+test('uudelleen saatu merkki näkyy jokaisessa treenissä järjestysnumeroineen', () => {
+  const weeks = Array.from({ length: 8 }, (_, i) => session(i + 1, { id: `t${i + 1}`, total: 1 }));
+  const result = sessionBadges(badgeProgress(weeks));
+  assert.deepEqual([...result].map(([id, badges]) => [id, badges.map((b) => [b.id, b.count])]), [['t4', [['streak4', 1]]], ['t8', [['streak4', 2]]]]);
+});
+
+test('treeni ilman merkkejä ei ole mukana', () => {
+  assert.deepEqual(sessionIds([session(1, { id: 'a' })]), {});
 });

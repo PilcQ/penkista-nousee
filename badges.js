@@ -15,7 +15,8 @@
    tarvitse kokeilla merkin takia.
 
    Syöte on lista treeneistä vanhimmasta uusimpaan:
-     { date: 'VVVV-KK-PP', week: viikon järjestysnumero, max: paras 1RM, total: nostetut kilot, bodyWeight: oma paino tai null } */
+     { id: treenin tunniste, date: 'VVVV-KK-PP', week: viikon järjestysnumero, max: paras 1RM, total: nostetut kilot,
+       bodyWeight: oma paino tai null } */
 
 const BADGES = [
   { id: 'kg40', kind: 'weight', target: 40, emoji: '🥉', name: '40 kg' },
@@ -74,11 +75,11 @@ function weekStreak(weeks, thisWeek) {
   return { current: last >= thisWeek - 1 ? run : 0, longest, doneThisWeek: last === thisWeek };
 }
 
-/** Treenimerkit: { ...merkki, value: tilanne nyt tai null, dates: ansaitut päivät, count: montako kertaa,
-    date: viimeisin ansaittu päivä tai null }. */
+/** Treenimerkit: { ...merkki, value: tilanne nyt tai null, dates: ansaitut päivät,
+    sessionIds: samassa järjestyksessä treenit, joista merkki tuli, count: montako kertaa, date: viimeisin ansaittu päivä tai null }. */
 function badgeProgress(sessions) {
   const now = { weight: 0, body: null, streak: 0, total: 0 };
-  const dates = Object.fromEntries(BADGES.map((b) => [b.id, []]));
+  const earned = Object.fromEntries(BADGES.map((b) => [b.id, []]));   // treenit, joista merkki tuli
   const base = {};   // kehitysmerkin lähtötaso: ensimmäinen treenipäivä tai tulos, jolla merkki viimeksi tuli
   const value = ({ id, kind }) => (kind === 'growth' ? (base[id] ? (now.weight / base[id] - 1) * 100 : 0) : now[kind]);
   let first = null;   // ensimmäisen treenipäivän paras: siihen kehitystä verrataan
@@ -99,17 +100,22 @@ function badgeProgress(sessions) {
       const { id, kind, target } = badge;
       if (kind === 'growth' && session.date === first.date) base[id] = first.max;
       if (kind === 'streak') {
-        if (newWeek && run % target === 0) dates[id].push(session.date);
+        if (newWeek && run % target === 0) earned[id].push(session);
         continue;
       }
-      if (kind !== 'growth' && dates[id].length > 0) continue;
+      if (kind !== 'growth' && earned[id].length > 0) continue;
       if (value(badge) === null || value(badge) < target - 1e-9) continue;
-      dates[id].push(session.date);
+      earned[id].push(session);
       if (kind === 'growth') base[id] = now.weight;
     }
   }
   return BADGES.map((badge) => ({
-    ...badge, value: value(badge), dates: dates[badge.id], count: dates[badge.id].length, date: dates[badge.id].at(-1) ?? null,
+    ...badge,
+    value: value(badge),
+    dates: earned[badge.id].map((s) => s.date),
+    sessionIds: earned[badge.id].map((s) => s.id),
+    count: earned[badge.id].length,
+    date: earned[badge.id].at(-1)?.date ?? null,
   }));
 }
 
@@ -163,6 +169,15 @@ const latestBadges = (badges, limit) => badges.filter((b) => b.date !== null).re
     vaikka laite tai kirjautuminen olisi: `since` on varhaisin päivä, jolta merkki voi olla uusi. */
 const unseenBadges = (badges, seen, since) => badges.filter((b) => b.date !== null && b.date >= since && b.count > (seen[b.id] ?? 0));
 
+/** Treenien tuomat merkit: Map treenin tunnisteesta sen merkkeihin. count on tässä merkin järjestysnumero, esimerkiksi 2 toisella kerralla. */
+function sessionBadges(badges) {
+  const result = new Map();
+  for (const badge of badges) {
+    badge.sessionIds.forEach((id, i) => result.set(id, [...(result.get(id) ?? []), { ...badge, count: i + 1 }]));
+  }
+  return result;
+}
+
 /** Kehityskäyrän merkit ryhminä, jotta lähekkäiset eivät mene päällekkäin.
     `days` on lista { x: paikka pikseleinä, badges } vasemmalta oikealle. Alle `gap` pikselin päässä ryhmän alusta
     olevat päivät yhdistetään, ja ryhmästä näytetään ensimmäisen päivän raskain painomerkki tai viimeinen muu merkki. */
@@ -180,4 +195,4 @@ function badgeGroups(days, gap) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter };
