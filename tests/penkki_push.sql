@@ -41,7 +41,7 @@ begin
   -- Oletukset ja laitteet
   perform pg_temp.login('a');
   perform public.penkki_save_profile('Aada', null, 'friends', 'friends', 'friends', 'me', 'friends');
-  assert (select kinds from public.penkki_push_settings()) = '{year,break,friends}', 'merkkipäivät ovat pois, muut päällä';
+  assert (select kinds from public.penkki_push_settings()) = '{year,break,friends,day}', 'kaikki ovat valmiiksi päällä';
   perform pg_temp.login('b');
   perform public.penkki_save_profile('Bert', null, 'friends', 'friends', 'friends', 'me', 'friends');
   select token into kutsu from public.penkki_invite();
