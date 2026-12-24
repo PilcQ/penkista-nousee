@@ -14,10 +14,14 @@
    säännöllisyydestä ja kehityksestä, ja painorajat saa myös teoreettisella maksimilla, jottei maksimia
    tarvitse kokeilla merkin takia.
 
+   Aamuvirkun saa jokaisesta päivästä, jona treeni on aloitettu ennen klo 10. Saman päivän treenit ovat yksi käynti.
+
    Syöte on lista treeneistä vanhimmasta uusimpaan:
-     { date: 'VVVV-KK-PP', week: viikon järjestysnumero, max: paras 1RM, total: nostetut kilot, bodyWeight: oma paino tai null } */
+     { date: 'VVVV-KK-PP', week: viikon järjestysnumero, max: paras 1RM, total: nostetut kilot, bodyWeight: oma paino tai null,
+       morning: true, jos treeni alkoi ennen klo 10 } */
 
 const BADGES = [
+  { id: 'morning', kind: 'morning', target: 1, emoji: '🐦', name: 'Aamuvirkku', hint: 'Kun aloitat treenin ennen klo\u00a010' },
   { id: 'kg40', kind: 'weight', target: 40, emoji: '🥉', name: '40 kg' },
   { id: 'kg60', kind: 'weight', target: 60, emoji: '🥈', name: '60 kg' },
   { id: 'kg80', kind: 'weight', target: 80, emoji: '🥇', name: '80 kg' },
@@ -59,6 +63,21 @@ const CARDIO_BADGES = [
   { id: 'movemonth', kind: 'cardio', period: 'month', target: 8, emoji: '❤️‍🔥', name: '8 aerobista kuukaudessa' },
 ];
 
+// Kellonajat tunteina. Aloitusaikaa ei kirjata, joten se päätellään tallennushetkestä.
+const MORNING_FROM = 4;    // sitä aiemmin tallennettu on yön treeni
+const MORNING_END = 10;    // treeni on aloitettava ennen tätä
+const MORNING_ASK = 12;    // tähän asti tallennettu on voinut alkaa ennen kymmentä
+
+/** Alkoiko päivän `date` treeni aamulla, kun se tallennettiin hetkellä `savedAt` (ms)? null, jos sitä pitää kysyä. */
+function morningStart(date, savedAt) {
+  const saved = new Date(savedAt);
+  const [year, month, day] = date.split('-').map(Number);
+  if (saved.getFullYear() !== year || saved.getMonth() + 1 !== month || saved.getDate() !== day) return false;
+  const hour = saved.getHours();
+  if (hour < MORNING_FROM || hour >= MORNING_ASK) return false;
+  return hour < MORNING_END ? true : null;
+}
+
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino
 
 /** Peräkkäiset treeniviikot. `current` on 0, kun viime viikko jäi väliin: kesken oleva viikko ei vielä katkaise putkea. */
@@ -77,7 +96,7 @@ function weekStreak(weeks, thisWeek) {
 /** Treenimerkit: { ...merkki, value: tilanne nyt tai null, dates: ansaitut päivät, count: montako kertaa,
     date: viimeisin ansaittu päivä tai null }. */
 function badgeProgress(sessions) {
-  const now = { weight: 0, body: null, streak: 0, total: 0 };
+  const now = { weight: 0, body: null, streak: 0, total: 0, morning: 0 };
   const dates = Object.fromEntries(BADGES.map((b) => [b.id, []]));
   const base = {};   // kehitysmerkin lähtötaso: ensimmäinen treenipäivä tai tulos, jolla merkki viimeksi tuli
   const value = ({ id, kind }) => (kind === 'growth' ? (base[id] ? (now.weight / base[id] - 1) * 100 : 0) : now[kind]);
@@ -100,6 +119,10 @@ function badgeProgress(sessions) {
       if (kind === 'growth' && session.date === first.date) base[id] = first.max;
       if (kind === 'streak') {
         if (newWeek && run % target === 0) dates[id].push(session.date);
+        continue;
+      }
+      if (kind === 'morning') {
+        if (session.morning && dates[id].at(-1) !== session.date) now.morning = dates[id].push(session.date);
         continue;
       }
       if (kind !== 'growth' && dates[id].length > 0) continue;
@@ -180,4 +203,4 @@ function badgeGroups(days, gap) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter };
+if (typeof module !== 'undefined') module.exports = { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, needsSpotter, morningStart };
