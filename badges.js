@@ -314,6 +314,15 @@ function friendsTodayText(count) {
   return `${emoji} ${count === 1 ? 'Kaverisi on' : `${count} kaveriasi on`} jo treenannut tänään`;
 }
 
+/** Kaverilistan rivi kaverin viimeisimmästä penkkitreenin päivästä. Vuosi kerrotaan vain, jos se ei ole kuluva. */
+function lastDayText(day, today) {
+  const [[y, m, d], [thisYear]] = [day, today].map((iso) => iso.split('-').map(Number));
+  const days = (Date.parse(today) - Date.parse(day)) / 86400000;   // pelkkä päivä on UTC-aikaa, joten kesäaika ei vaikuta
+  if (days <= 0) return 'Treenasi tänään';
+  if (days === 1) return 'Treenasi eilen';
+  return `Treenasi viimeksi ${d}.${m}.${y === thisYear ? '' : y}`;
+}
+
 /** Merkit kavereille lähetettävänä listana: kg40, tai growth10x3, jos merkin on saanut monesti. Jokaisesta lähtee
     yksi tunniste, koska palvelin ottaa niitä enintään 50. Oman painon merkistä voisi päätellä painon, joten sitä ei jaeta. */
 const badgeCodes = (badges) => badges.filter((b) => b.count > 0 && b.id !== 'body')
@@ -380,4 +389,4 @@ function badgeRows(names) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
+if (typeof module !== 'undefined') module.exports = { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
