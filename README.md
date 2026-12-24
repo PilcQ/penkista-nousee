@@ -31,6 +31,7 @@ Kuvissa on esimerkkitietoja.
 - Lepoajastin (2 min, +30 s): oletuksena pois päältä. Kun se on valittu, se käynnistyy, kun treeniin lisää sarjan. Ajastimessa ei ole ääntä.
 - Treeniputki 🔥: peräkkäiset kalenteriviikot, joilla on vähintään yksi treeni. Lepopäivät eivät katkaise putkea, ja kesken olevalla viikolla on aikaa sunnuntaihin.
 - Merkit: 40, 60, 80, 100, 120 ja 140 kg, oma paino, kehitys, treeniputki ja nostetut kilot yhteensä (esimerkiksi norsun verran). Painomerkin saa myös arvioidulla maksimilla. Merkit lasketaan treeneistä, ja uusi merkki juhlitaan tallennettaessa. Ansaitut merkit näkyvät myös kehityskäyrällä sen treenin kohdalla, josta ne tulivat, sekä treenilistassa ja avatussa treenissä. Rajat ovat `badges.js`-tiedostossa.
+- Merkin selitys Hall of Famessa: mitä merkki tai sen päivä tarkoittaa, miten merkin saa, oma tilanne ja juhlapyhissä ja teemapäivissä seuraava mahdollisuus. Tietokoneella selitys aukeaa osoittimella tai klikkaamalla, puhelimessa napauttamalla ja näppäimistöllä Enterillä. Esc sulkee sen.
 - Merkit-ruutu Treenit-välilehdellä näyttää kolme viimeisintä omaa merkkiä (pienellä näytöllä yhden tai kaksi). Ne ponnahtavat esiin kerran, kun sovelluksen avaa. Uusi merkki hehkuu, kunnes merkit on katsottu Hall of Fame -välilehdellä. Jos merkkejä ei vielä ole, seuraava merkki näkyy haaleana. Liikettä ei ole, jos puhelimessa on valittu liikkeen vähennys.
 - Profiilin Yhteenveto: maksimit, treenien, välipäivän huoltojen ja aerobisten määrät, taso ja kaikki ansaitut merkit pieninä, uusin ensin. Napautus vie Hall of Fame -välilehdelle, jossa merkeillä on selitykset.
 - Juokseva numero merkin kulmassa kertoo, montako kertaa merkin on saanut. Kehitys +10 % ja +25 % lasketaan aina siitä tuloksesta, jolla merkki viimeksi tuli. Putkimerkki tulee uudelleen, kun samaan putkeen kertyy yhtä monta viikkoa lisää: 12 viikon putki tuo 4 viikon merkin kolmesti ja 12 viikon merkin kerran. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
@@ -52,7 +53,9 @@ Kuvissa on esimerkkitietoja.
 - Arvioitu maksimi nyt: viimeisten 6 viikon treeneistä kunkin viikon paras sarja. Tuorein painaa eniten (paino puolittuu kahdessa viikossa), ja yli 10 toiston sarja painaa puolet, koska [arvio on pitkissä sarjoissa epätarkempi](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf). Tarvitaan vähintään 3 treenipäivää.
 - Tavoite-ennuste: suunta viimeisten 12 viikon ajalta ja arvio, milloin maksimitavoite täyttyy. Ennustetta ei anneta, jos suunta on tasainen, laskeva tai epäselvä.
 - Ennätysmerkki, tavoite ja taso. Taso nousee 20 kg:n välein: 60 kg on taso 2, 80 kg taso 3.
-- Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan. Tiedot ovat vapaaehtoisia eivätkä muuta maksimin laskentaa. Luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
+- Vertailu kisanostajiin sukupuolen, iän ja oman painon mukaan, valittavana kansainväliset tai suomalaiset. Tiedot ovat vapaaehtoisia eivätkä muuta maksimin laskentaa. Kansainväliset luvut: [van den Hoek ym. 2024](https://pubmed.ncbi.nlm.nih.gov/39060209/), taulukkona [Fitness Norms](https://fitnessnorms.com/strength/bench-press/).
+- Suomalaisten kisanostajien luvut (4 000 nostajaa, 12–79-vuotiaat) on laskettu [OpenPowerliftingin](https://www.openpowerlifting.org/) vapaasta datasta. Päivitys: `tools/suomalaiset-kisanostajat.py`.
+- Vertailu salikävijöihin oman painon mukaan (18–64-vuotiaat): [GymStreak 2026](https://www.gymstreak.com/research/strength-standards), CC BY 4.0, noin 12 000 treenisovelluksen käyttäjää. Luvut on arvioitu kirjatuista sarjoista samalla kaavalla kuin tässä sovelluksessa.
 - Vertailu mitattuihin nostajiin aloittelijasta huippuun (16–64-vuotiaat): [Isenmann ym. 2026](https://doi.org/10.1038/s41598-026-60646-z), CC BY 4.0, luvut kerrottu omalla painolla.
 - Ei treenaavien keskitaso (18–40-vuotiaat) on laskettu viiden pienen tutkimuksen aloitusmittauksista: [1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6413571), [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11170668/), [3](https://pmc.ncbi.nlm.nih.gov/articles/PMC9107721/), [4](https://www.mdpi.com/2411-5142/3/4/50), [5](https://www.sciencedirect.com/science/article/abs/pii/S1360859214002058).
 - Vertailu suomalaisiin (pojat 12 ja tytöt 13 vuodesta alkaen, yläraja 64): laskennallinen arvio siitä, kuinka moni samanikäinen nostaa vähemmän. Nuorilla arvio on karkea, eikä keskitasoa pienempää lukua näytetä. Oletukset ja lähteet ovat `population.js`-tiedoston alussa.
@@ -119,6 +122,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `care.js` | Välipäivän huollon liikkeet, piirrokset ja ikkuna |
 | `history.js` | Treenihistorian teksti ja lähetysikkuna |
 | `badges.js` | Treeniputki, merkit ja varmistajamuistutuksen raja |
+| `badge-info.js` | Merkkien selitykset, päivien lähteet tiedoston alussa |
 | `card.js` | Jaettavien kuvien pohja, ennätyskortti ja jakaminen |
 | `birthday.js` | Penkkisynttärit: yhteenvedon luvut, tekstit ja kuvan sisältö. Synttäriviikon säännöt ovat `badges.js`:ssä |
 | `year.js` | Penkkivuosi: vuoden luvut, tekstit ja kuvan sisältö |
