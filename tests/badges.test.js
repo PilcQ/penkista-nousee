@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, weekStreak, badgeProgress, newBadges, badgeGroups, needsSpotter } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, badgeCodes, badgesFromCodes, newBadges, badgeGroups, needsSpotter } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -84,4 +84,41 @@ test('120 ja 140 kg ovat omat merkkinsä', () => {
   const weights = (max) => earned([session(1, { max })]).filter((id) => id.startsWith('kg'));
   assert.deepEqual(weights(139.9), ['kg40', 'kg60', 'kg80', 'kg100', 'kg120']);
   assert.deepEqual(weights(140), ['kg40', 'kg60', 'kg80', 'kg100', 'kg120', 'kg140']);
+});
+
+test('kehitysmerkin saa uudelleen, kun edellisestä merkistä on kehitytty saman verran', () => {
+  const growth = (...maxes) => badgeProgress(maxes.map((max, i) => session(i + 1, { max }))).filter((b) => b.kind === 'growth');
+  const [ten, quarter] = growth(100, 112, 122, 124);
+  assert.deepEqual(ten.dates, ['v2', 'v4'], 'toinen lasketaan 112 kilosta: 123,2 kg');
+  assert.equal(ten.count, 2);
+  assert.equal(ten.date, 'v4');
+  assert.equal(ten.value, 0);
+  assert.equal(quarter.count, 0);
+  assert.equal(growth(100, 150)[0].count, 1, 'yksi iso harppaus on yksi merkki');
+  assert.deepEqual(growth(100, 111, 90, 111).map((b) => b.count), [1, 0], 'paluu samalle tasolle ei tuo merkkiä');
+  assert.deepEqual(growth(100, 125, 157).map((b) => b.count), [2, 2]);
+});
+
+test('uudelleen saatu merkki on uusi, ja muut merkit saa vain kerran', () => {
+  const before = [session(1, { max: 100 }), session(2, { max: 110 })];
+  const after = [...before, session(3, { max: 121 })];
+  assert.deepEqual(newBadges(badgeProgress(before), badgeProgress(after)).map((b) => [b.id, b.count]), [['kg120', 1], ['growth10', 2]]);
+  assert.ok(badgeProgress(after).filter((b) => b.kind !== 'growth').every((b) => b.count <= 1));
+});
+
+test('tapahtumamerkit tulevat palvelimelta', () => {
+  const none = eventProgress(null, 0);
+  assert.equal(none.length, EVENT_BADGES.length);
+  assert.ok(none.every((b) => b.date === null));
+  const some = eventProgress({ friends1: { count: 1, date: '2026-12-01' }, challenge: { count: 3, date: '2026-12-02' } }, 3);
+  assert.equal(some.find((b) => b.id === 'friends5').value, 3);
+  assert.deepEqual(newBadges(none, some).map((b) => [b.id, b.count]), [['friends1', 1], ['challenge', 3]]);
+});
+
+test('kaverille lähtevä merkkilista palautuu samoiksi merkeiksi ilman oman painon merkkiä', () => {
+  const badge = (id, count) => ({ id, count });
+  const codes = badgeCodes([badge('kg40', 1), badge('body', 1), badge('growth10', 12), badge('kg60', 0), badge('challenge', 2)]);
+  assert.deepEqual(codes, ['kg40', 'growth10', 'growth10x12', 'challenge', 'challengex2']);
+  assert.deepEqual(badgesFromCodes(codes).map((b) => [b.id, b.count]), [['kg40', 1], ['growth10', 12], ['challenge', 2]]);
+  assert.deepEqual(badgesFromCodes(undefined), []);
 });

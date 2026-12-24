@@ -19,6 +19,7 @@
   const POLL_MS = { code: 3000, active: 5000, idle: 120000 };   // koodi näytöllä, käytössä, koskematta 2 minuuttiin
   const IDLE_AFTER_MS = 2 * 60 * 1000;
   const INVITE_KEY = 'penkista-nousee:kutsu';   // { token, accepted }: säilyy Googlen kirjautumissivun yli
+  const AWARDS_KEY = 'penkista-nousee:nahdyt-merkit';   // { user, awards }: tällä laitteella jo juhlitut merkit
   const SENT_KEY = 'penkista-nousee:lahetetty'; // tältä laitteelta viimeksi lähetetyt tulokset
 
   const VISIBILITY = { me: 'Vain minä', friends: 'Kaverit', all: 'Kaikki' };
@@ -39,6 +40,7 @@
   let invite = null;    // oma kutsulinkki: { token, expires_at }
   let picks = null;     // vahvistajien tallentamaton valinta: Set kavereiden tunnisteita
   let friendCode = null;   // näytöllä oleva kaverikoodi: { code, expires_at }
+  let seenAwards = null;   // viimeksi tarkistetut merkit: { user, shown }
   let busy = 0;         // kesken olevat painikkeiden toiminnot
   let loads = 0;        // viimeisimmän haun järjestysnumero: vanhentunut vastaus hylätään
   let polledAt = 0;
@@ -159,6 +161,9 @@
     </div>`;
   }
 
+  /** Toinen kaveri on jo vahvistanut noston. Vahvistajien määrää voi kasvattaa, mutta siitä ei muistuteta. */
+  const confirmTooButton = (f) => `<button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="confirm" data-id="${escapeHtml(f.id)}">Vahvista sinäkin ${formatPlain(f.lift)} kg</button>`;
+
   const friendRow = (f) => {
     const name = f.nickname ?? HIDDEN_NAME;
     const results = [
@@ -171,8 +176,8 @@
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
         <p class="row-sub">${results.join(' • ') || 'Ei jaettuja tuloksia'}</p>
         ${recordsHtml(f)}
-        ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
-        ${f.asks_me ? confirmButtons(f) : ''}
+        ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
+        ${f.asks_me ? confirmButtons(f) : f.can_confirm && !isDeclined(f) ? confirmTooButton(f) : ''}
         ${cheerButtons(f)}
       </div>
       ${f.demo ? demoTag : `<button type="button" class="icon-btn" data-social="remove-friend" data-id="${escapeHtml(f.id)}" aria-label="Poista kaveri ${escapeHtml(name)}"><i data-lucide="user-minus"></i></button>`}
@@ -201,13 +206,13 @@
 
   /** Kaverin viimeisin ennätys ja merkit, jos hän näyttää ne. Nimet avautuvat napauttamalla. */
   function recordsHtml(f) {
-    const badges = BADGES.filter((b) => f.badges?.includes(b.id));
+    const badges = badgesFromCodes(f.badges);
     const record = f.lift !== null && f.record_date
       ? `<p class="row-sub">Ennätys ${formatDate(f.record_date)}${f.record_gain !== null ? `, +${formatPlain(f.record_gain)} kg` : ''}</p>` : '';
     if (badges.length === 0) return record;
     return `${record}<details class="friend-badges" data-id="${escapeHtml(f.id ?? '')}">
-      <summary><span aria-hidden="true">${badges.map((b) => b.emoji).join(' ')}</span><span class="friend-badges-count">${badges.length} ${badges.length === 1 ? 'merkki' : 'merkkiä'}</span></summary>
-      <ul>${badges.map((b) => `<li><span aria-hidden="true">${b.emoji}</span> ${b.name}</li>`).join('')}</ul>
+      <summary><span aria-hidden="true">${badges.map((b) => `${b.emoji}${b.count > 1 ? `<sup>${b.count}</sup>` : ''}`).join(' ')}</span><span class="friend-badges-count">${badges.length} ${badges.length === 1 ? 'merkki' : 'merkkiä'}</span></summary>
+      <ul>${badges.map((b) => `<li><span aria-hidden="true">${b.emoji}</span> ${b.name}${b.count > 1 ? `, ${b.count} kertaa` : ''}</li>`).join('')}</ul>
     </details>`;
   }
 
@@ -352,6 +357,7 @@
     renderRequestCount();
     setSocial({
       friends, everyone, confirmed: profile?.confirmed_lift ?? null, declined: profile?.declined_lift ?? null,
+      confirmCount: profile?.confirm_count ?? 0, awards: profile?.awards ?? null,
       maxHidden: profile?.vis_max === 'me',
     });
   }
@@ -462,6 +468,7 @@
       const added = list.find((f) => !known.has(f.id));
       const confirmed = (mine.confirmed_lift ?? 0) > (profile.confirmed_lift ?? 0);
       const cheered = list.find((f) => f.cheered_me && friends.some((old) => old.id === f.id && old.cheered_me !== f.cheered_me));
+      const confirmedToo = !confirmed && mine.confirmed_lift === profile.confirmed_lift && mine.confirm_count > profile.confirm_count;
       profile = mine;
       friends = list;
       everyone = best;
@@ -469,10 +476,26 @@
       renderFriends();
       if (added) showToast(`${added.nickname ?? HIDDEN_NAME} on nyt kaverisi.`);
       else if (confirmed) showToast(`Kaveri vahvisti nostosi ${formatPlain(mine.confirmed_lift)} kg.`);
+      else if (confirmedToo) showToast(`Nostosi ${formatPlain(mine.confirmed_lift)} kg on nyt vahvistanut ${mine.confirm_count} kaveria.`);
       else if (cheered) showToast(`${cheered.nickname ?? HIDDEN_NAME} tsemppaa ennätystäsi ${cheered.cheered_me}`);
     } catch (error) {
       console.error('Kavereiden päivitys epäonnistui, yritetään seuraavalla kerralla', error);
     }
+  }
+
+  /** Juhlii palvelimen myöntämät uudet merkit kerran tällä laitteella. Ensimmäisellä kerralla vain merkitään nykyiset nähdyiksi.
+      Odottaa, jos käyttäjä kirjoittaa tai jokin ikkuna on auki. */
+  function celebrateAwards() {
+    if (document.hidden || !profile?.awards) return;
+    const now = JSON.stringify(profile.awards);
+    if (seenAwards?.user === user.id && seenAwards.shown === now) return;
+    const stored = readStored(AWARDS_KEY);
+    const known = stored?.user === user.id;
+    if (known && (document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select'))) return;
+    seenAwards = { user: user.id, shown: now };
+    writeStored(AWARDS_KEY, { user: user.id, awards: profile.awards });
+    syncAccount();   // merkit myös kavereille
+    if (known) celebrate(newBadges(eventProgress(stored.awards, 0), eventProgress(profile.awards, 0)), []);
   }
 
   /** Käynnistää haun, kun edellisestä on kulunut tarpeeksi. Ajetaan sekunnin välein. */
@@ -602,8 +625,7 @@
       user: user.id, lift: lift && round(sessionWeight(lift)), max: max && round(sessionMax(max)),
       month, growth: ownGrowth(month), growthBefore: ownGrowth(monthStart(month, -1)),
       recordDate: record.date, recordGain: record.gain,
-      // Oman painon merkistä voisi päätellä painon, joten sitä ei lähetetä.
-      badges: getBadges().filter((b) => b.date !== null && b.id !== 'body').map((b) => b.id).join(' '),
+      badges: badgeCodes([...getBadges(), ...eventProgress(profile.awards, friends.length)]).join(' '),
     };
     if (previous && Object.keys(next).every((key) => previous[key] === next[key])) return;
     try {
@@ -634,7 +656,7 @@
       return;
     }
     setIncoming(null);
-    await loadFriends();
+    await refresh();
     renderFriends();
     location.hash = '#kaverit';
     showToast(result === 'ok' ? `${nickname} on nyt kaverisi.`
@@ -713,7 +735,7 @@
     const result = await call('penkki_accept_code', { p_code: field.value });
     if (result === 'ok') {
       field.value = '';
-      await loadFriends();
+      await refresh();
       renderFriends();
     }
     showToast({
@@ -820,7 +842,7 @@
       show(friend);
       throw error;
     }
-    await loadFriends();
+    await refresh();
     renderFriends();
     if (result !== 'ok') {
       const now = friends.find((f) => f.id === friend.id);
@@ -859,7 +881,10 @@
         : unusual === 'hard' ? `${name}: ${kg}. Se on epätavallisen kova nosto. ` : '';
       if (!await confirmDialog(unusual ? 'Onko tämä varmasti oikein?' : `Nostiko ${name} ${kg}?`,
         `${reason}Vahvista vain nosto, jonka olet nähnyt. Vahvistusta ei voi perua.`, 'Vahvista')) return;
-      const result = await answer(friend, { confirmed_lift: friend.lift, declined_lift: null },
+      const result = await answer(friend, {
+        confirmed_lift: friend.lift, declined_lift: null, asks_me: false, can_confirm: false,
+        confirm_count: friend.confirmed_lift === friend.lift ? friend.confirm_count + 1 : 1,
+      },
         () => call('penkki_confirm_lift', { p_id: friend.id, p_kg: friend.lift }));
       if (result === 'ok') showToast('Nosto vahvistettu.');
     },
@@ -937,7 +962,7 @@
       if (profile && busy === 0) poll(true);
     });
     polledAt = Date.now();
-    setInterval(pollIfDue, 1000);
+    setInterval(() => { pollIfDue(); celebrateAwards(); }, 1000);
   }
 
   /** Muiden laitteiden muutokset haetaan sovellukseen palatessa ja verkkoyhteyden palautuessa. */
