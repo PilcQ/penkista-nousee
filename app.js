@@ -1203,7 +1203,7 @@ function drawHofList(list, html) {
 const HOF_BADGES = 3;   // montako merkkiä näkyy rivillä ennen napautusta
 
 /** Rivi listalla. Arvio ja merkit puuttuvat, jos nostaja ei näytä niitä. */
-const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} kg`, max = null, badges = [], key = '', add = '' }, i) => `
+const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} kg`, sub = '', badges = [], key = '', add = '' }, i) => `
   <li class="row${badges.length > 0 ? ' row-with-badges' : ''}">
     <span class="medal medal-${rank ?? i + 1}" aria-label="Sija ${rank ?? i + 1}">${rank ?? i + 1}</span>
     <div class="row-main">
@@ -1211,7 +1211,7 @@ const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} k
     </div>
     <div class="text-right">
       <p class="row-value text-lg">${value}</p>
-      ${max === null ? '' : `<p class="row-sub whitespace-nowrap">Arvio ${formatKg(max)} kg</p>`}
+      ${sub && `<p class="row-sub whitespace-nowrap">${sub}</p>`}
     </div>
     ${badgeDetails(badges, { key, shown: topBadges(badges, HOF_BADGES), type: 'hof-badges' })}
   </li>`;
@@ -1219,13 +1219,44 @@ const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} k
 /** Listalla näkyvä käyttäjä, jonka saa löytää ja joka ei ole vielä kaveri. Muilta palvelin jättää tunnisteen pois. */
 const canAdd = (e) => Boolean(e.id) && e.relation !== 'friend';
 
+// Verrataanko raskainta nostoa vai arvioitua maksimia. Valinta muistetaan tällä laitteella.
+const HOF_ORDER_KEY = 'penkista-nousee:hall-of-fame';
+let hofOrder = 'lift';
+try { if (localStorage.getItem(HOF_ORDER_KEY) === 'max') hofOrder = 'max'; } catch { /* tallennustila ei käytössä */ }
+
+function setHofOrder(value) {
+  hofOrder = value;
+  try { localStorage.setItem(HOF_ORDER_KEY, value); } catch { /* valinta kestää tämän käynnin */ }
+  renderHallOfFame();
+}
+
+/** Listan rivit valitun luvun mukaan. Toinen luku on pienellä sen alla, ja se, jonka valittu luku ei näy, jää pois.
+    Vahvistusmerkki näkyy vain nostojen listalla, koska kaveri ei voi vahvistaa arviota. */
+function hofRows(people) {
+  const kg = { lift: (p) => `Nosto ${formatPlain(p.lift)} kg`, max: (p) => `Arvio ${formatKg(p.max)} kg` };
+  const other = hofOrder === 'lift' ? 'max' : 'lift';
+  return people.filter((p) => p[hofOrder] !== null).sort((a, b) => b[hofOrder] - a[hofOrder]).map((p, i) => hofRow({
+    ...p,
+    value: hofOrder === 'max' ? `${formatKg(p.max)} kg` : undefined,
+    status: hofOrder === 'lift' ? p.status : '',
+    sub: p[other] === null ? '' : kg[other](p),
+  }, i)).join('');
+}
+
 function renderHallOfFame() {
+  document.querySelector(`input[name="hof-order"][value="${hofOrder}"]`).checked = true;
+  $('#hof-info').textContent = hofOrder === 'lift'
+    ? 'Järjestys raskaimman noston mukaan. Kaveri voi vahvistaa noston Kaverit-välilehdellä.'
+    : 'Järjestys arvioidun maksimin mukaan. Arvio on laskettu sarjoista, eikä kaveri voi vahvistaa sitä.';
+  $('#hof-everyone-info').textContent = hofOrder === 'lift'
+    ? 'Vain kaverin vahvistamat nostot. Pääset listalle, kun valitset profiilissa penkkimaksimin näkyvyydeksi Kaikki. Arvio ja merkit näkyvät, jos nostaja on valinnut niillekin Kaikki.'
+    : 'Vain nostajat, joiden raskaimman noston kaveri on vahvistanut. Arviota ei ole vahvistettu. Pääset listalle, kun valitset profiilissa sekä penkkimaksimin että arvioidun maksimin näkyvyydeksi Kaikki.';
   const own = getSharedRecord(sessionWeight).best;
   const demo = social.friends.length === 0;
-  const rows = (demo ? DEMO_FRIENDS : social.friends).filter((f) => f.lift !== null).map((f) => ({
+  const rows = (demo ? DEMO_FRIENDS : social.friends).map((f) => ({
     name: friendName(f),
     lift: f.lift,
-    status: confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count),
+    status: f.lift === null ? '' : confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count),
     max: f.max ?? null,
     badges: badgesFromCodes(f.badges),
     key: f.id ?? f.nickname,
@@ -1233,22 +1264,21 @@ function renderHallOfFame() {
   if (own) rows.push({ name: 'Sinä', lift: sessionWeight(own), max: sessionMax(getSharedRecord().best),
     badges: badgesFromCodes(badgeCodes(window.getAllBadges())), key: 'me', status: confirmationBadge(
     sessionWeight(own), social.confirmed, social.confirmCount, social.declined === sessionWeight(own) ? 'Kaveri ei vahvistanut' : undefined) });
-  rows.sort((a, b) => b.lift - a.lift);
   const hint = demo ? `
     <li class="row row-sub"><p>DEMO-kaverit ovat esimerkkejä. Ne häviävät, kun <a href="#kaverit" class="font-semibold text-accent-dark underline">lisäät ensimmäisen kaverin</a>.</p></li>` : '';
-  drawHofList($('#hof-full'), rows.map(hofRow).join('') + hint);
+  drawHofList($('#hof-full'), hofRows(rows) + hint);
 
   // Omalta riviltä voi puuttua tietoja, koska ne näkyvät kaikille vain omasta valinnasta.
   const ownHint = social.privateDetails && social.everyone?.some((e) => e.is_me) ? `
     <li class="row row-sub"><p>${social.privateDetails} täällä. Voit vaihtaa näkyvyyttä <a href="#profiili" class="font-semibold text-accent-dark underline">profiilissa</a>.</p></li>` : '';
   drawHofList($('#hof-everyone'), social.everyone === null
     ? '<li class="row row-sub"><p>Lista näkyy, kun olet <a href="#kaverit" class="font-semibold text-accent-dark underline">kirjautunut</a>.</p></li>'
-    : social.everyone.map((e) => ({ name: e.is_me ? 'Sinä' : escapeHtml(e.nickname ?? HIDDEN_NAME), lift: e.lift,
+    : hofRows(social.everyone.map((e) => ({ name: e.is_me ? 'Sinä' : escapeHtml(e.nickname ?? HIDDEN_NAME), lift: e.lift,
       max: e.max ?? null, badges: badgesFromCodes(e.badges), key: e.is_me ? 'me' : e.id ?? `${e.nickname} ${e.lift}`,
-      add: canAdd(e) ? social.relationHtml(e) : '' })).map(hofRow).join('') + ownHint
+      add: canAdd(e) ? social.relationHtml(e) : '' }))) + ownHint
       || '<li class="row row-sub">Listalla ei ole vielä ketään. Ole ensimmäinen!</li>');
 
-  $('#hof-everyone-add').hidden = !social.everyone?.some(canAdd);
+  $('#hof-everyone-add').hidden = !social.everyone?.some((e) => canAdd(e) && (hofOrder === 'lift' || e.max !== null));
 
   const latest = sortedSessions().pop();
   $('#own-latest').innerHTML = latest ? `
@@ -2001,6 +2031,7 @@ function bindEvents() {
       radio.addEventListener('change', () => setCompareChoice(name, radio.value));
     });
   }
+  for (const radio of document.querySelectorAll('input[name="hof-order"]')) radio.addEventListener('change', () => setHofOrder(radio.value));
   $('#import-file').addEventListener('change', async (e) => {
     const [file] = e.target.files;
     if (file) await importData(file);

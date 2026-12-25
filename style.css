@@ -180,6 +180,9 @@ input[type="checkbox"] { accent-color: var(--accent); }
   border-radius: 12px;
   background: var(--canvas);
 }
+#hof-order { background: var(--track); }   /* kortin ulkopuolella tausta on sama kuin sivun */
+#hof-order span { color: var(--ink); }
+[data-theme] #hof-order { background: var(--card); }
 .segmented label { position: relative; cursor: pointer; }
 .segmented input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .segmented span {

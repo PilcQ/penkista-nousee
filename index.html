@@ -37,7 +37,7 @@
   <script defer src="workout.js?v=22"></script>
   <script defer src="records.js?v=34"></script>
   <script defer src="periods.js?v=45"></script>
-  <script defer src="app.js?v=64"></script>
+  <script defer src="app.js?v=65"></script>
   <script defer src="badge-info.js?v=62"></script>
   <script defer src="guide.js?v=23"></script>
   <script defer src="care.js?v=45"></script>
@@ -59,7 +59,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=55">
+  <link rel="stylesheet" href="style.css?v=56">
   <link rel="stylesheet" href="themes.css?v=46">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -412,14 +412,19 @@
           <p id="challenge-winner" class="mt-3 font-semibold" hidden></p>
           <ol id="challenge-list" class="mt-2"></ol>
         </section>
+        <fieldset id="hof-order" class="segmented">
+          <legend class="sr-only">Mitä listoilla verrataan</legend>
+          <label><input type="radio" name="hof-order" value="lift" checked><span>Raskain nosto</span></label>
+          <label><input type="radio" name="hof-order" value="max"><span>Arvioitu maksimi</span></label>
+        </fieldset>
         <section class="card" aria-labelledby="hof-title">
           <h2 id="hof-title" class="card-title">Kaverit</h2>
-          <p class="mt-1 text-sm text-muted">Järjestys raskaimman noston mukaan. Kaveri voi vahvistaa noston Kaverit-välilehdellä. Arvio on laskettu sarjoista, eikä sitä vahvisteta.</p>
+          <p id="hof-info" class="mt-1 text-sm text-muted"></p>
           <ol id="hof-full" class="mt-2"></ol>
         </section>
         <section class="card" aria-labelledby="hof-everyone-title">
           <h2 id="hof-everyone-title" class="card-title">Kaikki käyttäjät</h2>
-          <p class="mt-1 text-sm text-muted">Vain kaverin vahvistamat nostot. Pääset listalle, kun valitset profiilissa penkkimaksimin näkyvyydeksi Kaikki. Arvio ja merkit näkyvät, jos nostaja on valinnut niillekin Kaikki.</p>
+          <p id="hof-everyone-info" class="mt-1 text-sm text-muted"></p>
           <p id="hof-everyone-add" class="mt-1 text-sm text-muted" hidden>Tuttu listalla? Napauta sinistä nimeä, niin voit lisätä hänet kaveriksi.</p>
           <ol id="hof-everyone" class="mt-2"></ol>
         </section>
