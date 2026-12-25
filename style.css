@@ -703,3 +703,49 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 /* Vertailut avataan Kehityksestä suoraan kohdalta: puhelimen tilapalkki ei saa peittää otsikkoa */
 #population-card { scroll-margin-top: calc(1rem + env(safe-area-inset-top)); }
+
+/* Yksinkertainen näkymä (beginner.js) piilottaa [data-full]-osat ja merkit */
+[data-simple] :is([data-full], .row-badges, .stats-badges), body:not([data-simple]) .simple-only { display: none !important; }
+[data-simple]:not([data-social]) .nav-social { display: none; }
+/* Plus-nappi pysyy keskellä: Treenit, +, Kehitys tai Treenit, Kehitys, +, Kaverit */
+[data-simple] .bottom-nav { grid-template-columns: 1fr 84px 1fr; }
+[data-simple]:not([data-social]) .bottom-nav [href="#kehitys"] { order: 1; }
+[data-simple][data-social] .bottom-nav { grid-template-columns: 1fr 1fr 84px 2fr; }
+
+/* Koko näytön ikkuna: aloituskysymys, ensimmäinen treeni ja Näin penkkaat */
+.page-dialog {
+  width: min(34rem, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0 1rem calc(1.75rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.page-dialog:focus { outline: none; }
+.page-dialog::backdrop { background: var(--canvas); }
+.page-dialog .dialog-head { margin: 0 -1rem; padding: max(.75rem, env(safe-area-inset-top)) 1rem .5rem; background: var(--canvas); }
+.page-dialog .segmented { background: var(--track); }
+.page-dialog .segmented span { color: var(--ink); }
+[data-theme] .page-dialog .segmented { background: var(--card); }
+#start-form { padding-top: max(1.25rem, env(safe-area-inset-top)); }
+.start-choice { display: flex; gap: .75rem; border: 2px solid transparent; cursor: pointer; }
+.start-choice:has(:checked) { border-color: var(--accent); }
+.start-choice input { flex: none; width: 24px; height: 24px; accent-color: var(--accent); }
+.technique-card { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; }
+.technique-card svg { flex: none; color: var(--muted); }
+.answer { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .75rem 1rem; text-align: left; touch-action: manipulation; }
+.answer:hover { background: var(--soft); }
+.answer-emoji { font-size: 1.625rem; line-height: 1.2; }
+
+/* Näin penkkaat -piirrokset (technique.js) */
+.care-drawing.tech-drawing { height: 138px; }
+.tech-plate { fill: var(--card); stroke: var(--ink); stroke-width: 4; }
+.tech-hub { fill: var(--ink); }
+.tech-hand { fill: var(--accent); }
+.tech-drawing .tech-aim { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 5; }
+.tech-drawing .tech-thick { stroke-width: 9; }
+.tech-drawing .tech-trunk { stroke-width: 20; }

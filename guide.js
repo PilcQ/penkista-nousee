@@ -19,12 +19,24 @@ let guide = null;   // avoin ikkuna: { weight, reps, sets, why, picked }
 function getSuggestion() {
   const today = toIsoDate();
   const sessions = sortedSessions().filter((s) => s.date <= today && !isImpossible(s));
+  const lastDate = sessions.at(-1)?.date;
+  const daysOff = lastDate === undefined ? 0 : daysBetween(lastDate, nextTrainingDay(trainingDays(), today).date);
+  const age = ageThisYear();
+  const adult = age !== null && age > 18;
+
+  // Ohjatusti aloittanut jatkaa löytyneestä painosta heti ensimmäisestä treenistä.
+  const start = sessions.findIndex((s) => s.id.startsWith(FIRST.id));
+  if (start >= 0) {
+    const dates = [...new Set(sessions.slice(start).map((s) => s.date))];
+    const days = dates.map((date) => sessions.filter((s) => s.date === date)).map((day) => ({ sets: day.flatMap((s) => s.sets), feelings: day.map((s) => s.feeling) }));
+    const beginner = adult && dates.length >= FIRST.adultDays ? null : suggestBeginner({ days, daysOff, bar });
+    if (beginner) return beginner;
+  }
+
   const recent = sessions.filter((s) => daysBetween(s.date, today) < TREND.currentDays);
   if (new Set(recent.map((s) => s.date)).size < TREND.minCurrentDays) return null;
-  const lastDate = sessions.at(-1).date;
   const last = sessions.filter((s) => s.date === lastDate);
   const earlier = sessions.filter((s) => s.date !== lastDate);
-  const age = ageThisYear();
   return suggestWorkout({
     best: Math.max(...recent.map(sessionMax)),
     last: {
@@ -32,9 +44,9 @@ function getSuggestion() {
       feelings: last.map((s) => s.feeling),
       record: Math.max(...last.map(sessionMax)) > Math.max(...earlier.map(sessionMax)) + 1e-9,
     },
-    daysOff: daysBetween(lastDate, nextTrainingDay(trainingDays(), today).date),
-    adult: age !== null && age > 18,
-    bar: LIMITS.weight.min,
+    daysOff,
+    adult,
+    bar,
   });
 }
 

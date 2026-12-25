@@ -600,6 +600,8 @@
       do {
         syncAgain = false;
         await syncWorkouts();
+        window.accountSynced = true;   // tilin treenit ovat nyt tiedossa (beginner.js)
+        window.renderBeginner?.();
         await sendMaxes();   // vasta kun kaikkien laitteiden treenit ovat mukana
       } while (syncAgain);
     })()
@@ -611,7 +613,8 @@
   /** Lähettää omat maksimit, haasteen kehityksen, ennätyksen ja merkit, jos ne ovat muuttuneet tällä laitteella edellisen lähetyksen jälkeen. */
   async function sendMaxes() {
     if (!profile) return;
-    const round = (n) => Math.round(n * 10) / 10;
+    // Palvelin hyväksyy tulokset 20 kilosta alkaen. Kevyemmällä tangolla tehtyä ei lähetetä.
+    const shared = (n) => (n < 20 ? null : Math.round(n * 10) / 10);
     const lift = getSharedRecord(sessionWeight).best;
     const max = getSharedRecord().best;
     const sent = readStored(SENT_KEY);
@@ -621,7 +624,7 @@
     const month = monthStart(toIsoDate());
     const record = getRecordInfo();
     const next = {
-      user: user.id, lift: lift && round(sessionWeight(lift)), max: max && round(sessionMax(max)),
+      user: user.id, lift: lift && shared(sessionWeight(lift)), max: max && shared(sessionMax(max)),
       month, growth: ownGrowth(month), growthBefore: ownGrowth(monthStart(month, -1)),
       recordDate: record.date, recordGain: record.gain,
       visRecords: profile.vis_records,   // palvelin tallentaa merkit vasta, kun ne saa näyttää: valinnan vaihtuessa ne lähetetään uudelleen
