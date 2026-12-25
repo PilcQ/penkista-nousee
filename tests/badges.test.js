@@ -252,7 +252,7 @@ test('kaveri näkee aerobisen merkit numeroineen', () => {
 
 test('merkkien tunnisteet ovat erilaiset', () => {
   const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
-  assert.equal(new Set(ids).size, 45);
+  assert.equal(new Set(ids).size, 46);
 });
 
 const at = (hours, minutes = 0, day = 24) => new Date(2026, 11, day, hours, minutes).getTime();
@@ -390,7 +390,7 @@ test('käyrän selitteessä on kaksi merkkiä rivillä, kun ne mahtuvat puhelime
 /* ---------- Teemapäivät ---------- */
 
 test('teemapäivän merkin saa vain oikeana päivänä', () => {
-  const days = { runeberg: '02-05', sami: '02-06', valentine: '02-14', kalevala: '02-28', april: '04-01', force: '05-04' };
+  const days = { runeberg: '02-05', sami: '02-06', valentine: '02-14', kalevala: '02-28', april: '04-01', force: '05-04', singles: '11-11' };
   assert.deepEqual(BADGES.filter((b) => b.kind === 'theme').map((b) => b.id), Object.keys(days));
   for (const [id, day] of Object.entries(days)) {
     const date = `2028-${day}`;   // karkausvuosi
