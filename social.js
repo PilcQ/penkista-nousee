@@ -4,7 +4,8 @@
    Ladataan app.js:n jälkeen ja käyttää sen apufunktioita. Sovellus toimii ilman tätäkin tiedostoa.
 
    Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, arvioitu maksimi, kuukauden kehitys,
-   ennätyksen päivä ja parannus, merkit, viimeisin treenipäivä, tavoite, annetut tsempit ja tieto siitä, moniko kaveri on treenannut tänään. Treenit ja omat tiedot
+   ennätyksen päivä ja parannus, merkit, viimeisin treenipäivä, tavoite, sali, annetut tsempit ja tieto siitä, moniko kaveri on treenannut tänään.
+   Kaveripyynnön saaja näkee lähettäjän tuloksista ja merkeistä ne, jotka tämä on sallinut kavereille. Treenit ja omat tiedot
    synkronoidaan vain käyttäjän omille laitteille (sync.js). Näkyvyyden tarkistaa palvelin: supabase/migrations. */
 
 {
@@ -32,7 +33,12 @@
     { key: 'vis_last_day', label: 'Viimeisin treenipäivä', initial: 'friends', choices: ['me', 'friends'] },
     { key: 'vis_goal', label: 'Tavoite', initial: 'me', choices: ['me', 'friends'] },
     { key: 'vis_city', label: 'Kaupunki', initial: 'friends' },
+    { key: 'vis_gym', label: 'Sali', initial: 'friends', choices: ['me', 'friends'] },
   ];
+
+  // Kaveripyynnön valmiit tervehdykset. Vapaata tekstiä ei ole, jotta tuntemattomat eivät voi kirjoittaa nuorille mitä vain.
+  const GREETINGS = { known: 'Moi! Tunnetaan jo 👋', gym: 'Moi! Käydään samalla salilla 💪', seen: 'Moi! Nähtiin treeneissä 🙂' };
+  const SEARCH_DELAY = 350;   // ms viimeisestä kirjaimesta hakuun
 
   let db = null;
   let google = false;   // onko Google-kirjautuminen päällä Supabasessa
@@ -41,6 +47,8 @@
   let friends = [];
   let everyone = null;  // kaikkien käyttäjien vahvistetut nostot
   let invite = null;    // oma kutsulinkki: { token, expires_at }
+  let search = { text: '', results: null };   // tuttujen haku: results on null, kun ei ole haettu
+  let searchTimer = null;
   let picks = null;     // vahvistajien tallentamaton valinta: Set kavereiden tunnisteita
   let friendCode = null;   // näytöllä oleva kaverikoodi: { code, expires_at }
   let seenAwards = null;   // viimeksi tarkistetut merkit: { user, shown }
@@ -180,6 +188,7 @@
       <div class="row-main">
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
         ${f.last_day ? `<p class="row-sub">${lastDayText(f.last_day, toIsoDate())}</p>` : ''}
+        ${f.trains_home || f.gym ? `<p class="row-sub">${f.trains_home ? 'Treenaa kotona' : `Sali: ${escapeHtml(f.gym)}`}</p>` : ''}
         <p class="row-sub">${results.map((r) => `<span class="whitespace-nowrap">${r}</span>`).join(' • ') || 'Ei jaettuja tuloksia'}</p>
         ${recordsHtml(f)}
         ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
@@ -219,6 +228,110 @@
     const record = f.lift !== null && f.record_date
       ? `<p class="row-sub">Ennätys ${formatDate(f.record_date)}${f.record_gain !== null ? `, +${formatPlain(f.record_gain)} kg` : ''}</p>` : '';
     return record + badgeDetails(badges, { key: f.id ?? '' });
+  }
+
+  /* Tuttujen haku ja kaveripyynnöt */
+
+  function requestHtml(r) {
+    const id = escapeHtml(r.id);
+    const name = escapeHtml(r.nickname);
+    const results = [['Penkkimaksimi', r.lift === null ? null : formatPlain(r.lift)], ['Arvioitu maksimi', r.max === null ? null : formatKg(r.max)]]
+      .filter(([, kg]) => kg !== null);
+    const badges = badgesFromCodes(r.badges);
+    return `<section class="card" aria-label="Kaveripyyntö: ${name}">
+      <h2 class="card-title">Kaveripyyntö</h2>
+      <div class="row">
+        <span class="medal" aria-hidden="true">${escapeHtml([...r.nickname][0].toLocaleUpperCase('fi'))}</span>
+        <div class="row-main">
+          <p class="font-semibold">${name}</p>
+          ${GREETINGS[r.greeting] ? `<p>”${GREETINGS[r.greeting]}”</p>` : ''}
+          ${r.same_gym ? '<p class="row-sub">Merkinnyt saman salin kuin sinä</p>' : ''}
+        </div>
+      </div>
+      ${results.length + badges.length === 0 ? '' : `<div class="request-info">
+        ${results.map(([label, kg]) => `<p class="flex justify-between gap-3"><span>${label}</span><strong class="whitespace-nowrap">${kg} kg</strong></p>`).join('')}
+        ${badgeDetails(badges, { key: `pyynto-${r.id}`, shown: topBadges(badges, 3), type: 'badges-toggle' })}
+      </div>`}
+      <button type="button" class="btn-primary mt-3" data-social="answer-request" data-answer="accept" data-id="${id}">Hyväksy</button>
+      <button type="button" class="btn-secondary mt-2" data-social="answer-request" data-answer="decline" data-id="${id}">Hylkää</button>
+      <button type="button" class="mx-auto mt-1 block min-h-11 px-3 text-sm font-semibold text-accent-dark" data-social="answer-request" data-answer="block" data-id="${id}">Estä ${name}</button>
+      <p class="mt-1 text-sm text-muted">${name} näkee kavereille sallimasi tiedot vasta, jos hyväksyt. Hylkäämisestä tai estämisestä ei kerrota lähettäjälle.</p>
+    </section>`;
+  }
+
+  /** Lupa löytämiseen kysytään kerran. Sen jälkeen valinta on profiilissa. */
+  const findableHtml = () => (profile.findable !== null ? '' : `<section class="card">
+      <h2 class="card-title">Saavatko tutut löytää sinut?</h2>
+      <p class="mt-2">Muut käyttäjät voivat silloin etsiä sinut lempinimellä ja lähettää kaveripyynnön. Tuloksiasi haku ei näytä.</p>
+      <button type="button" class="btn-primary mt-4" data-social="findable" data-value="yes">Kyllä, minut saa löytää</button>
+      <button type="button" class="btn-secondary mt-2" data-social="findable" data-value="no">Ei kiitos</button>
+      <p class="mt-3 text-sm text-muted">Voit muuttaa valintaa Profiilissa.</p>
+    </section>`);
+
+  /** Painike tai tila hakutuloksen ja Hall of Famen riville. */
+  function relationHtml({ id, relation }) {
+    if (relation === 'friend') return '<span class="badge badge-quiet">Kaverisi</span>';
+    if (relation === 'received') return '<span class="badge badge-pending">Pyysi sinua kaveriksi</span>';
+    if (relation === 'sent') {
+      return `<span class="badge badge-quiet">Pyyntö lähetetty</span>
+        <button type="button" class="min-h-11 px-2 text-sm font-semibold text-accent-dark" data-social="cancel-request" data-id="${escapeHtml(id)}">Peru</button>`;
+    }
+    return `<button type="button" class="btn-secondary add-friend" data-social="add-friend" data-id="${escapeHtml(id)}">Lisää kaveriksi</button>`;
+  }
+
+  function searchResultsHtml() {
+    const { text, results } = search;
+    if (text.length < 2 || results === null) return '';
+    if (results.length === 0) {
+      return `<p class="mt-3">${text.length < 3 ? 'Kirjoita vähintään 3 kirjainta tai koko lempinimi.'
+        : 'Ketään ei löytynyt. Tuttusi ei ehkä ole sallinut löytämistä. Lähetä silloin kutsulinkki.'}</p>`;
+    }
+    return `<ul class="mt-2">${results.map((r) => `<li class="row search-row">
+      <span class="medal" aria-hidden="true">${escapeHtml([...r.nickname][0].toLocaleUpperCase('fi'))}</span>
+      <div class="row-main"><p class="font-semibold">${escapeHtml(r.nickname)}</p>${r.city ? `<p class="row-sub">${escapeHtml(r.city)}</p>` : ''}</div>
+      <div class="ml-auto flex items-center">${relationHtml(r)}</div>
+    </li>`).join('')}</ul>`;
+  }
+
+  const searchHtml = () => `<section class="card">
+      <h2 class="card-title">Etsi tuttuja</h2>
+      <form class="search-field mt-3" data-form="search" role="search" novalidate>
+        <i data-lucide="search"></i>
+        <input id="friend-search" type="search" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" aria-label="Tutun lempinimi" placeholder="Tutun lempinimi" class="text-input">
+        <button type="submit" class="sr-only" tabindex="-1">Etsi</button>
+      </form>
+      <div id="search-results" aria-live="polite">${searchResultsHtml()}</div>
+      <p class="mt-3 text-sm text-muted">Löydät vain ne, jotka ovat sallineet sen.</p>
+    </section>`;
+
+  async function runSearch() {
+    clearTimeout(searchTimer);
+    const { text } = search;
+    const results = text.length < 2 ? null : await call('penkki_search', { p_name: text });
+    if (text !== search.text) return;   // haku ehti muuttua
+    search.results = results;
+    if ($('#search-results')) $('#search-results').innerHTML = searchResultsHtml();
+  }
+
+  /** Kysyy tervehdyksen. Palauttaa sen tunnisteen, tyhjän ilman tervehdystä tai null, jos ikkuna suljettiin. */
+  function askGreeting(name) {
+    const dialog = $('#request-dialog');
+    $('#request-title').textContent = `Lisää ${name} kaveriksi`;
+    $('#request-greetings').innerHTML = [...Object.entries(GREETINGS), ['', 'Ilman tervehdystä']].map(([key, label], i) =>
+      `<label><input type="radio" name="greeting" value="${key}"${i === 0 ? ' checked' : ''}> <span>${label}</span></label>`).join('');
+    $('#request-info').textContent = `${name} näkee pyynnössä lempinimesi sekä tuloksesi ja merkkisi, jos olet sallinut ne kavereille. ${
+      profile.gym && profile.vis_gym !== 'me' ? 'Jos teillä on sama sali, sekin kerrotaan. ' : ''}Muut tietonne näkyvät toisillenne vasta, kun pyyntö on hyväksytty.`;
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'send' ? dialog.querySelector(':checked').value : null), { once: true });
+    });
+  }
+
+  /** Haun ja listojen tila uudelleen palvelimelta pyynnön jälkeen. */
+  async function refreshRequests() {
+    await Promise.all([refresh(), runSearch()]);
+    renderFriends();
   }
 
   /** Mitä omalta riviltä puuttuu kaikkien käyttäjien Hall of Famessa, tai null. */
@@ -265,12 +378,12 @@
     </section>`;
   }
 
-  /** Odottavien vahvistuspyyntöjen määrä alapalkin Kaverit-painikkeessa. */
+  /** Odottavien kaveri- ja vahvistuspyyntöjen määrä alapalkin Kaverit-painikkeessa. */
   function renderRequestCount() {
-    const n = friends.filter((f) => f.asks_me && !isDeclined(f)).length;
+    const n = friends.filter((f) => f.asks_me && !isDeclined(f)).length + (profile?.requests.length ?? 0);
     const badge = $('#request-count');
     badge.hidden = n === 0;
-    badge.innerHTML = `<span aria-hidden="true">${n > 9 ? '9+' : n}</span><span class="sr-only">, ${n} ${n === 1 ? 'vahvistuspyyntö' : 'vahvistuspyyntöä'}</span>`;
+    badge.innerHTML = `<span aria-hidden="true">${n > 9 ? '9+' : n}</span><span class="sr-only">, ${n} ${n === 1 ? 'odottava pyyntö' : 'odottavaa pyyntöä'}</span>`;
   }
 
   /** Kutsulinkki QR-koodina. Ilman kirjastoa näytetään pelkkä kirjoitettava koodi. */
@@ -325,8 +438,9 @@
       </form>
     </section>`;
     // Ensimmäistä kaveria etsivälle kutsuminen on tärkeintä, muille kaverit.
-    if (friends.length === 0) return `${inviteHtml}${askHtml()}${demoFriendsHtml()}`;
-    return `${ownCheersHtml()}
+    const top = `${profile.requests.map(requestHtml).join('')}${findableHtml()}`;
+    if (friends.length === 0) return `${top}${searchHtml()}${inviteHtml}${askHtml()}${demoFriendsHtml()}`;
+    return `${top}${ownCheersHtml()}${searchHtml()}
     <section class="card">
       <h1 class="card-title">Kaverit</h1>
       <ul class="mt-2">${friends.map(friendRow).join('')}</ul>
@@ -339,12 +453,17 @@
     drawnOn = toIsoDate();
     // Kesken oleva koodi ja näppäimistö säilyvät, kun lista päivittyy.
     const typed = $('#friend-code')?.value ?? '';
-    const typing = document.activeElement?.id === 'friend-code';
+    const typing = ['friend-code', 'friend-search'].find((id) => document.activeElement?.id === id);
+    const caret = typing ? document.activeElement.selectionStart : null;
     const open = new Set([...document.querySelectorAll('.friend-badges[open]')].map((d) => d.dataset.id));
     $('#social').innerHTML = incomingHtml() || friendsHtml();
     for (const details of document.querySelectorAll('.friend-badges')) details.open = open.has(details.dataset.id);
     if ($('#friend-code')) $('#friend-code').value = typed;
-    if (typing) $('#friend-code')?.focus({ preventScroll: true });
+    if ($('#friend-search')) $('#friend-search').value = search.text;
+    if (typing && $(`#${typing}`)) {
+      $(`#${typing}`).focus({ preventScroll: true });
+      $(`#${typing}`).setSelectionRange(caret, caret);
+    }
     drawIcons($('#social'));
     renderRequestCount();
     setSocial({
@@ -353,6 +472,7 @@
       friendsToday: profile?.friends_today ?? 0,
       maxHidden: profile?.vis_max === 'me',
       privateDetails: privateDetails(),
+      relationHtml,
     });
   }
 
@@ -364,15 +484,25 @@
         ${signInHtml()}`;
       return;
     }
-    const values = profile ?? { nickname: state.name, city: '', joint: true, ...Object.fromEntries(FIELDS.map((f) => [f.key, f.initial])) };
+    const values = profile ?? { nickname: state.name, city: '', gym: '', trains_home: false, findable: null, blocked: [], joint: true, ...Object.fromEntries(FIELDS.map((f) => [f.key, f.initial])) };
     const options = ({ key, initial, choices = Object.keys(VISIBILITY) }) => choices.map((value) =>
       `<option value="${value}"${value === (values[key] ?? initial) ? ' selected' : ''}>${VISIBILITY[value]}</option>`).join('');
     box.innerHTML = `<h1 class="card-title">${profile ? 'Tili ja näkyvyys' : 'Viimeistele tilisi'}</h1>
       <form id="account-form" data-form="account" novalidate>
         <label for="nickname" class="mt-4 block font-semibold">Lempinimi</label>
         <input id="nickname" type="text" maxlength="30" autocomplete="nickname" class="text-input mt-1" value="${escapeHtml(values.nickname)}">
+        <label class="mt-2 flex min-h-11 items-center gap-3">
+          <input name="findable" type="checkbox" class="size-5 shrink-0"${values.findable ? ' checked' : ''}> <span class="font-semibold">Minut saa löytää lempinimellä</span>
+        </label>
+        <p class="text-sm text-muted">Muut käyttäjät voivat silloin etsiä sinut ja lähettää sinulle kaveripyynnön, vaikka lempinimesi näkyisi muuten vain kavereille.</p>
         <label for="city" class="mt-4 block font-semibold">Kaupunki <span class="font-normal text-muted">Vapaaehtoinen</span></label>
         <input id="city" type="text" maxlength="60" autocomplete="address-level2" class="text-input mt-1" value="${escapeHtml(values.city ?? '')}">
+        <label for="gym" class="mt-4 block font-semibold">Sali <span class="font-normal text-muted">Vapaaehtoinen</span></label>
+        <input id="gym" type="text" maxlength="60" autocomplete="off" class="text-input mt-1" value="${escapeHtml(values.gym ?? '')}"${values.trains_home ? ' disabled' : ''}>
+        <label class="mt-1 flex min-h-11 items-center gap-3">
+          <input name="trains_home" type="checkbox" class="size-5 shrink-0"${values.trains_home ? ' checked' : ''}> <span class="font-semibold">Treenaan kotona</span>
+        </label>
+        <p class="text-sm text-muted">Kun lähetät kaveripyynnön, saaja näkee, jos teillä on sama sali. Salin nimen näkevät vain kaverit. Jos valitset alla Vain minä, kumpaakaan ei näytetä.</p>
         <h2 class="mt-6 font-semibold">Kuka näkee tiedon</h2>
         ${FIELDS.map((f) => `<div class="mt-2 flex items-center justify-between gap-3">
           <label for="${f.key}">${f.label}</label>
@@ -386,6 +516,9 @@
         <p class="text-sm text-muted">Saat merkin, kun sinä ja kaverisi treenaatte samana päivänä. Merkki ja etusivun rivi kertovat vain kavereiden määrän, eivät nimiä. Viimeisin treenipäiväsi näkyy kaverilistassa nimelläsi, jos olet sallinut sen yllä. Jos piilotat sen eikä kaverillasi ole muita kavereita, hän voi silti päätellä määrästä, että treenasit.</p>
         <button type="submit" class="btn-primary mt-4">${profile ? 'Tallenna näkyvyys' : 'Luo tili'}</button>
       </form>
+      ${values.blocked.length === 0 ? '' : `<h2 class="mt-6 font-semibold">Estetyt</h2>
+      <ul>${values.blocked.map((b) => `<li class="row"><span class="row-main">${escapeHtml(b.nickname)}</span>
+        <button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="unblock" data-id="${escapeHtml(b.id)}">Poista esto</button></li>`).join('')}</ul>`}
       <p id="sync-status" class="mt-3 text-sm"></p>
       <p class="mt-3 text-sm text-muted">Treenit, fiilikset, muistiinpanot ja profiilin tiedot näkyvät sovelluksessa vain sinulle, lukuun ottamatta tietoja, jotka olet yllä sallinut. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
       <div class="mt-2 flex flex-wrap gap-x-6">
@@ -464,6 +597,7 @@
 
       const known = new Set(friends.map((f) => f.id));
       const added = list.find((f) => !known.has(f.id));
+      const request = mine.requests.find((r) => !profile.requests.some((old) => old.id === r.id));
       const confirmed = (mine.confirmed_lift ?? 0) > (profile.confirmed_lift ?? 0);
       const cheered = list.find((f) => f.cheered_me && friends.some((old) => old.id === f.id && old.cheered_me !== f.cheered_me));
       const confirmedToo = !confirmed && mine.confirmed_lift === profile.confirmed_lift && mine.confirm_count > profile.confirm_count;
@@ -473,6 +607,7 @@
       if (added) hideCode();
       renderFriends();
       if (added) showToast(`${added.nickname ?? HIDDEN_NAME} on nyt kaverisi.`);
+      else if (request) showToast(`${request.nickname} lähetti sinulle kaveripyynnön.`);
       else if (confirmed) showToast(`Kaveri vahvisti nostosi ${formatPlain(mine.confirmed_lift)} kg.`);
       else if (confirmedToo) showToast(`Nostosi ${formatPlain(mine.confirmed_lift)} kg on nyt vahvistanut ${mine.confirm_count} kaveria.`);
       else if (cheered) showToast(`${cheered.nickname ?? HIDDEN_NAME} tsemppaa ennätystäsi: ${cheered.cheered_me} ${CHEERS[cheered.cheered_me]}`);
@@ -512,6 +647,7 @@
     everyone = null;
     invite = null;
     picks = null;
+    search = { text: '', results: null };
     hideCode();
     if (!user) return;
     profile = (await call('penkki_my_profile'))[0] ?? null;
@@ -803,7 +939,7 @@
 
   async function saveProfile(values) {
     await call('penkki_save_profile', {
-      p_nickname: values.nickname, p_city: values.city, p_joint: values.joint, ...Object.fromEntries(FIELDS.map((f) => [`p_${f.key}`, values[f.key]])),
+      p_nickname: values.nickname, p_city: values.city, p_joint: values.joint, p_gym: values.gym, p_trains_home: values.trains_home, p_findable: values.findable, ...Object.fromEntries(FIELDS.map((f) => [`p_${f.key}`, values[f.key]])),
     });
     await loadUser(user);
     if (profile?.vis_goal === 'friends' && isAttached()) {
@@ -823,7 +959,10 @@
     }
     const isNew = !profile;
     await saveProfile({
-      nickname, city: $('#city').value, joint: form.elements.joint.checked, ...Object.fromEntries(FIELDS.map((f) => [f.key, form.elements[f.key].value])),
+      nickname, city: $('#city').value, joint: form.elements.joint.checked, gym: $('#gym').value, trains_home: form.elements.trains_home.checked,
+      // Tyhjä ruutu ei ole vastaus, jos lupaa ei ole vielä kysytty.
+      findable: form.elements.findable.checked || ((profile?.findable ?? null) === null ? null : false),
+      ...Object.fromEntries(FIELDS.map((f) => [f.key, form.elements[f.key].value])),
     });
     renderAccount();
     renderFriends();
@@ -928,6 +1067,50 @@
       renderFriends();
       showToast(ids.length === 0 ? 'Pyyntö näkyy kaikille kavereillesi.' : 'Pyyntö näkyy vain valitsemillesi kavereille.');
     },
+    'add-friend': async (button) => {
+      const { id } = button.dataset;
+      const person = [...(search.results ?? []), ...(everyone ?? [])].find((p) => p.id === id);
+      const greeting = await askGreeting(person.nickname);
+      if (greeting === null) return;
+      window.offerNotify?.();
+      const result = await call('penkki_send_request', { p_id: id, p_greeting: greeting || null });
+      await refreshRequests();
+      showToast({
+        ok: 'Kaveripyyntö lähetetty.',
+        friends: `${person.nickname} on nyt kaverisi.`,
+        too_many: 'Sinulla on jo 10 odottavaa pyyntöä. Peru jokin niistä tai odota vastauksia.',
+      }[result] ?? 'Pyyntöä ei voitu lähettää. Käyttäjää ei voi enää löytää.');
+    },
+    'cancel-request': async (button) => {
+      await call('penkki_cancel_request', { p_id: button.dataset.id });
+      await refreshRequests();
+      showToast('Kaveripyyntö peruttu.');
+    },
+    'answer-request': async (button) => {
+      const { id, answer: choice } = button.dataset;
+      const { nickname } = profile.requests.find((r) => r.id === id);
+      if (choice === 'block' && !await confirmDialog(`Estetäänkö ${nickname}?`,
+        'Hän ei löydä sinua haulla eikä voi lähettää sinulle kaveripyyntöjä. Voit poistaa eston Profiilissa.', 'Estä')) return;
+      const result = await call('penkki_answer_request', { p_id: id, p_answer: choice });
+      await refreshRequests();
+      if (choice === 'block') renderAccount();
+      showToast(result !== 'ok' ? 'Pyyntö ei ole enää voimassa.'
+        : { accept: `${nickname} on nyt kaverisi.`, decline: 'Pyyntö hylätty.', block: `${nickname} on estetty.` }[choice]);
+    },
+    unblock: async (button) => {
+      await call('penkki_unblock', { p_id: button.dataset.id });
+      await refresh();
+      renderAccount();
+      showToast('Esto poistettu.');
+    },
+    findable: async (button) => {
+      const yes = button.dataset.value === 'yes';
+      await call('penkki_set_findable', { p_findable: yes });
+      await refresh();
+      renderFriends();
+      renderAccount();
+      showToast(yes ? 'Tutut voivat nyt löytää sinut.' : 'Sinua ei voi löytää haulla.');
+    },
     'remove-friend': async (button) => {
       const friend = friends.find((f) => f.id === button.dataset.id);
       const name = friend.nickname ?? HIDDEN_NAME;
@@ -947,12 +1130,13 @@
     },
   };
 
-  const FORMS = { account: saveAccount, email: sendEmailCode, 'email-code': verifyEmailCode, 'friend-code': addByCode };
+  const FORMS = { account: saveAccount, email: sendEmailCode, 'email-code': verifyEmailCode, 'friend-code': addByCode, search: runSearch };
 
   function bindSocialEvents() {
-    for (const id of ['#social', '#account', '#sync-offer']) {
+    $('#request-close').addEventListener('click', () => $('#request-dialog').close());
+    for (const id of ['#social', '#account', '#sync-offer', '#hof-everyone']) {
       $(id).addEventListener('click', (e) => {
-        const button = e.target.closest('[data-social]');
+        const button = e.target.closest('button[data-social]');   // myös body-elementillä on data-social (beginner.js)
         if (button) run(button, () => ACTIONS[button.dataset.social](button));
       });
       $(id).addEventListener('submit', (e) => {
@@ -965,6 +1149,16 @@
       if (e.target.name !== 'ask') return;
       picks = new Set([...document.querySelectorAll('[name="ask"]:checked')].map((box) => box.value));
       $('#ask-action').innerHTML = askActionHtml();
+    });
+    $('#social').addEventListener('input', (e) => {
+      if (e.target.id !== 'friend-search') return;
+      search = { text: e.target.value.trim(), results: null };
+      clearTimeout(searchTimer);
+      if (search.text.length < 2) $('#search-results').innerHTML = '';
+      else searchTimer = setTimeout(() => run(null, runSearch), SEARCH_DELAY);
+    });
+    $('#account').addEventListener('change', (e) => {
+      if (e.target.name === 'trains_home') $('#gym').disabled = e.target.checked;
     });
     // Sovellukseen palatessa haetaan heti, muuten säännöllisesti. Profiililomaketta ei piirretä kesken muokkauksen.
     const touched = () => { touchedAt = Date.now(); };
