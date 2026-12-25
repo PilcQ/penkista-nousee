@@ -1289,8 +1289,10 @@ function renderPopulation(max) {
   const [min, top] = youth ? [5, 95] : [1, 99];
   const clamp = (n) => Math.min(top, Math.max(min, Math.round(n / step) * step));
   const [low, mid, high] = [share.low, share.mid, share.high].map(clamp);
-  $('#population-value').textContent = mid === top ? `yli ${top} %` : mid === min ? `alle ${min} %` : `noin ${mid} %`;
-  $('#progress-compare-value').textContent = $('#population-value').textContent;
+  const value = mid === top ? `yli ${top} %` : mid === min ? `alle ${min} %` : `noin ${mid} %`;
+  const valueHtml = `${value} <span class="text-xl font-bold">suomalaisista</span>`;
+  $('#population-value').innerHTML = valueHtml;
+  $('#progress-compare-value').innerHTML = valueHtml;
   $('#progress-compare-value').hidden = false;
   $('#population-range').textContent = low === high ? '' : `Oletuksista riippuen ${low}–${high} %`;
 }
