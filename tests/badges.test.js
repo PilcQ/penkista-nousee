@@ -2,9 +2,10 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
+const { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, nextBadge, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
 
-const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
+const v = (n) => isoDay(2027, 1, n);   // viikon n treenin päivä: vain järjestyksellä on väliä
+const session = (week, values = {}) => ({ date: v(week), week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
 
 test('putki laskee peräkkäiset viikot, ja saman viikon treenit ovat yksi viikko', () => {
@@ -32,7 +33,7 @@ test('ilman treenejä ei ole merkkejä', () => {
 
 test('painorajan saa arvioidulla maksimilla, ja päivä on ensimmäinen kerta', () => {
   const badges = badgeProgress([session(1), session(2, { max: 60 }), session(3, { max: 70 })]);
-  assert.equal(badges.find((b) => b.id === 'kg60').date, 'v2');
+  assert.equal(badges.find((b) => b.id === 'kg60').date, v(2));
   assert.equal(badges.find((b) => b.id === 'kg80').date, null);
 });
 
@@ -54,10 +55,55 @@ test('neljä viikkoa peräkkäin tuo putkimerkin, katkennut ei', () => {
   assert.ok(!earned([1, 2, 3, 5].map((w) => session(w))).includes('streak4'));
 });
 
-test('kilot kertyvät kaikista treeneistä', () => {
-  const ids = earned([session(1, { total: 3000 }), session(3, { total: 2000 })]);
-  assert.ok(ids.includes('elephant'));
-  assert.ok(!ids.includes('truck'));
+/* ---------- Nostetut kilot ---------- */
+
+const kilos = (list, today) => Object.fromEntries(badgeProgress(list.map(([date, total], i) => session(i, { date, total, id: `t${i}` })), today).map((b) => [b.id, b]));
+
+test('auton, norsun ja valaan saa kerran kvartaalissa, ja kilot alkavat alusta kvartaalin vaihtuessa', () => {
+  const badges = kilos([['2027-01-10', 5000], ['2027-02-10', 5000], ['2027-03-31', 20000], ['2027-04-01', 1400], ['2027-06-30', 100]]);
+  assert.deepEqual(badges.car.dates, ['2027-01-10', '2027-06-30']);
+  assert.deepEqual(badges.elephant.dates, ['2027-01-10']);
+  assert.deepEqual(badges.whale.dates, ['2027-03-31']);
+  assert.equal(badges.whale.value, 1500);
+  assert.equal(badges.car.count, 2);
+});
+
+test('kvartaalin vaihduttua tilanne on nolla, vaikka uutta treeniä ei vielä ole', () => {
+  const list = [['2026-12-28', 4000]];
+  assert.equal(kilos(list, '2026-12-31').elephant.value, 4000);
+  assert.equal(kilos(list, '2027-01-01').elephant.value, 0);
+});
+
+test('rekan saa aina, kun 76 000 kg täyttyy, eivätkä kilot nollaudu', () => {
+  const badges = kilos([['2026-11-01', 70000], ['2027-02-01', 7000], ['2027-08-01', 74999], ['2028-01-01', 1]]);
+  assert.deepEqual(badges.truck.dates, ['2027-02-01', '2028-01-01']);
+  assert.equal(kilos([['2026-11-01', 70000], ['2027-02-01', 7000]]).truck.value, 1000, 'yli jäävät kilot siirtyvät seuraavaan');
+});
+
+test('ennen kvartaalisääntöä ansaitut auto ja norsu säilyvät', () => {
+  const badges = kilos([['2026-09-29', 1000], ['2026-10-02', 600], ['2026-12-25', 3400]]);
+  assert.deepEqual(badges.car.dates, ['2026-10-02'], 'samassa kvartaalissa ei tule toista');
+  assert.deepEqual(badges.elephant.dates, ['2026-12-25']);
+  assert.equal(kilos([['2026-12-20', 1000], ['2027-01-02', 600]]).car.count, 0, 'uusi sääntö laskee vain kvartaalin kilot');
+  assert.equal(kilos([['2026-09-01', 20000], ['2026-10-02', 20000]]).whale.count, 0, 'valasta ei ollut vanhassa säännössä');
+});
+
+test('kvartaalimerkin seuraava mahdollisuus on seuraavan kvartaalin alku', () => {
+  const list = [['2026-12-20', 2000]];
+  const badges = kilos(list, '2026-12-25');
+  assert.equal(badges.car.nextFrom, '2027-01-01');
+  assert.equal(badges.elephant.nextFrom, null, 'vielä saamatta');
+  assert.equal(badges.truck.nextFrom, null);
+  assert.equal(kilos(list, '2027-01-01').car.nextFrom, null, 'uusi kvartaali on alkanut');
+  assert.equal(kilos([['2027-05-01', 2000]], '2027-06-30').car.nextFrom, '2027-07-01');
+});
+
+test('seuraavaksi ehdotetaan lähintä putki- tai kilomerkkiä, myös uudelleen saatavaa', () => {
+  const next = (list, today) => nextBadge(Object.values(kilos(list, today)))?.id;
+  assert.equal(next([]), 'streak4');
+  assert.equal(next([['2027-01-10', 1400]]), 'car');
+  assert.equal(next([['2027-01-10', 4000]]), 'elephant', 'auto on jo saatu tässä kvartaalissa');
+  assert.equal(next([['2027-01-10', 4000], ['2027-04-02', 1400]]), 'car', 'uusi kvartaali');
 });
 
 test('uudet merkit ovat vain ne, joita ei vielä ollut', () => {
@@ -89,9 +135,9 @@ test('120 ja 140 kg ovat omat merkkinsä', () => {
 test('kehitysmerkin saa uudelleen, kun edellisestä merkistä on kehitytty saman verran', () => {
   const growth = (...maxes) => badgeProgress(maxes.map((max, i) => session(i + 1, { max }))).filter((b) => b.kind === 'growth');
   const [ten, quarter] = growth(100, 112, 122, 124);
-  assert.deepEqual(ten.dates, ['v2', 'v4'], 'toinen lasketaan 112 kilosta: 123,2 kg');
+  assert.deepEqual(ten.dates, [v(2), v(4)], 'toinen lasketaan 112 kilosta: 123,2 kg');
   assert.equal(ten.count, 2);
-  assert.equal(ten.date, 'v4');
+  assert.equal(ten.date, v(4));
   assert.equal(ten.value, 0);
   assert.equal(quarter.count, 0);
   assert.equal(growth(100, 150)[0].count, 1, 'yksi iso harppaus on yksi merkki');
@@ -132,7 +178,7 @@ test('putkimerkin saa uudelleen aina, kun putkeen kertyy yhtä monta viikkoa lis
   assert.deepEqual(streaks([...weeks(1, 7), ...weeks(9, 11)]), [1, 0, 0], 'katkennut putki alkaa alusta');
   assert.deepEqual(streaks([...weeks(1, 7), ...weeks(9, 12)]), [2, 0, 0], 'ansaittu merkki säilyy');
   assert.deepEqual(streaks([...weeks(1, 4), session(4), session(4)]), [1, 0, 0], 'saman viikon treenit eivät tuo lisää');
-  assert.deepEqual(badgeProgress(weeks(1, 8)).find((b) => b.id === 'streak4').dates, ['v4', 'v8']);
+  assert.deepEqual(badgeProgress(weeks(1, 8)).find((b) => b.id === 'streak4').dates, [v(4), v(8)]);
 });
 
 const care = (dates, today = dates.at(-1), badges = CARE_BADGES) => {
@@ -206,7 +252,7 @@ test('kaveri näkee aerobisen merkit numeroineen', () => {
 
 test('merkkien tunnisteet ovat erilaiset', () => {
   const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
-  assert.equal(new Set(ids).size, 44);
+  assert.equal(new Set(ids).size, 45);
 });
 
 const at = (hours, minutes = 0, day = 24) => new Date(2026, 11, day, hours, minutes).getTime();
@@ -232,7 +278,7 @@ test('toiselle päivälle kirjattu treeni ei ole aamutreeni, eikä treeni ilman 
 test('Aamuvirkun saa joka aamutreenistä, mutta samana päivänä vain kerran', () => {
   const bird = badgeProgress([session(1, { morning: true }), session(1, { morning: true }), session(2, { morning: false }), session(3, { morning: true })])
     .find((b) => b.id === 'morning');
-  assert.deepEqual(bird.dates, ['v1', 'v3']);
+  assert.deepEqual(bird.dates, [v(1), v(3)]);
   assert.equal(bird.count, 2);
   assert.equal(bird.value, 2);
 });
@@ -327,7 +373,7 @@ test('juhlan aikana muistutetaan merkistä, kunnes se on saatu', () => {
 });
 
 test('kaikki merkit monta kertaa saatuna mahtuvat palvelimen 50 tunnisteen rajaan', () => {
-  const once = ['weight', 'body', 'total', 'friends'];
+  const once = ['weight', 'body', 'friends'];
   const all = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => ({ ...b, count: once.includes(b.kind) || b.period === 'all' ? 1 : 12 }));
   const codes = badgeCodes(all);
   assert.ok(codes.length <= 50, `${codes.length}`);

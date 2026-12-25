@@ -4,6 +4,9 @@
    Tietokoneella selitys aukeaa osoittimella tai klikkaamalla, puhelimessa napauttamalla ja näppäimistöllä Enterillä.
    Ladataan app.js:n jälkeen. Merkkien säännöt ovat badges.js:ssä: jos sääntö muuttuu, muuta myös teksti täällä.
 
+   Ryhävalaan painon lähteet: https://www.nps.gov/chis/learn/nature/humpback-whale.htm (vähintään 35 lyhyttä tonnia eli noin 32 000 kg)
+   ja https://en.wikipedia.org/wiki/Humpback_whale (enintään 40 000 kg)
+
    Päiviä koskevien tietojen lähteet:
    - Runebergin päivä: https://en.wikipedia.org/wiki/Runeberg_Day
    - saamelaisten kansallispäivä: https://yle.fi/a/20-152184
@@ -18,6 +21,7 @@
    - pyhäpäivät: https://www.norden.org/fi/info-norden/suomen-pyhapaivat */
 
 const WEIGHT_HOW = (kg) => `Nosta ${kg}\u00a0kg tai tee sarja, josta arvioitu maksimi on vähintään ${kg}\u00a0kg. Maksimia ei siis tarvitse kokeilla.`;
+const QUARTER_HOW = (kg) => `Nosta penkkitreeneissä yhteensä vähintään ${kg}\u00a0kg saman kvartaalin aikana. Merkin voi saada kerran kvartaalissa, ja kilot alkavat alusta 1.1., 1.4., 1.7. ja 1.10.`;
 const FRIENDS_KEPT = 'Merkki säilyy, vaikka kaveri myöhemmin poistuisi.';
 const JOINT = 'Paikalla ei ole väliä. Kirjaa treeni viimeistään seuraavana päivänä. Päivästä tulee yksi merkki suurimman porukan mukaan.';
 
@@ -35,9 +39,10 @@ const BADGE_INFO = {
   streak4: { how: 'Treenaa penkkiä vähintään kerran viikossa 4 viikkoa peräkkäin. Merkki tulee uudelleen aina, kun samaan putkeen kertyy 4 viikkoa lisää.' },
   streak12: { how: 'Treenaa penkkiä vähintään kerran viikossa 12 viikkoa peräkkäin. Merkki tulee uudelleen aina, kun samaan putkeen kertyy 12 viikkoa lisää.' },
   streak26: { how: 'Treenaa penkkiä vähintään kerran viikossa 26 viikkoa peräkkäin. Merkki tulee uudelleen aina, kun samaan putkeen kertyy 26 viikkoa lisää.' },
-  car: { about: 'Henkilöauto painaa noin 1\u00a0500\u00a0kg.', how: 'Kaikkien treeniesi nostetut kilot ovat yhteensä vähintään 1\u00a0500\u00a0kg.' },
-  elephant: { about: 'Afrikannorsu painaa noin 5\u00a0000\u00a0kg.', how: 'Kaikkien treeniesi nostetut kilot ovat yhteensä vähintään 5\u00a0000\u00a0kg.' },
-  truck: { about: 'Suomen teillä rekka saa painaa kuormineen enintään 76\u00a0000\u00a0kg.', how: 'Kaikkien treeniesi nostetut kilot ovat yhteensä vähintään 76\u00a0000\u00a0kg.' },
+  car: { about: 'Henkilöauto painaa noin 1\u00a0500\u00a0kg.', how: QUARTER_HOW('1\u00a0500') },
+  elephant: { about: 'Afrikannorsu painaa noin 5\u00a0000\u00a0kg.', how: QUARTER_HOW('5\u00a0000') },
+  whale: { about: 'Aikuinen ryhävalas painaa noin 30\u00a0000\u00a0kg, suurimmat jopa 40\u00a0000\u00a0kg.', how: QUARTER_HOW('30\u00a0000') },
+  truck: { about: 'Suomen teillä rekka saa painaa kuormineen enintään 76\u00a0000\u00a0kg.', how: 'Kaikkien treeniesi nostetut kilot ovat yhteensä vähintään 76\u00a0000\u00a0kg. Kilot eivät nollaudu, ja merkki tulee uudelleen aina, kun uusi 76\u00a0000\u00a0kg täyttyy.' },
   morning: { how: 'Aloita penkkitreeni ennen klo\u00a010 ja kirjaa se samana päivänä. Merkin voi saada kerran päivässä.' },
   birthday: { about: 'Vuosi täynnä sovelluksen parissa. Merkin numero kertoo vuodet.', how: 'Tee penkkitreeni synttäripäivänä tai kuutena seuraavana päivänä. Vuosi lasketaan päivästä, jona kirjasit ensimmäisen treenisi.' },
 
@@ -73,14 +78,20 @@ const BADGE_INFO = {
   quad: { how: `Sinä ja vähintään 3 kaveriasi teette penkkitreenin samana päivänä. ${JOINT}` },
 };
 
-/** Oma tilanne: montako kertaa merkki on saatu, ja juhlapyhissä ja teemapäivissä seuraava mahdollisuus.
+/** Oma tilanne: montako kertaa merkki on saatu, ja kilomerkeissä, juhlapyhissä ja teemapäivissä seuraava mahdollisuus.
     badge on merkki tilanteineen (badges.js), today 'VVVV-KK-PP'. */
-function badgeStatus({ id, kind, date, count }, today) {
+function badgeStatus({ id, kind, period, target, value, nextFrom, date, count }, today) {
   const day = (iso) => iso.split('-').map(Number).reverse().join('.');
   const lines = [];
   if (date === null) lines.push('Et ole vielä saanut tätä.');
   else if (count > 1 && kind !== 'birthday') lines.push(`Saatu ${count} kertaa, viimeksi ${day(date)}.`);
   else lines.push(`Saatu ${day(date)}.`);
+  if (kind === 'total') {
+    const kg = (n) => `${n.toLocaleString('fi-FI', { maximumFractionDigits: 1 })}\u00a0kg`;
+    const left = Math.ceil((target - value) * 10 - 1e-6) / 10;
+    const where = period === 'quarter' ? 'Tässä kvartaalissa koossa' : date === null ? 'Koossa' : 'Seuraavaan koossa';
+    lines.push(nextFrom ? `Seuraava mahdollisuus: ${day(nextFrom)} alkaen.` : `${where} ${kg(target - left)}, puuttuu ${kg(left)}.`);
+  }
   if (kind === 'holiday' || kind === 'theme') {
     const now = holidayWindow(id, today);
     const [year, month, last] = now.to.split('-').map(Number);

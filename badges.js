@@ -10,6 +10,10 @@
    jolla merkki tuli. Samoin putkimerkki tulee uudelleen aina, kun samaan putkeen kertyy yhtä monta viikkoa lisää:
    12 viikon putki tuo 4 viikon merkin kolmesti. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
 
+   Auton, norsun ja valaan verran kiloja voi nostaa kerran kalenterikvartaalissa, ja kilot lasketaan kvartaalin alusta.
+   Rekan kilot eivät nollaudu: merkki tulee aina, kun kaikista kiloista täyttyy uusi 76 000 kg.
+   Ennen tätä sääntöä auton ja norsun sai kerran, kaikista kiloista. Silloin ansaitut säilyvät (TOTAL_ONCE_UNTIL).
+
    Putki lasketaan kalenteriviikoista (ma–su), jotta lepopäivät eivät katkaise sitä. Merkeissä palkitaan
    säännöllisyydestä ja kehityksestä, ja painorajat saa myös arvioidulla maksimilla, jottei maksimia
    tarvitse kokeilla merkin takia.
@@ -43,9 +47,10 @@ const BADGES = [
   { id: 'streak4', kind: 'streak', target: 4, emoji: '🔥', name: '4 viikon putki' },
   { id: 'streak12', kind: 'streak', target: 12, emoji: '⚡', name: '12 viikon putki' },
   { id: 'streak26', kind: 'streak', target: 26, emoji: '👑', name: 'Puolen vuoden putki' },
-  // Suuntaa antavat painot: henkilöauto 1 500 kg, afrikannorsu 5 000 kg. 76 000 kg on Suomen teiden suurin sallittu yhdistelmäpaino.
-  { id: 'car', kind: 'total', target: 1500, emoji: '🚗', name: 'Auton verran' },
-  { id: 'elephant', kind: 'total', target: 5000, emoji: '🐘', name: 'Norsun verran' },
+  // Suuntaa antavat painot: henkilöauto 1 500 kg, afrikannorsu 5 000 kg, ryhävalas 30 000 kg. 76 000 kg on Suomen teiden suurin sallittu yhdistelmäpaino.
+  { id: 'car', kind: 'total', period: 'quarter', target: 1500, emoji: '🚗', name: 'Auton verran' },
+  { id: 'elephant', kind: 'total', period: 'quarter', target: 5000, emoji: '🐘', name: 'Norsun verran' },
+  { id: 'whale', kind: 'total', period: 'quarter', target: 30000, emoji: '🐋', name: 'Valaan verran' },
   { id: 'truck', kind: 'total', target: 76000, emoji: '🚛', name: 'Rekan verran' },
   { id: 'newyear', kind: 'holiday', target: 1, emoji: '🎆', name: 'Uuden vuoden startti' },
   { id: 'easter', kind: 'holiday', target: 1, emoji: '🐣', name: 'Pääsiäis\u00admuna' },
@@ -211,6 +216,17 @@ function openBirthday(badges, start, today) {
   return badges.find((b) => b.kind === 'birthday').date >= week.from ? null : week;
 }
 
+/* ---------- Nostetut kilot ---------- */
+
+const TOTAL_ONCE_UNTIL = '2026-12-25';   // tähän päivään asti auton ja norsun sai ensimmäisen kerran kaikista kiloista
+const TOTAL_ONCE = ['car', 'elephant'];
+
+/** Päivän kalenterikvartaalin ensimmäinen päivä. `ahead` on, montako kvartaalia siitä eteenpäin. */
+function quarterStart(date, ahead = 0) {
+  const [year, month] = date.split('-').map(Number);
+  return isoDay(year, (Math.floor((month - 1) / 3) + ahead) * 3 + 1, 1);
+}
+
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino
 
 /** Peräkkäiset treeniviikot. `current` on 0, kun viime viikko jäi väliin: kesken oleva viikko ei vielä katkaise putkea. */
@@ -228,11 +244,15 @@ function weekStreak(weeks, thisWeek) {
 
 /** Treenimerkit: { ...merkki, value: tilanne nyt tai null, dates: ansaitut päivät,
     sessionIds: samassa järjestyksessä treenit, joista merkki tuli,
-    numbers: samoin merkin numerot (1, 2, 3... tai synttäreissä vuodet), count: viimeisin numero, muuten 0, date: viimeisin ansaittu päivä tai null }. */
-function badgeProgress(sessions) {
+    numbers: samoin merkin numerot (1, 2, 3... tai synttäreissä vuodet), count: viimeisin numero, muuten 0, date: viimeisin ansaittu päivä tai null,
+    nextFrom: päivä, josta alkaen merkin voi saada uudelleen, jos se on jo saatu tässä kvartaalissa, muuten null }.
+    Kilomerkeissä value on kilot kohti seuraavaa merkkiä: `today`-päivän kvartaalin kilot, tai rekassa edellisen merkin jälkeiset. */
+function badgeProgress(sessions, today = sessions.at(-1)?.date) {
   const now = { weight: 0, body: null, streak: 0, total: 0, morning: 0, holiday: 0, theme: 0, birthday: 0 };
   const earned = Object.fromEntries(BADGES.map((b) => [b.id, []]));   // treenit, joista merkki tuli
   const base = {};   // kehitysmerkin lähtötaso: ensimmäinen treenipäivä tai tulos, jolla merkki viimeksi tuli
+  let quarter = null;   // käsiteltävän treenin kvartaali ja sen kilot
+  let quarterTotal = 0;
   const value = ({ id, kind }) => (kind === 'growth' ? (base[id] ? (now.weight / base[id] - 1) * 100 : 0) : now[kind]);
   let first = null;   // ensimmäisen treenipäivän paras: siihen kehitystä verrataan
   let run = 0;
@@ -247,12 +267,23 @@ function badgeProgress(sessions) {
     now.weight = Math.max(now.weight, session.max);
     now.streak = Math.max(now.streak, run);
     now.total += session.total;
+    const start = quarterStart(session.date);
+    quarterTotal = (start === quarter ? quarterTotal : 0) + session.total;
+    quarter = start;
     if (session.bodyWeight !== null) now.body = Math.max(now.body ?? 0, session.max / session.bodyWeight);
     for (const badge of BADGES) {
       const { id, kind, target } = badge;
       if (kind === 'growth' && session.date === first.date) base[id] = first.max;
       if (kind === 'streak') {
         if (newWeek && run % target === 0) earned[id].push(session);
+        continue;
+      }
+      if (kind === 'total') {
+        const last = earned[id].at(-1);
+        const reached = badge.period !== 'quarter' ? now.total >= (earned[id].length + 1) * target - 1e-6
+          : !(last && last.date >= quarter) && (quarterTotal >= target - 1e-6
+            || (!last && TOTAL_ONCE.includes(id) && session.date <= TOTAL_ONCE_UNTIL && now.total >= target - 1e-6));
+        if (reached) earned[id].push(session);
         continue;
       }
       if (kind === 'morning') {
@@ -275,16 +306,20 @@ function badgeProgress(sessions) {
       if (kind === 'growth') base[id] = now.weight;
     }
   }
+  const thisQuarter = today ? quarterStart(today) : null;
+  const totalValue = ({ id, period, target }) => (period !== 'quarter' ? now.total - earned[id].length * target : quarter === thisQuarter ? quarterTotal : 0);
   return BADGES.map((badge) => {
+    const date = earned[badge.id].at(-1)?.date ?? null;
     const numbers = earned[badge.id].map((s, i) => (badge.kind === 'birthday' ? s.birthday : i + 1));
     return {
       ...badge,
-      value: value(badge),
+      value: badge.kind === 'total' ? totalValue(badge) : value(badge),
       dates: earned[badge.id].map((s) => s.date),
       sessionIds: earned[badge.id].map((s) => s.id),
       numbers,
       count: numbers.at(-1) ?? 0,
-      date: earned[badge.id].at(-1)?.date ?? null,
+      date,
+      nextFrom: badge.period === 'quarter' && date !== null && date >= thisQuarter ? quarterStart(today, 1) : null,
     };
   });
 }
@@ -346,6 +381,11 @@ function newBadges(before, after) {
   return after.filter((b) => b.count > (had.get(b.id) ?? 0));
 }
 
+/** Lähimpänä oleva putki- tai kilomerkki. Kilomerkkiä ehdotetaan myös uudelleen, kun sen voi taas saada.
+    Painorajaa ei tarjota tavoitteeksi, jottei se houkuttele kokeilemaan maksimia. */
+const nextBadge = (badges) => badges.filter((b) => (b.kind === 'streak' && b.date === null) || (b.kind === 'total' && b.nextFrom === null))
+  .sort((a, b) => b.value / b.target - a.value / a.target)[0];
+
 /** Viimeksi saadut merkit, uusin ensin. Samana päivänä saaduista ensin luettelon myöhempi, esimerkiksi 60 kg ennen 40 kg:aa. */
 const latestBadges = (badges, limit) => badges.filter((b) => b.date !== null).reverse()
   .sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
@@ -395,4 +435,4 @@ function badgeRows(names) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
+if (typeof module !== 'undefined') module.exports = { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, nextBadge, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
