@@ -1280,7 +1280,7 @@ function renderPopulation(max) {
     ? `Suomalaisista ${youth ? '' : 'yli 64-vuotiaista '}${people} ei ole tässä iässä riittävästi mitattuja tuloksia, joten arviota ei voi laskea.`
     : share === null ? 'Tallenna ensimmäinen nostosi, niin näet arvion.'
     : encourage ? 'Hyvä alku! Voima kasvaa murrosiässä paljon, ja jokainen kehittyy omaan tahtiinsa. Oma kehityskäyräsi kertoo sinulle enemmän kuin vertailu muihin.'
-    : `${youth ? 'Hienoa! ' : ''}Nostat omaan painoosi nähden arviolta enemmän kuin näin moni samanikäisistä suomalaisista ${people}:`;
+    : `${youth ? 'Hienoa! ' : ''}Nostat ikään / sukupuoleen ja painoon nähden arviolta enemmän kuin:`;
   $('#progress-compare-text').textContent = $('#population-summary').textContent;
   if (share === null || encourage) return;
 
