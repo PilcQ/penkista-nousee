@@ -13,7 +13,7 @@ test('jokainen tunniste on sivulla vain kerran', () => {
 });
 
 test('koodin käyttämät tunnisteet ovat sivulla', () => {
-  for (const file of ['app.js', 'guide.js', 'care.js', 'beginner.js', 'technique.js', 'history.js', 'install.js', 'year.js', 'birthday.js', 'card.js']) {
+  for (const file of ['app.js', 'guide.js', 'care.js', 'beginner.js', 'technique.js', 'history.js', 'install.js', 'year.js', 'birthday.js', 'summary.js', 'card.js']) {
     for (const [, id] of read(file).matchAll(/\$\('#([\w-]+)'\)/g)) assert.ok(ids.includes(id), `${file}: #${id}`);
   }
 });

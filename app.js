@@ -405,6 +405,10 @@ const claimHtml = '<p class="mt-1"><span class="badge badge-pending">Kova väite
 /** Ennätystreeni niistä, jotka voi näyttää muille. */
 const getSharedRecord = (metric = sessionMax) => getRecord(metric, sortedSessions().filter((s) => !isImpossible(s)));
 
+/** Nostetut kilot, myös tietystä päivästä alkaen. Kova väite ja tulevat päivät eivät ole mukana, kuten Nostetut kilot -kortissa. */
+const liftedTotal = (from = '') => sortedSessions().filter((s) => s.date >= from && s.date <= toIsoDate() && !isImpossible(s))
+  .reduce((sum, s) => sum + totalWeight(s.sets), 0);
+
 /** Treenien parhaat sarjat nykyisen maksimin ja ennusteen laskentaan (trend.js). */
 const trendSets = () => state.sessions.map((session) => {
   const best = bestSet(session.sets);
@@ -1442,6 +1446,8 @@ function renderStats(badges) {
     ['Paras arvioitu maksimi', best ? `${formatKg(max)} kg` : '–'],
     ['Raskain nosto', heavy ? `${formatPlain(sessionWeight(heavy))} kg` : '–'],
     ['Arvioitu maksimi nyt', current === null ? '–' : `${formatKg(current)} kg`],
+    ['Nostettu tässä kuussa', `${formatPlain(Math.round(liftedTotal(`${toIsoDate().slice(0, 7)}-01`)))} kg`],
+    ['Nostettu yhteensä', `${formatPlain(Math.round(liftedTotal()))} kg`],
     ['Treenejä', state.sessions.length],
     ['Välipäivän huoltoja', careDays().length],
     ['Aerobisia', cardioDays().length],
@@ -1449,6 +1455,7 @@ function renderStats(badges) {
   ];
   $('#stats').innerHTML = stats.map(([label, value]) =>
     `<div class="row"><dt class="row-main text-muted">${label}</dt><dd class="font-bold">${value}</dd></div>`).join('') + statsBadges(badges);
+  $('#share-summary').hidden = getSharedRecord().best === null;   // jaettava yhteenveto (summary.js)
 }
 
 /** Treeneistä ja omista tiedoista riippuvat osat. Kesken oleviin lomakkeisiin ei kosketa. */

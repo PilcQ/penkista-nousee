@@ -13,7 +13,8 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, yhteiset treenipäivät, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/merkin-selitys.png" width="358" alt="Vappupumppi-merkin selitys: mitä vappu tarkoittaa, miten merkin saa ja seuraava mahdollisuus">
 <img src="kuvat/vertailu.png" width="358" alt="Vertailu muihin nostajiin: arvioitu maksimi 108 kg on enemmän kuin noin 90 prosentilla samanpainoisista salikävijöistä. Lähde: GymStreak 2026, CC BY 4.0">
-<img src="kuvat/yhteenveto.png" width="358" alt="Profiilin Yhteenveto: maksimit, treenit, välipäivän huollot, aerobiset, taso ja ansaitut merkit">
+<img src="kuvat/yhteenveto.png" width="358" alt="Profiilin Yhteenveto: maksimit, nostetut kilot, treenit, välipäivän huollot, aerobiset, taso, ansaitut merkit ja painike Jaa yhteenveto kuvana">
+<img src="kuvat/yhteenvetokortti.png" width="290" alt="Jaettava yhteenveto: 9 108 kg nostettu penkistä, tulokset, treenien määrät ja 17 merkkiä">
 <img src="kuvat/kaverit.png" width="358" alt="Kaverit-välilehti: kolmen esimerkkikaverin viimeisin treenipäivä, tulokset ja tsemppinapit Kova!, Vahva! ja Hienoa!">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
@@ -44,7 +45,7 @@ Kuvissa on esimerkkitietoja.
 - Merkit nostetuista kiloista: 🚗 Auton verran (1 500 kg), 🐘 Norsun verran (5 000 kg) ja 🐋 Valaan verran (30 000 kg) kerran kalenterikvartaalissa. Niiden kilot alkavat alusta 1.1., 1.4., 1.7. ja 1.10. 🚛 Rekan verran tulee aina, kun kaikista kiloista täyttyy uusi 76 000 kg, eivätkä sen kilot nollaudu. Merkin alla näkyy, milloin tai montako kiloa myöhemmin sen voi saada uudelleen. Ennen sääntöä 25.12.2026 mennessä ansaitut auto ja norsu säilyvät.
 - Merkin selitys Hall of Famessa: mitä merkki tai sen päivä tarkoittaa, miten merkin saa, oma tilanne ja kilomerkeissä, juhlapyhissä ja teemapäivissä seuraava mahdollisuus. Tietokoneella selitys aukeaa osoittimella tai klikkaamalla, puhelimessa napauttamalla ja näppäimistöllä Enterillä. Esc sulkee sen.
 - Merkit-ruutu Treenit-välilehdellä näyttää kolme viimeisintä omaa merkkiä (pienellä näytöllä yhden tai kaksi). Ne ponnahtavat esiin kerran, kun sovelluksen avaa. Uusi merkki hehkuu, kunnes merkit on katsottu Hall of Fame -välilehdellä. Jos merkkejä ei vielä ole, seuraava merkki näkyy haaleana. Liikettä ei ole, jos puhelimessa on valittu liikkeen vähennys.
-- Profiilin Yhteenveto: maksimit, treenien, välipäivän huoltojen ja aerobisten määrät, taso ja kaikki ansaitut merkit pieninä, uusin ensin. Napautus vie Hall of Fame -välilehdelle, jossa merkeillä on selitykset.
+- Profiilin Yhteenveto: maksimit, nostetut kilot tässä kuussa ja yhteensä, treenien, välipäivän huoltojen ja aerobisten määrät, taso ja kaikki ansaitut merkit pieninä, uusin ensin. Napautus vie Hall of Fame -välilehdelle, jossa merkeillä on selitykset.
 - Juokseva numero merkin kulmassa kertoo, montako kertaa merkin on saanut. Kehitys +10 % ja +25 % lasketaan aina siitä tuloksesta, jolla merkki viimeksi tuli. Putkimerkki tulee uudelleen, kun samaan putkeen kertyy yhtä monta viikkoa lisää: 12 viikon putki tuo 4 viikon merkin kolmesti ja 12 viikon merkin kerran. Katkennut putki alkaa alusta, mutta ansaitut merkit säilyvät.
 - Aerobinen 20 min: välipäivän huollon ikkunassa voi merkitä tehdyksi myös aerobisen, yhden päivässä. Lajit: kävely, koiran ulkoilutus, juoksu, pyöräily, maastopyöräily, uinti, hiihto, laskettelu, suunnistus, seinäkiipeily, trampoliini, lumityöt ja muu. Se on vapaaehtoinen, eikä se kerrytä huoltomerkkejä tai treeniputkea. Merkintä siirtyy kirjautuneena laitteiden välillä.
 - Merkit välipäivän huollosta: 🔧 ensimmäinen huolto, 🧰 2 huoltoa samalla kalenteriviikolla ja 🛡️ 8 huoltoa samassa kalenterikuukaudessa. Viikko- ja kuukausimerkin saa kerran viikossa ja kuukaudessa, ja niissä on sama juokseva numero.
@@ -59,6 +60,7 @@ Kuvissa on esimerkkitietoja.
 - Rivi "✌️ Kaverisi on jo treenannut tänään" penkkipäivän kortissa, jos itse ei ole vielä treenannut eikä sovellus suosittele lepoa. Kavereista kerrotaan vain määrä. Profiilin valinta "Laske minut mukaan yhteistreeneihin" on valmiiksi päällä.
 - Saman noston voi vahvistaa usea kaveri. Merkintä "Vahvistettu ✓ ×3" kertoo vahvistajien määrän.
 - Jaettava ennätyskortti: uudesta ennätyksestä saa kuvan (1080 × 1920) esimerkiksi Instagramiin, Snapchatiin tai WhatsAppiin. Kuvassa on raskain nosto tai arvioitu maksimi ja valittu ulkoasu, ja nimi vain, jos käyttäjä valitsee sen. Kuva tehdään laitteessa. "Kova väite" ei kelpaa kuvaan.
+- Jaettava yhteenveto: Profiilin Yhteenveto-kortin painikkeesta saa kuvan, jossa ovat kaikki nostetut kilot, raskain nosto, arvioitu maksimi, treenien, huoltojen ja aerobisten määrät, pisin treeniputki ja ansaitut merkit. Oman painon merkki jää pois, koska siitä voisi päätellä painon. Nollat ja "Kova väite" jäävät pois, ja nimi näkyy vain, jos käyttäjä valitsee sen.
 - Penkkivuosi: jaettava kuva vuoden kiloista, treeneistä kuukausittain, treeniputkesta, raskaimmasta nostosta ja kehityksestä. Kortti näkyy Treenit-välilehdellä 27.12.–15.1. Vasta aloittanut saa oman version, jossa on tanko ja lähtötaso seuraavaan vuoteen. Rajat ovat `year.js`-tiedostossa.
 - Varmistajamuistutus lomakkeella, kun paino on vähintään 90 % tämänhetkisestä arvioidusta maksimista. Nuorella on sen tilalla muistutus aikuisesta valvojasta.
 - Lepomuistutus, kun treenipäiviä on 3 peräkkäin. Se poistuu yhden lepopäivän jälkeen. Penkin voima palautuu yleensä [1–2 päivässä](https://pubmed.ncbi.nlm.nih.gov/20625191/) ja lihasarkuus [2–3 päivässä](https://pubmed.ncbi.nlm.nih.gov/30779596/).
@@ -140,6 +142,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `badge-info.js` | Merkkien selitykset, päivien lähteet tiedoston alussa |
 | `card.js` | Jaettavien kuvien pohja, ennätyskortti ja jakaminen |
 | `birthday.js` | Penkkisynttärit: yhteenvedon luvut, tekstit ja kuvan sisältö. Synttäriviikon säännöt ovat `badges.js`:ssä |
+| `summary.js` | Jaettava yhteenveto: luvut, tekstit ja kuvan sisältö |
 | `year.js` | Penkkivuosi: vuoden luvut, tekstit ja kuvan sisältö |
 | `challenge.js` | Kuukauden kaverihaasteen laskenta, säädettävät arvot tiedoston alussa |
 | `trend.js` | Tämänhetkisen arvioidun maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
