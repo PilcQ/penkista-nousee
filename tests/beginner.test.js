@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { firstWorkout, suggestBeginner, finisherWeight } = require('../workout.js');
-const { viewState, SIMPLE_DAYS } = require('../beginner.js');
+const { viewState, showsTechniqueNews, SIMPLE_DAYS } = require('../beginner.js');
 
 test('ensimmäinen treeni nostaa painoa, kunnes se tuntuu sopivalta', () => {
   assert.deepEqual(firstWorkout(20, []), { bar: 20, weight: 20, target: null, sets: [], left: 0, stuck: false, add: 5, lighter: null });
@@ -56,4 +56,9 @@ test('aloitustapa kysytään vain uudelta, ja neljän viikon päästä tarjotaan
   assert.equal(view({ choice: 'simple', sessions: 3, daysUsed: SIMPLE_DAYS - 1 }).more, false);
   assert.equal(view({ choice: 'simple', sessions: 3, daysUsed: SIMPLE_DAYS }).more, true);
   assert.deepEqual(view({ choice: 'kept', sessions: 9, daysUsed: 90 }), { simple: true, ask: false, settle: false, more: false });
+});
+
+test('uutuuskortti näkyy vain ennestään treenanneelle, kunnes se on nähty', () => {
+  const news = (over) => showsTechniqueNews({ seen: false, sessions: 5, simple: false, ...over });
+  assert.deepEqual([news(), news({ seen: true }), news({ sessions: 0 }), news({ simple: true })], [true, false, false, false]);
 });
