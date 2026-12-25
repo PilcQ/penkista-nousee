@@ -14,6 +14,9 @@
    - Kalevalan päivä ja Sampo: https://en.wikipedia.org/wiki/Kalevala_Day, https://en.wikipedia.org/wiki/Sampo
    - aprillipäivä: https://www.mtvuutiset.fi/artikkeli/nain-aprillipaivaa-vietetaan-maailmalla/4955046
    - toukokuun neljäs: https://www.starwars.com/news/the-history-of-may-the-4th
+   - suklaapäivä: https://en.wikipedia.org/wiki/World_Chocolate_Day
+   - kahvipäivä: https://www.ico.org/show_news.asp?id=490
+   - korvapuustipäivä: https://en.wikipedia.org/wiki/Cinnamon_Roll_Day
    - epäonnistumisen päivä: https://yle.fi/a/74-20250674
    - sinkkujen päivä: https://www.mtvuutiset.fi/artikkeli/mika-ihmeen-singles-day-tasta-on-kyse/9253654
    - pääsiäinen: https://yle.fi/a/20-152321
@@ -61,6 +64,9 @@ const BADGE_INFO = {
   kalevala: { about: 'Kalevalan päivä on myös suomalaisen kulttuurin päivä. Elias Lönnrot allekirjoitti Kalevalan ensimmäisen painoksen esipuheen 28.2.1835. Kalevalassa seppä Ilmarinen takoo Sammon, joka tuo omistajalleen vaurautta.', how: 'Tee penkkitreeni 28.2.' },
   april: { about: 'Aprillipäivänä huijataan kaveria, ja uhri lähetetään syömään silliä ja juomaan kuravettä. Tämä treeni on kuitenkin totta.', how: 'Tee penkkitreeni 1.4.' },
   force: { about: 'Star Wars -fanien juhlapäivä. Englanniksi toukokuun neljäs, ”May the Fourth”, kuulostaa samalta kuin toivotus ”May the Force be with you”, olkoon Voima kanssasi.', how: 'Tee penkkitreeni 4.5.' },
+  chocolate: { about: 'Maailman suklaapäivää on vietetty 7.7. vuodesta 2009. Levyjä on kahdenlaisia: tangossa ja kaapissa.', how: 'Tee penkkitreeni 7.7.' },
+  coffee: { about: 'Ensimmäistä virallista kansainvälistä kahvipäivää vietettiin 1.10.2015. Päivä juhlistaa kahvia ja sen viljelijöitä.', how: 'Tee penkkitreeni 1.10.' },
+  cinnamon: { about: 'Korvapuustipäivä alkoi Ruotsissa vuonna 1999 Hembakningsrådetin eli kotileivonnan neuvoston aloitteesta. Sitä vietetään myös Suomessa.', how: 'Tee penkkitreeni 4.10.' },
   failure: { about: 'Epäonnistumisen päivää vietettiin ensi kerran 13.10.2010 Aalto-yliopiston opiskelijoiden aloitteesta. Se kannustaa puhumaan virheistä ilman häpeää. Ensi kerralla nousee!', how: 'Tee penkkitreeni 13.10. Kaikki sarjat kelpaavat, eikä yhdenkään tarvitse epäonnistua.' },
   singles: { about: 'Sinkkujen päivä eli Singles’ Day sai alkunsa kiinalaisten opiskelijoiden keskuudessa. Ykkönen kuvaa yksin olevaa ihmistä, ja päivämäärässä 11.11. ykkösiä on neljä.', how: 'Tee penkkitreeni 11.11.' },
 
