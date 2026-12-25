@@ -701,7 +701,7 @@ function renderHero() {
   $('#ring').setAttribute('stroke-dasharray', `${Math.min(100, pct)} 100`);
   $('#ring').style.visibility = pct > 0 ? 'visible' : 'hidden';
   $('#ring-pct').textContent = `${pct} %`;
-  $('#ring-goal').textContent = `/ ${formatPlain(state.goal)} kg`;
+  $('#ring-goal').textContent = `${formatPlain(state.goal)} kg`;
 }
 
 /** Nostetut kilot, huollot ja aerobiset kuluvalta viikolta, kuukaudelta ja vuodelta.
