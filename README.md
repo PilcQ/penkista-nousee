@@ -15,6 +15,7 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/vertailu.png" width="358" alt="Vertailu muihin nostajiin: arvioitu maksimi 108 kg on enemmän kuin noin 90 prosentilla samanpainoisista salikävijöistä. Lähde: GymStreak 2026, CC BY 4.0">
 <img src="kuvat/yhteenveto.png" width="358" alt="Profiilin Yhteenveto: maksimit, nostetut kilot, treenit, välipäivän huollot, aerobiset, taso, ansaitut merkit ja painike Jaa yhteenveto kuvana">
 <img src="kuvat/yhteenvetokortti.png" width="290" alt="Jaettava yhteenveto: 9 108 kg nostettu penkistä, tulokset, treenien määrät ja 17 merkkiä">
+<img src="kuvat/hall-of-fame.png" width="358" alt="Hall of Fame, Kaverit: raskain nosto, arvioitu maksimi, vahvistukset ja merkit, ensimmäisen nostajan merkit avattuina">
 <img src="kuvat/kaverit.png" width="358" alt="Kaverit-välilehti: kolmen esimerkkikaverin viimeisin treenipäivä, tulokset ja tsemppinapit Kova!, Vahva! ja Hienoa!">
 <img src="kuvat/ennatyskortti.png" width="290" alt="Jaettava ennätyskortti: uusi ennätys 95 kg">
 <img src="kuvat/valipaivan-huolto.png" width="700" alt="Välipäivän huolto: kolme vuorottelevaa ohjelmaa, joissa on kolme kevyttä liikettä ja vapaaehtoinen rintalihaksen venytys piirroksineen">
