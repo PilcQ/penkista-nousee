@@ -140,6 +140,7 @@ if (typeof self !== 'undefined' && 'clients' in self) {
   self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
     if (event.request.method !== 'GET' || url.origin !== location.origin) return;
+    if (url.search === '?versio') return;   // update.js kysyy julkaistua versiota: vastaus aina verkosta
     event.respondWith(event.request.mode === 'navigate' ? openPage(event.request, url) : openFile(event, url));
   });
 }
