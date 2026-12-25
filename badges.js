@@ -385,6 +385,16 @@ function badgesFromCodes(codes) {
   return [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].filter((b) => codes?.includes(b.id) || times.has(b.id)).map((b) => ({ ...b, count: times.get(b.id) ?? 1 }));
 }
 
+// Hall of Famen riville nostettavat merkit tärkeimmästä alkaen. Muista aiheista otetaan merkki vasta näiden jälkeen.
+const TOP_KINDS = ['weight', 'streak', 'challenge', 'total', 'growth', 'care', 'cardio'];
+
+/** Enintään `limit` merkkiä Hall of Famen riville: kustakin aiheesta ylin, jotta rivi kertoo muustakin kuin painosta. */
+function topBadges(badges, limit) {
+  const kindOf = (b) => (b.id === 'challenge' ? 'challenge' : b.kind);
+  const best = TOP_KINDS.map((kind) => badges.filter((b) => kindOf(b) === kind).pop()).filter(Boolean);
+  return [...best, ...badges.filter((b) => !best.includes(b))].slice(0, limit);
+}
+
 /** Merkit, jotka on saatu edellisen tilanteen jälkeen, ensimmäistä kertaa tai uudelleen. */
 function newBadges(before, after) {
   const had = new Map(before.map((b) => [b.id, b.count]));
@@ -445,4 +455,4 @@ function badgeRows(names) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, nextBadge, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
+if (typeof module !== 'undefined') module.exports = { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, topBadges, newBadges, nextBadge, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };

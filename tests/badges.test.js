@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, nextBadge, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
+const { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, topBadges, newBadges, nextBadge, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
 
 const v = (n) => isoDay(2027, 1, n);   // viikon n treenin päivä: vain järjestyksellä on väliä
 const session = (week, values = {}) => ({ date: v(week), week, max: 30, total: 100, bodyWeight: null, ...values });
@@ -462,4 +462,12 @@ test('saadun juhlapyhämerkin alla on juhlan oma päivä, ei treenin päivä', (
     ['newyear', '2026-12-30', '2027-01-01'], ['newyear', '2027-01-03', '2027-01-01'], ['easter', '2027-03-26', '2027-03-28'],
     ['mayday', '2027-05-02', '2027-05-01'], ['midsummer', '2027-06-24', '2027-06-26'], ['april', '2027-04-01', '2027-04-01'],
   ]) assert.equal(holidayDay(id, trained), day, `${id} ${trained}`);
+});
+
+test('Hall of Famen rivillä on eri aiheiden ylimmät merkit', () => {
+  const top = (codes) => topBadges(badgesFromCodes(codes), 3).map((b) => b.id);
+  assert.deepEqual(top(['kg80', 'kg100', 'kg120', 'growth10x3', 'streak12', 'elephant', 'challenge']), ['kg120', 'streak12', 'challenge']);
+  assert.deepEqual(top(['kg40', 'kg100', 'growth10', 'streak4', 'car', 'care1', 'confirmed']), ['kg100', 'streak4', 'car']);
+  assert.deepEqual(top(['kg40', 'kg60', 'friends1']), ['kg60', 'kg40', 'friends1'], 'yhden aiheen merkeillä täytetään loput');
+  assert.deepEqual(top([]), []);
 });

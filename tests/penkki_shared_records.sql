@@ -64,8 +64,8 @@ begin
   perform pg_temp.login('b');
   assert (select badges = '{}' and record_date is null from public.penkki_friends()), 'poisto piilottaa heti';
   begin
-    perform public.penkki_save_profile('Bea', null, 'friends', 'friends', 'friends', 'me', 'all');
-    assert false, 'kaikille ei voi näyttää';
+    perform public.penkki_save_profile('Bea', null, 'friends', 'friends', 'friends', 'me', 'muu');
+    assert false, 'tuntematon valinta ei saa kelvata';
   exception when check_violation then null; end;
 end $$;
 
