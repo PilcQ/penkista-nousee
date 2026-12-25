@@ -1,7 +1,7 @@
 'use strict';
 
-/* Jaettavat kuvat: ennätyskortti, vuoden kooste (year.js) ja Penkkisynttärit (birthday.js). Käyttäjä näkee kuvan ennen jakamista.
-   Ladataan app.js:n, year.js:n ja birthday.js:n jälkeen. Kuva tehdään laitteessa, eikä sitä lähetetä palvelimelle.
+/* Jaettavat kuvat: ennätyskortti, vuoden kooste (year.js), Penkkisynttärit (birthday.js) ja yhteenveto (summary.js). Käyttäjä näkee kuvan ennen jakamista.
+   Ladataan niiden ja app.js:n jälkeen. Kuva tehdään laitteessa, eikä sitä lähetetä palvelimelle.
    Kuvassa on vain tulos, sovelluksen osoite ja nimi, jos käyttäjä valitsee sen näkyviin. */
 
 const CARD_LINK = 'www.kulppalabs.fi/penkki';   // lyhyt osoite, ohjaa sovellukseen
@@ -81,7 +81,7 @@ if (typeof window !== 'undefined') {
 
   /** Fontit pitää ladata ennen piirtämistä. Ilman verkkoa käytetään laitteen omaa fonttia. */
   function loadFonts(style, text) {
-    const fonts = [`${style.weight} 80px "${style.title}"`, `600 48px "${style.font}"`, `${style.weight} 48px "${style.font}"`];
+    const fonts = [`${style.weight} 80px "${style.title}"`, `600 48px "${style.font}"`, `${style.weight} 48px "${style.font}"`, '48px "Suomen lippu"'];
     if (style.wordmark) fonts.push(`400 72px "${style.wordmark}"`);
     const loaded = Promise.all(fonts.map((font) => document.fonts.load(font, text))).catch(() => {});
     return Promise.race([loaded, new Promise((resolve) => { setTimeout(resolve, 2500); })]);
@@ -110,7 +110,7 @@ if (typeof window !== 'undefined') {
     };
     /** Keskitetty rivi. Pienentää tekstiä, jos se ei mahdu. Palauttaa leveyden. */
     const line = (text, y, size, { font = style.font, weight = 600, color = '#FFFFFF', max = 920, x = middle } = {}) => {
-      const setFont = (px) => { ctx.font = `${weight} ${px}px "${font}", system-ui, sans-serif`; };
+      const setFont = (px) => { ctx.font = `${weight} ${px}px "${font}", "Suomen lippu", system-ui, sans-serif`; };
       setFont(size);
       const natural = ctx.measureText(text).width;
       if (natural > max) setFont(Math.floor((size * max) / natural));
@@ -279,6 +279,14 @@ if (typeof window !== 'undefined') {
       file: ({ years }) => `penkkisynttarit-${years}`,
       details: (texts) => [texts.time, texts.comparison, ...tileTexts(texts)],
     },
+    summary: {
+      content: () => getShareSummary(),
+      texts: (summary, name) => summaryTexts(summary, name),
+      base: { titleY: 300, titleSize: 58, glowY: 640 },
+      draw: (...args) => drawSummaryCard(...args),
+      file: () => 'penkista-nousee-yhteenveto',
+      details: (texts) => [texts.comparison, ...[...texts.results, ...texts.counts].map((item) => item.join(' ')), texts.badgeTitle],
+    },
   };
 
   async function renderCard() {
@@ -380,6 +388,11 @@ if (typeof window !== 'undefined') {
     if (getBirthdaySummary() !== null) openDialog('birthday', 'Penkkisynttärit');
   };
 
+  /** Avaa yhteenvedon kuvana (summary.js). */
+  window.openSummaryCard = () => {
+    if (getShareSummary() !== null) openDialog('summary', 'Jaa yhteenveto');
+  };
+
   document.querySelectorAll('input[name="card-metric"]').forEach((radio) => {
     radio.addEventListener('change', () => { metric = radio.value; setStatus(''); renderCard(); });
   });
@@ -389,6 +402,7 @@ if (typeof window !== 'undefined') {
   $('#card-copy').addEventListener('click', copyLink);
   $('#card-close').addEventListener('click', () => dialog.close());
   $('#share-record').addEventListener('click', () => openRecordCard());
+  $('#share-summary').addEventListener('click', () => openSummaryCard());
 }
 
 if (typeof module !== 'undefined') module.exports = { platesPerSide, cardTexts };
