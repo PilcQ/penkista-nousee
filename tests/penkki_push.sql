@@ -131,8 +131,9 @@ begin
   assert (select array_agg(day_from || ' ' || day_to order by day_from) from penkki.badge_days(2027) where name in ('Pääsiäismuna', 'Juhannusnosto'))
     = array['2027-03-26 2027-03-30', '2027-06-24 2027-06-26'], 'pääsiäinen ja juhannus 2027';
   assert (select day_from from penkki.badge_days(2030) where name = 'Pääsiäismuna') = '2030-04-19', 'pääsiäinen 2030';
+  assert (select day_from || ' ' || day_to from penkki.badge_days(2027) where name = 'Ensi kerralla nousee') = '2027-10-13 2027-10-13', 'epäonnistumisen päivä';
   assert (select day_from || ' ' || day_to from penkki.badge_days(2027) where name = 'Ykkösnosto') = '2027-11-11 2027-11-11', 'sinkkujen päivä';
-  assert (select count(*) from penkki.badge_days(2027)) = 13, 'merkkipäivien määrä';
+  assert (select count(*) from penkki.badge_days(2027)) = 14, 'merkkipäivien määrä';
 end $$;
 
 -- Päivän ilmoitukset. Treenipäivien raja on oikea tämä päivä, joten päivät lasketaan siitä taaksepäin.

@@ -64,6 +64,7 @@ const BADGES = [
   { id: 'kalevala', kind: 'theme', target: 1, emoji: '🔨', name: 'Sammon takoja' },
   { id: 'april', kind: 'theme', target: 1, emoji: '🤡', name: 'Ei aprillipila' },
   { id: 'force', kind: 'theme', target: 1, emoji: '🌌', name: 'Voiman päivä' },
+  { id: 'failure', kind: 'theme', target: 1, emoji: '💡', name: 'Ensi kerralla nousee' },
   { id: 'singles', kind: 'theme', target: 1, emoji: '☝️', name: 'Ykkösnosto' },
 ];
 
@@ -142,6 +143,7 @@ const HOLIDAYS = {
   kalevala: { day: () => [2, 28], before: 0, after: 0 },
   april: { day: () => [4, 1], before: 0, after: 0 },
   force: { day: () => [5, 4], before: 0, after: 0 },
+  failure: { day: () => [10, 13], before: 0, after: 0 },
   singles: { day: () => [11, 11], before: 0, after: 0 },
 };
 

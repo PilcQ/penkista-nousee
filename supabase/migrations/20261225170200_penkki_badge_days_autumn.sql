@@ -1,4 +1,4 @@
--- Penkistä Nousee: ilmoitus myös sinkkujen päivän merkistä (11.11.). Muuten sama funktio kuin ennen.
+-- Penkistä Nousee: ilmoitus myös epäonnistumisen päivän (13.10.) ja sinkkujen päivän (11.11.) merkistä. Muuten sama funktio kuin ennen.
 create or replace function penkki.badge_days(p_year integer) returns table (name text, emoji text, day_from date, day_to date)
 language plpgsql immutable set search_path = ''
 as $$
@@ -32,6 +32,7 @@ begin
     ('Sammon takoja', '🔨', make_date(p_year, 2, 28), 0, 0),
     ('Ei aprillipila', '🤡', make_date(p_year, 4, 1), 0, 0),
     ('Voiman päivä', '🌌', make_date(p_year, 5, 4), 0, 0),
+    ('Ensi kerralla nousee', '💡', make_date(p_year, 10, 13), 0, 0),
     ('Ykkösnosto', '☝️', make_date(p_year, 11, 11), 0, 0)
   ) as d (name, emoji, day, before, after);
 end;
