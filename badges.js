@@ -64,7 +64,7 @@ const BADGES = [
   { id: 'kalevala', kind: 'theme', target: 1, emoji: '🔨', name: 'Sammon takoja' },
   { id: 'april', kind: 'theme', target: 1, emoji: '🤡', name: 'Ei aprillipila' },
   { id: 'force', kind: 'theme', target: 1, emoji: '🌌', name: 'Voiman päivä' },
-  { id: 'failure', kind: 'theme', target: 1, emoji: '💡', name: 'Ensi kerralla nousee' },
+  { id: 'failure', kind: 'theme', target: 1, emoji: '💡', name: 'Pieleen meni' },
   { id: 'singles', kind: 'theme', target: 1, emoji: '☝️', name: 'Ykkösnosto' },
 ];
 

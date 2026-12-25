@@ -61,7 +61,7 @@ const BADGE_INFO = {
   kalevala: { about: 'Kalevalan päivä on myös suomalaisen kulttuurin päivä. Elias Lönnrot allekirjoitti Kalevalan ensimmäisen painoksen esipuheen 28.2.1835. Kalevalassa seppä Ilmarinen takoo Sammon, joka tuo omistajalleen vaurautta.', how: 'Tee penkkitreeni 28.2.' },
   april: { about: 'Aprillipäivänä huijataan kaveria, ja uhri lähetetään syömään silliä ja juomaan kuravettä. Tämä treeni on kuitenkin totta.', how: 'Tee penkkitreeni 1.4.' },
   force: { about: 'Star Wars -fanien juhlapäivä. Englanniksi toukokuun neljäs, ”May the Fourth”, kuulostaa samalta kuin toivotus ”May the Force be with you”, olkoon Voima kanssasi.', how: 'Tee penkkitreeni 4.5.' },
-  failure: { about: 'Epäonnistumisen päivää vietettiin ensi kerran 13.10.2010 Aalto-yliopiston opiskelijoiden aloitteesta. Se kannustaa puhumaan virheistä ilman häpeää ja oppimaan niistä.', how: 'Tee penkkitreeni 13.10. Kaikki sarjat kelpaavat, eikä yhdenkään tarvitse epäonnistua.' },
+  failure: { about: 'Epäonnistumisen päivää vietettiin ensi kerran 13.10.2010 Aalto-yliopiston opiskelijoiden aloitteesta. Se kannustaa puhumaan virheistä ilman häpeää. Ensi kerralla nousee!', how: 'Tee penkkitreeni 13.10. Kaikki sarjat kelpaavat, eikä yhdenkään tarvitse epäonnistua.' },
   singles: { about: 'Sinkkujen päivä eli Singles’ Day sai alkunsa kiinalaisten opiskelijoiden keskuudessa. Ykkönen kuvaa yksin olevaa ihmistä, ja päivämäärässä 11.11. ykkösiä on neljä.', how: 'Tee penkkitreeni 11.11.' },
 
   care1: { how: 'Tee välipäivän huolto kerran ja merkitse se tehdyksi.' },

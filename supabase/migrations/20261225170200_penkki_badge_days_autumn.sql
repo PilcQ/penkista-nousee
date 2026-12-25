@@ -32,7 +32,7 @@ begin
     ('Sammon takoja', '🔨', make_date(p_year, 2, 28), 0, 0),
     ('Ei aprillipila', '🤡', make_date(p_year, 4, 1), 0, 0),
     ('Voiman päivä', '🌌', make_date(p_year, 5, 4), 0, 0),
-    ('Ensi kerralla nousee', '💡', make_date(p_year, 10, 13), 0, 0),
+    ('Pieleen meni', '💡', make_date(p_year, 10, 13), 0, 0),
     ('Ykkösnosto', '☝️', make_date(p_year, 11, 11), 0, 0)
   ) as d (name, emoji, day, before, after);
 end;
