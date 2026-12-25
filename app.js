@@ -1152,7 +1152,7 @@ function renderFrequency() {
 // Esimerkkikaverit näyttävät uudelle käyttäjälle, miltä lista näyttää. Ne häviävät ensimmäisen oikean kaverin myötä.
 const DEMO_FRIENDS = [
   { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, confirm_count: 3, growth: 1.8, badges: ['kg80', 'kg100', 'growth10', 'growth10x3', 'streak12', 'elephant', 'challenge'], demo: true },
-  { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, growth: 3.1, demo: true },
+  { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, growth: 3.1, goal: 100, demo: true },
   { nickname: 'Risto Reenaaja', lift: 60, confirmed_lift: null, growth: 5.4, demo: true },
 ];
 const HIDDEN_NAME = 'Nimetön nostaja';

@@ -4,7 +4,7 @@
    Ladataan app.js:n jälkeen ja käyttää sen apufunktioita. Sovellus toimii ilman tätäkin tiedostoa.
 
    Kavereille näkyvät enintään lempinimi, kaupunki, raskain nosto, arvioitu maksimi, kuukauden kehitys,
-   ennätyksen päivä ja parannus, merkit, viimeisin treenipäivä, annetut tsempit ja tieto siitä, moniko kaveri on treenannut tänään. Treenit ja omat tiedot
+   ennätyksen päivä ja parannus, merkit, viimeisin treenipäivä, tavoite, annetut tsempit ja tieto siitä, moniko kaveri on treenannut tänään. Treenit ja omat tiedot
    synkronoidaan vain käyttäjän omille laitteille (sync.js). Näkyvyyden tarkistaa palvelin: supabase/migrations. */
 
 {
@@ -30,6 +30,7 @@
     { key: 'vis_max', label: 'Arvioitu maksimi', initial: 'friends' },
     { key: 'vis_records', label: 'Ennätykset ja merkit', initial: 'friends', choices: ['me', 'friends'] },
     { key: 'vis_last_day', label: 'Viimeisin treenipäivä', initial: 'friends', choices: ['me', 'friends'] },
+    { key: 'vis_goal', label: 'Tavoite', initial: 'me', choices: ['me', 'friends'] },
     { key: 'vis_city', label: 'Kaupunki', initial: 'friends' },
   ];
 
@@ -172,13 +173,14 @@
     const results = [
       f.lift !== null ? `Penkkimaksimi ${formatPlain(f.lift)} kg` : '',
       (f.max ?? null) !== null ? `Arvio ${formatKg(f.max)} kg` : '',
+      (f.goal ?? null) !== null ? `Tavoite ${formatPlain(f.goal)} kg` : '',
     ].filter(Boolean);
     return `<li class="row">
       <span class="medal" aria-hidden="true">${escapeHtml([...name][0].toLocaleUpperCase('fi'))}</span>
       <div class="row-main">
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
         ${f.last_day ? `<p class="row-sub">${lastDayText(f.last_day, toIsoDate())}</p>` : ''}
-        <p class="row-sub">${results.join(' • ') || 'Ei jaettuja tuloksia'}</p>
+        <p class="row-sub">${results.map((r) => `<span class="whitespace-nowrap">${r}</span>`).join(' • ') || 'Ei jaettuja tuloksia'}</p>
         ${recordsHtml(f)}
         ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
         ${f.asks_me ? confirmButtons(f) : f.can_confirm && !isDeclined(f) ? confirmTooButton(f) : ''}
@@ -414,7 +416,7 @@
     box.innerHTML = `<h2 class="card-title">Näytä treenisi kaikilla laitteillasi</h2>
       <p class="mt-2">${n === 0 ? 'Treenisi ja profiilisi tiedot tallentuvat tilillesi.'
     : `Tällä laitteella on ${sessionCount(n)}. ${n === 1 ? 'Se yhdistetään' : 'Ne yhdistetään'} tilisi treeneihin, eikä mitään poisteta.`}</p>
-      <p class="mt-2 text-sm text-muted">Tilille tallentuvat treenit, fiilikset, muistiinpanot, nimi, tavoite, sukupuoli, syntymävuosi ja paino. Sovelluksessa ne näkyvät vain sinulle. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
+      <p class="mt-2 text-sm text-muted">Tilille tallentuvat treenit, fiilikset, muistiinpanot, nimi, tavoite, sukupuoli, syntymävuosi ja paino. Sovelluksessa ne näkyvät vain sinulle, lukuun ottamatta tietoja, jotka sallit kavereille. <a href="tietosuoja.html" class="font-semibold text-accent-dark underline">Tietosuojaseloste</a></p>
       <button type="button" class="btn-primary mt-4" data-social="attach">${n === 0 ? 'Ota käyttöön' : 'Tallenna tililleni'}</button>
       ${n === 0 ? '' : `<button type="button" class="btn-secondary mt-2" data-social="not-mine">${n === 1 ? 'Treeni ei ole minun' : 'Treenit eivät ole minun'}</button>`}`;
   }
@@ -523,10 +525,14 @@
     renderSyncStatus();
   }
 
+  /** Jaettu tavoite lähetetään tilille, vaikka se olisi yhä sovelluksen oletus. Aika 0 ei korvaa tilillä jo olevaa tavoitetta. */
+  const withGoal = (unsentProfile) => ({ goal: 0, ...unsentProfile });
+
   /** Liittää laitteen tiedot tiliin. Jos ne eivät ole käyttäjän omia, ne jäävät talteen ja tili alkaa tyhjästä. */
   function attach(mine) {
     const next = adoptState(mine ? state : defaultState(), user.id, defaultState());
     next.skipDevice = !mine && state.owner === null;
+    if (profile?.vis_goal === 'friends') next.unsentProfile = withGoal(next.unsentProfile);
     if (!mine || state.owner !== null) return switchState(next);
     const previous = state;
     state = next;
@@ -789,6 +795,10 @@
       p_nickname: values.nickname, p_city: values.city, p_joint: values.joint, ...Object.fromEntries(FIELDS.map((f) => [`p_${f.key}`, values[f.key]])),
     });
     await loadUser(user);
+    if (profile?.vis_goal === 'friends' && isAttached()) {
+      state.unsentProfile = withGoal(state.unsentProfile);
+      saveState();
+    }
     writeStored(SENT_KEY, null);   // näkyviin vaihdettu tulos pitää lähettää uudelleen
     await syncAccount();
   }
