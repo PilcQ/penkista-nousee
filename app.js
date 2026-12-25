@@ -639,8 +639,10 @@ function renderBadges() {
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#tile-badges').textContent = count;
+  // Juhlapyhän merkin alla on juhlan päivä. Treenin päivä on merkin selityksessä.
   const list = (shown) => shown.map((badge) => badgeButton(badge,
-    badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
+    badge.date !== null && badge.kind === 'holiday' ? `<span class="sr-only">Saatu, juhlan päivä </span>${formatDate(holidayDay(badge.id, badge.date))}`
+      : badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
       : badge.kind === 'holiday' || badge.kind === 'theme' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
       : badge.kind === 'birthday' ? birthdayInfo()
