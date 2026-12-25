@@ -1154,14 +1154,14 @@ function renderFrequency() {
 
 // Esimerkkikaverit näyttävät uudelle käyttäjälle, miltä lista näyttää. Ne häviävät ensimmäisen oikean kaverin myötä.
 const DEMO_FRIENDS = [
-  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, confirm_count: 3, growth: 1.8, badges: ['kg80', 'kg100', 'growth10', 'growth10x3', 'streak12', 'elephant', 'challenge'], demo: true },
-  { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, growth: 3.1, goal: 100, demo: true },
+  { nickname: 'Mikko Mestari', lift: 120, confirmed_lift: 120, confirm_count: 3, max: 126, growth: 1.8, badges: ['kg80', 'kg100', 'growth10', 'growth10x3', 'streak12', 'elephant', 'challenge'], demo: true },
+  { nickname: 'Petri Penkkaaja', lift: 85, confirmed_lift: 85, max: 90.5, growth: 3.1, goal: 100, demo: true },
   { nickname: 'Risto Reenaaja', lift: 60, confirmed_lift: null, growth: 5.4, demo: true },
 ];
 const HIDDEN_NAME = 'Nimetön nostaja';
 
 // Tiedot palvelimelta. social.js päivittää ne kutsumalla setSocial-funktiota.
-let social = { friends: [], everyone: null, confirmed: null, declined: null, confirmCount: 0, awards: null, friendsToday: 0, maxHidden: false };   // everyone on null, kun ei ole kirjauduttu
+let social = { friends: [], everyone: null, confirmed: null, declined: null, confirmCount: 0, awards: null, friendsToday: 0, maxHidden: false, privateDetails: null };   // everyone on null, kun ei ole kirjauduttu
 
 function setSocial(next) {
   social = next;
@@ -1184,13 +1184,36 @@ function confirmationBadge(lift, confirmed, count, waiting = 'Odottaa vahvistust
     confirmed !== null ? ` <span class="row-sub">Vahvistettu ${formatPlain(confirmed)} kg</span>` : ''}`;
 }
 
-const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} kg` }, i) => `
-  <li class="row">
+/** Merkit rivinä, josta napauttamalla aukeavat nimet. `shown` ovat rivillä näkyvät merkit, ja `key` pitää avatun auki, kun lista piirretään uudelleen. */
+function badgeDetails(badges, { key, shown = badges, type = '' }) {
+  if (badges.length === 0) return '';
+  return `<details class="friend-badges ${type}" data-id="${escapeHtml(key)}">
+      <summary><span aria-hidden="true">${shown.map((b) => `${b.emoji}${b.count > 1 ? `<sup>${b.count}</sup>` : ''}`).join(' ')}</span><span class="friend-badges-count">${badges.length} ${badges.length === 1 ? 'merkki' : 'merkkiä'}</span></summary>
+      <ul>${badges.map((b) => `<li><span aria-hidden="true">${b.emoji}</span> ${b.name}${b.count > 1 ? `, ${b.count} ${b.kind === 'birthday' ? 'vuotta' : 'kertaa'}` : ''}</li>`).join('')}</ul>
+    </details>`;
+}
+
+/** Piirtää listan niin, että avatut merkit pysyvät auki. */
+function drawHofList(list, html) {
+  const open = new Set([...list.querySelectorAll('details[open]')].map((d) => d.dataset.id));
+  list.innerHTML = html;
+  for (const details of list.querySelectorAll('details')) details.open = open.has(details.dataset.id);
+}
+
+const HOF_BADGES = 3;   // montako merkkiä näkyy rivillä ennen napautusta
+
+/** Rivi listalla. Arvio ja merkit puuttuvat, jos nostaja ei näytä niitä. */
+const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} kg`, max = null, badges = [], key = '' }, i) => `
+  <li class="row${badges.length > 0 ? ' row-with-badges' : ''}">
     <span class="medal medal-${rank ?? i + 1}" aria-label="Sija ${rank ?? i + 1}">${rank ?? i + 1}</span>
     <div class="row-main">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><p class="font-semibold">${name}</p>${status}</div>
     </div>
-    <span class="row-value text-lg">${value}</span>
+    <div class="text-right">
+      <p class="row-value text-lg">${value}</p>
+      ${max === null ? '' : `<p class="row-sub whitespace-nowrap">Arvio ${formatKg(max)} kg</p>`}
+    </div>
+    ${badgeDetails(badges, { key, shown: topBadges(badges, HOF_BADGES), type: 'hof-badges' })}
   </li>`;
 
 function renderHallOfFame() {
@@ -1200,18 +1223,26 @@ function renderHallOfFame() {
     name: friendName(f),
     lift: f.lift,
     status: confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count),
+    max: f.max ?? null,
+    badges: badgesFromCodes(f.badges),
+    key: f.id ?? f.nickname,
   }));
-  if (own) rows.push({ name: 'Sinä', lift: sessionWeight(own), status: confirmationBadge(
+  if (own) rows.push({ name: 'Sinä', lift: sessionWeight(own), max: sessionMax(getSharedRecord().best),
+    badges: badgesFromCodes(badgeCodes(window.getAllBadges())), key: 'me', status: confirmationBadge(
     sessionWeight(own), social.confirmed, social.confirmCount, social.declined === sessionWeight(own) ? 'Kaveri ei vahvistanut' : undefined) });
   rows.sort((a, b) => b.lift - a.lift);
   const hint = demo ? `
     <li class="row row-sub"><p>DEMO-kaverit ovat esimerkkejä. Ne häviävät, kun <a href="#kaverit" class="font-semibold text-accent-dark underline">lisäät ensimmäisen kaverin</a>.</p></li>` : '';
-  $('#hof-full').innerHTML = rows.map(hofRow).join('') + hint;
+  drawHofList($('#hof-full'), rows.map(hofRow).join('') + hint);
 
-  $('#hof-everyone').innerHTML = social.everyone === null
+  // Omalta riviltä voi puuttua tietoja, koska ne näkyvät kaikille vain omasta valinnasta.
+  const ownHint = social.privateDetails && social.everyone?.some((e) => e.is_me) ? `
+    <li class="row row-sub"><p>${social.privateDetails} täällä. Voit vaihtaa näkyvyyttä <a href="#profiili" class="font-semibold text-accent-dark underline">profiilissa</a>.</p></li>` : '';
+  drawHofList($('#hof-everyone'), social.everyone === null
     ? '<li class="row row-sub"><p>Lista näkyy, kun olet <a href="#kaverit" class="font-semibold text-accent-dark underline">kirjautunut</a>.</p></li>'
-    : social.everyone.map((e) => ({ name: e.is_me ? 'Sinä' : escapeHtml(e.nickname ?? HIDDEN_NAME), lift: e.lift })).map(hofRow).join('')
-      || '<li class="row row-sub">Listalla ei ole vielä ketään. Ole ensimmäinen!</li>';
+    : social.everyone.map((e) => ({ name: e.is_me ? 'Sinä' : escapeHtml(e.nickname ?? HIDDEN_NAME), lift: e.lift,
+      max: e.max ?? null, badges: badgesFromCodes(e.badges), key: e.is_me ? 'me' : `${e.nickname} ${e.lift}` })).map(hofRow).join('') + ownHint
+      || '<li class="row row-sub">Listalla ei ole vielä ketään. Ole ensimmäinen!</li>');
 
   const latest = sortedSessions().pop();
   $('#own-latest').innerHTML = latest ? `

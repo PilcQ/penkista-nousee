@@ -28,7 +28,7 @@
     { key: 'vis_nickname', label: 'Lempinimi', initial: 'friends', choices: ['friends', 'all'] },
     { key: 'vis_lift', label: 'Penkkimaksimi', initial: 'friends' },
     { key: 'vis_max', label: 'Arvioitu maksimi', initial: 'friends' },
-    { key: 'vis_records', label: 'Ennätykset ja merkit', initial: 'friends', choices: ['me', 'friends'] },
+    { key: 'vis_records', label: 'Ennätykset ja merkit', initial: 'friends' },
     { key: 'vis_last_day', label: 'Viimeisin treenipäivä', initial: 'friends', choices: ['me', 'friends'] },
     { key: 'vis_goal', label: 'Tavoite', initial: 'me', choices: ['me', 'friends'] },
     { key: 'vis_city', label: 'Kaupunki', initial: 'friends' },
@@ -218,11 +218,15 @@
     const badges = badgesFromCodes(f.badges);
     const record = f.lift !== null && f.record_date
       ? `<p class="row-sub">Ennätys ${formatDate(f.record_date)}${f.record_gain !== null ? `, +${formatPlain(f.record_gain)} kg` : ''}</p>` : '';
-    if (badges.length === 0) return record;
-    return `${record}<details class="friend-badges" data-id="${escapeHtml(f.id ?? '')}">
-      <summary><span aria-hidden="true">${badges.map((b) => `${b.emoji}${b.count > 1 ? `<sup>${b.count}</sup>` : ''}`).join(' ')}</span><span class="friend-badges-count">${badges.length} ${badges.length === 1 ? 'merkki' : 'merkkiä'}</span></summary>
-      <ul>${badges.map((b) => `<li><span aria-hidden="true">${b.emoji}</span> ${b.name}${b.count > 1 ? `, ${b.count} ${b.kind === 'birthday' ? 'vuotta' : 'kertaa'}` : ''}</li>`).join('')}</ul>
-    </details>`;
+    return record + badgeDetails(badges, { key: f.id ?? '' });
+  }
+
+  /** Mitä omalta riviltä puuttuu kaikkien käyttäjien Hall of Famessa, tai null. */
+  function privateDetails() {
+    if (!profile) return null;
+    const [max, badges] = [profile.vis_max !== 'all', profile.vis_records !== 'all'];
+    if (max && badges) return 'Arviosi ja merkkisi eivät näy';
+    return max ? 'Arviosi ei näy' : badges ? 'Merkkisi eivät näy' : null;
   }
 
   const askedIds = () => friends.filter((f) => f.is_asked).map((f) => f.id);
@@ -348,6 +352,7 @@
       confirmCount: profile?.confirm_count ?? 0, awards: profile?.awards ?? null,
       friendsToday: profile?.friends_today ?? 0,
       maxHidden: profile?.vis_max === 'me',
+      privateDetails: privateDetails(),
     });
   }
 
@@ -373,8 +378,8 @@
           <label for="${f.key}">${f.label}</label>
           <select id="${f.key}" class="date-input">${options(f)}</select>
         </div>`).join('')}
-        <p class="mt-3 text-sm text-muted">Jos penkkimaksimisi näkyy kaikille, se pääsee kaikkien käyttäjien Hall of Fameen, kun kaveri on vahvistanut sen. Lempinimesi näkyy siellä vain, jos sekin näkyy kaikille. Muut tiedot näkyvät toistaiseksi vain kavereille. Kutsulinkkisi näyttää aina lempinimesi.</p>
-        <p class="mt-2 text-sm text-muted">Ennätyksen päivä ja parannus sekä merkit näkyvät kavereille vain, jos myös tuloksesi näkyy heille. Oman painon merkkiä ei näytetä muille.</p>
+        <p class="mt-3 text-sm text-muted">Jos penkkimaksimisi näkyy kaikille, se pääsee kaikkien käyttäjien Hall of Fameen, kun kaveri on vahvistanut sen. Lempinimesi, arvioitu maksimisi ja merkkisi näkyvät siellä vain, jos valitset niillekin Kaikki. Muut tiedot, myös ennätyksen päivä ja parannus, näkyvät enintään kavereille. Kutsulinkkisi näyttää aina lempinimesi.</p>
+        <p class="mt-2 text-sm text-muted">Ennätyksen päivä ja parannus sekä merkit näkyvät kavereille vain, jos myös tuloksesi näkyy heille. Paino-, kehitys- ja haastemerkit näkyvät vain niille, jotka näkevät myös arvioidun maksimisi. Oman painon merkkiä ei näytetä muille.</p>
         <label class="mt-4 flex min-h-11 items-center gap-3">
           <input name="joint" type="checkbox" class="size-5 shrink-0"${values.joint ? ' checked' : ''}> <span class="font-semibold">Laske minut mukaan yhteistreeneihin</span>
         </label>
