@@ -25,7 +25,7 @@
 
   const VISIBILITY = { me: 'Vain minä', friends: 'Kaverit', all: 'Kaikki' };
   const FIELDS = [
-    { key: 'vis_nickname', label: 'Lempinimi', initial: 'friends' },
+    { key: 'vis_nickname', label: 'Lempinimi', initial: 'friends', choices: ['friends', 'all'] },
     { key: 'vis_lift', label: 'Penkkimaksimi', initial: 'friends' },
     { key: 'vis_max', label: 'Arvioitu maksimi', initial: 'friends' },
     { key: 'vis_records', label: 'Ennätykset ja merkit', initial: 'friends', choices: ['me', 'friends'] },
