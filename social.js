@@ -154,12 +154,11 @@
 
   const isDeclined = (f) => f.lift !== null && f.declined_lift === f.lift;
 
+  const undoDeclineButton = (f) => `<button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="undo-decline" data-id="${escapeHtml(f.id)}">Peru valintasi</button>`;
+
   function confirmButtons(f) {
     const id = escapeHtml(f.id);
-    if (isDeclined(f)) {
-      return `<button type="button" class="min-h-11 text-sm font-semibold text-accent-dark" data-social="undo-decline" data-id="${id}">Peru valintasi</button>`;
-    }
-    return `<div class="mt-2 grid gap-2">
+    return `<div class="confirm-actions">
       <button type="button" class="btn-secondary" data-social="confirm" data-id="${id}">Vahvista ${formatPlain(f.lift)} kg</button>
       <button type="button" class="btn-secondary" data-social="decline" data-id="${id}">En vahvista</button>
     </div>`;
@@ -175,7 +174,8 @@
       (f.max ?? null) !== null ? `Arvio ${formatKg(f.max)} kg` : '',
       (f.goal ?? null) !== null ? `Tavoite ${formatPlain(f.goal)} kg` : '',
     ].filter(Boolean);
-    return `<li class="row">
+    const actions = (f.asks_me && !isDeclined(f) ? confirmButtons(f) : '') + cheerButtons(f);
+    return `<li class="row friend-row">
       <span class="medal" aria-hidden="true">${escapeHtml([...name][0].toLocaleUpperCase('fi'))}</span>
       <div class="row-main">
         <p class="font-semibold">${escapeHtml(name)}${f.city ? ` <span class="row-sub font-normal">${escapeHtml(f.city)}</span>` : ''}</p>
@@ -183,20 +183,23 @@
         <p class="row-sub">${results.map((r) => `<span class="whitespace-nowrap">${r}</span>`).join(' • ') || 'Ei jaettuja tuloksia'}</p>
         ${recordsHtml(f)}
         ${f.lift !== null ? `<p class="mt-1">${confirmationBadge(f.lift, f.confirmed_lift, f.confirm_count, isDeclined(f) ? 'Et vahvistanut' : undefined)}</p>` : ''}
-        ${f.asks_me ? confirmButtons(f) : f.can_confirm && !isDeclined(f) ? confirmTooButton(f) : ''}
-        ${cheerButtons(f)}
+        ${f.asks_me && isDeclined(f) ? undoDeclineButton(f) : !f.asks_me && f.can_confirm && !isDeclined(f) ? confirmTooButton(f) : ''}
       </div>
       ${f.demo ? demoTag : `<button type="button" class="icon-btn" data-social="remove-friend" data-id="${escapeHtml(f.id)}" aria-label="Poista kaveri ${escapeHtml(name)}"><i data-lucide="user-minus"></i></button>`}
+      ${actions ? `<div class="row-actions">${actions}</div>` : ''}
     </li>`;
   };
 
-  const CHEERS = { '🔥': 'tuli', '💪': 'voima', '👏': 'taputus' };
+  // Samat sanat ovat puhelimen ilmoituksessa: penkki.claim_pushes, supabase/migrations.
+  const CHEERS = { '🔥': 'Kova!', '💪': 'Vahva!', '👏': 'Hienoa!' };
 
   /** Tsempit kaverin raskaimmalle nostolle. Uusi painallus peruu tsempin. */
   function cheerButtons(f) {
     if (f.demo || f.lift === null || isDeclined(f)) return '';
-    return `<div class="cheers mt-2" role="group" aria-label="Tsemppaa ennätystä ${formatPlain(f.lift)} kg">
-      ${Object.entries(CHEERS).map(([emoji, label]) => `<button type="button" data-social="cheer" data-id="${escapeHtml(f.id)}" data-emoji="${emoji}" aria-pressed="${f.cheer === emoji}" aria-label="Tsemppi: ${label}">${emoji}</button>`).join('')}
+    return `<div class="cheers" role="group" aria-label="Tsemppaa kaveria: ${escapeHtml(f.nickname ?? HIDDEN_NAME)}, ${formatPlain(f.lift)} kg">
+      <p class="cheers-title" aria-hidden="true">Tsemppaa kaveria</p>
+      <div class="cheers-buttons">${Object.entries(CHEERS).map(([emoji, word]) => `<button type="button" data-social="cheer" data-id="${escapeHtml(f.id)}" data-emoji="${emoji}" aria-pressed="${f.cheer === emoji}"><span class="emoji" aria-hidden="true">${emoji}</span>${word}</button>`).join('')}</div>
+      ${f.cheer ? `<p class="cheers-sent">✓ Lähetit: ${CHEERS[f.cheer]}</p>` : ''}
     </div>`;
   }
 
@@ -206,7 +209,7 @@
     if (cheers.length === 0) return '';
     return `<section class="card">
       <h2 class="card-title">Ennätystäsi tsempataan</h2>
-      <ul class="mt-2">${cheers.map((f) => `<li class="flex min-h-11 items-center gap-3"><span class="text-2xl">${f.cheered_me}</span> <span class="min-w-0 break-words font-semibold">${escapeHtml(f.nickname ?? HIDDEN_NAME)}</span></li>`).join('')}</ul>
+      <ul class="mt-2">${cheers.map((f) => `<li class="flex min-h-11 items-center gap-3"><span class="text-2xl" aria-hidden="true">${f.cheered_me}</span> <span class="min-w-0 break-words"><span class="font-semibold">${escapeHtml(f.nickname ?? HIDDEN_NAME)}:</span> ${CHEERS[f.cheered_me]}</span></li>`).join('')}</ul>
     </section>`;
   }
 
@@ -319,11 +322,11 @@
     </section>`;
     // Ensimmäistä kaveria etsivälle kutsuminen on tärkeintä, muille kaverit.
     if (friends.length === 0) return `${inviteHtml}${askHtml()}${demoFriendsHtml()}`;
-    return `<section class="card">
+    return `${ownCheersHtml()}
+    <section class="card">
       <h1 class="card-title">Kaverit</h1>
       <ul class="mt-2">${friends.map(friendRow).join('')}</ul>
     </section>
-    ${ownCheersHtml()}
     ${askHtml()}
     ${inviteHtml}`;
   }
@@ -467,7 +470,7 @@
       if (added) showToast(`${added.nickname ?? HIDDEN_NAME} on nyt kaverisi.`);
       else if (confirmed) showToast(`Kaveri vahvisti nostosi ${formatPlain(mine.confirmed_lift)} kg.`);
       else if (confirmedToo) showToast(`Nostosi ${formatPlain(mine.confirmed_lift)} kg on nyt vahvistanut ${mine.confirm_count} kaveria.`);
-      else if (cheered) showToast(`${cheered.nickname ?? HIDDEN_NAME} tsemppaa ennätystäsi ${cheered.cheered_me}`);
+      else if (cheered) showToast(`${cheered.nickname ?? HIDDEN_NAME} tsemppaa ennätystäsi: ${cheered.cheered_me} ${CHEERS[cheered.cheered_me]}`);
     } catch (error) {
       console.error('Kavereiden päivitys epäonnistui, yritetään seuraavalla kerralla', error);
     }

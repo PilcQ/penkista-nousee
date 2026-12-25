@@ -106,7 +106,7 @@ begin
   perform public.penkki_cheer(pg_temp.uid('a'), 107.5, '💪');
   perform public.penkki_save_profile('Bert', null, 'me', 'friends', 'friends', 'me', 'friends');
   update penkki.pushes set created_at = noon - interval '3 minutes' where done_at is null;
-  assert (select title from penkki.claim_pushes(noon)) = 'Kaverisi tsemppaa ennätystäsi 💪', 'piilotettu lempinimi ei näy';
+  assert (select title from penkki.claim_pushes(noon)) = 'Kaverisi tsemppaa ennätystäsi: 💪 Vahva!', 'piilotettu lempinimi ei näy';
   perform pg_temp.sent();
   perform public.penkki_cheer(pg_temp.uid('a'), 107.5, '👏');
   assert not exists (select 1 from penkki.pushes where done_at is null), 'vaihdettu tsemppi ei ilmoita uudelleen';
