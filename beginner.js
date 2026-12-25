@@ -13,6 +13,9 @@ const SIMPLE_DAYS = 28;   // ensimmäisestä treenistä
 
 const isSimpleChoice = (choice) => choice === 'simple' || choice === 'kept';
 
+/** Kortti "Uutta: Näin penkkaat" vain niille, joilla oli treenejä jo ennen ohjetta. Uusi käyttäjä näkee ohjeen muutenkin alusta alkaen. */
+const showsTechniqueNews = ({ seen, sessions, simple }) => !seen && sessions > 0 && !simple;
+
 /** Mitä valinnasta seuraa. sessions = treenien määrä, firstDay = ensimmäinen treenipäivä, ready = tilin treenit on haettu eikä kutsu odota.
     ask: kysytäänkö aloitustapa, more: tarjotaanko loput, settle: tallennetaanko valinnaksi kaikki. */
 function viewState({ choice, sessions, daysUsed, ready }) {
@@ -28,6 +31,7 @@ if (typeof document !== 'undefined') {
   const VIEW_KEY = 'penkista-nousee:nakyma';
   const START_KEY = 'penkista-nousee:ensimmainen-treeni';   // kesken oleva: { bar, answers, at }
   const INVITE_KEY = 'penkista-nousee:kutsu';               // social.js poistaa tämän, kun kutsu on käsitelty
+  const NEWS_KEY = 'penkista-nousee:ohje-nahty';             // kortti Uutta: Näin penkkaat on avattu, suljettu tai tarpeeton
   const START_HOURS = 12;   // sen jälkeen keskeneräinen aloitetaan alusta
 
   const signingIn = new URLSearchParams(location.search).has('code');   // paluu Googlen kirjautumisesta
@@ -43,6 +47,15 @@ if (typeof document !== 'undefined') {
     daysUsed: trainingDays().length === 0 ? 0 : daysBetween(trainingDays()[0], toIsoDate()),
     ready: !invited() && accountReady(),
   });
+
+  let newsSeen = readSetting(NEWS_KEY) !== null;
+  function seeNews() {
+    newsSeen = true;
+    writeSetting(NEWS_KEY, '1');
+    $('#technique-news').hidden = true;
+  }
+  $('#technique-news-close').addEventListener('click', seeNews);
+  document.querySelectorAll('[data-technique]').forEach((button) => button.addEventListener('click', seeNews));
 
   function setChoice(next) {
     choice = next;
@@ -68,6 +81,8 @@ if (typeof document !== 'undefined') {
     $('#first-workout').hidden = !isNew;
     $('.hero').hidden = isNew;
     $('#technique-card').hidden = !isNew && !simple;
+    if (isNew && accountReady() && !newsSeen) seeNews();
+    $('#technique-news').hidden = !showsTechniqueNews({ seen: newsSeen, sessions: state.sessions.length, simple });
     $('#first-start').textContent = readStart() ? 'Jatka' : 'Aloita';
 
     const suggestion = getSuggestion();
@@ -238,4 +253,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', () => { if (window.isSimpleView()) renderResults(); else renderBeginner(); });
 }
 
-if (typeof module !== 'undefined') module.exports = { viewState, SIMPLE_DAYS };
+if (typeof module !== 'undefined') module.exports = { viewState, showsTechniqueNews, SIMPLE_DAYS };

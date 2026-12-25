@@ -42,7 +42,7 @@
   <script defer src="guide.js?v=23"></script>
   <script defer src="care.js?v=45"></script>
   <script defer src="technique.js?v=1"></script>
-  <script defer src="beginner.js?v=1"></script>
+  <script defer src="beginner.js?v=2"></script>
   <script defer src="history.js?v=47"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
@@ -112,6 +112,18 @@
             <p class="mt-1 text-sm">Haluatko nähdä myös kaverit, merkit, haasteet ja vertailut?</p>
             <button type="button" id="view-all" class="btn-primary mt-4">Näytä kaikki</button>
             <button type="button" id="view-keep" class="btn-secondary mt-2">Jatka yksinkertaisella</button>
+          </section>
+
+          <!-- Kerran nykyisille käyttäjille, kunnes ohjeen avaa tai kortin sulkee (beginner.js) -->
+          <section id="technique-news" class="card" aria-labelledby="technique-news-title" hidden>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h2 id="technique-news-title" class="card-title">Uutta: Näin penkkaat</h2>
+                <p class="mt-1 text-sm">Tekniikka kuvina ja ohjeet yksin treenaavalle. Löydät ohjeen aina Profiilista.</p>
+              </div>
+              <button type="button" id="technique-news-close" class="icon-btn -mt-2 shrink-0" aria-label="Sulje"><i data-lucide="x"></i></button>
+            </div>
+            <button type="button" class="btn-secondary mt-3" data-technique>Avaa ohje</button>
           </section>
 
           <!-- Ennen ensimmäistä treeniä pääkortin paikalla (beginner.js) -->
@@ -439,6 +451,11 @@
           </fieldset>
           <p id="view-note" class="mt-3 text-sm text-muted"></p>
         </section>
+        <!-- Näin penkkaat löytyy aina täältä (technique.js) -->
+        <button type="button" class="card technique-card" data-technique>
+          <span class="min-w-0"><strong class="card-title block">Näin penkkaat</strong><span class="mt-1 block text-sm text-muted">Tekniikka kuvina ja ohjeet yksin treenaavalle</span></span>
+          <i data-lucide="chevron-right"></i>
+        </button>
         <!-- Ulkoasun valinta. theme.js hoitaa vaihdon ja muistaa valinnan tällä laitteella. -->
         <section class="card" aria-labelledby="theme-title">
           <h2 id="theme-title" class="card-title">Ulkoasu</h2>
