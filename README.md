@@ -79,7 +79,7 @@ Kuvissa on esimerkkitietoja.
 - Tsempit 🔥 Kova!, 💪 Vahva! ja 👏 Hienoa! kaverin raskaimmalle nostolle. Saaja näkee ne Kaverit-välilehden yläreunassa ja ilmoituksena.
 - Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
 - Kolme ulkoasua: Kirkas (oletus), Neonyö ja Raakarauta. Valinta on Profiilissa ja koskee vain kyseistä laitetta.
-- Jokaisen välilehden lopussa linkit: [Kulppa Labs](https://www.kulppalabs.fi/), [PilcQ](https://github.com/PilcQ) ja [Buy Me a Coffee](https://buymeacoffee.com/pilcq).
+- Jokaisen välilehden lopussa linkit: [Kulppa Labs](https://www.kulppalabs.fi/), [made by PilcQ](https://www.kulppalabs.fi/info/) ja [Buy Me a Coffee](https://buymeacoffee.com/pilcq).
 - DEMO-kaverit näyttävät mallia, kunnes käyttäjä saa ensimmäisen oikean kaverin.
 
 ## Julkaisu GitHub Pagesiin
