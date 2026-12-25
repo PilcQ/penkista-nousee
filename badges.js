@@ -147,6 +147,12 @@ function holidayWindow(id, date) {
   }
 }
 
+/** Sen juhlan päivä, jonka väliin `date` osuu: 5.12. treenistä 6.12. ja 30.12. treenistä 1.1. */
+function holidayDay(id, date) {
+  const [year, month, day] = holidayWindow(id, date).to.split('-').map(Number);
+  return isoDay(year, month, day - HOLIDAYS[id].after);
+}
+
 /** Päivän juhlat ja teemapäivät [{ id, from, to }]. Aprillipäivä voi osua pääsiäiseen. */
 const holidaysOn = (date) => Object.keys(HOLIDAYS)
   .map((id) => ({ id, ...holidayWindow(id, date) }))
@@ -389,4 +395,4 @@ function badgeRows(names) {
 const needsSpotter = (weight, max) => max !== null && weight >= SPOTTER_SHARE * max - 1e-9;
 
 // Testit ajetaan Nodessa, selaimessa funktiot ovat suoraan käytössä.
-if (typeof module !== 'undefined') module.exports = { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };
+if (typeof module !== 'undefined') module.exports = { isoDay, BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows, birthdayStart, birthdayWindow, birthdayYears, openBirthday };

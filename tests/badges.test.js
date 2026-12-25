@@ -2,7 +2,7 @@
 // Aja: node --test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
+const { BADGES, EVENT_BADGES, weekStreak, badgeProgress, eventProgress, friendsTodayText, lastDayText, CARE_BADGES, CARDIO_BADGES, periodProgress, badgeCodes, badgesFromCodes, newBadges, latestBadges, unseenBadges, badgeGroups, sessionBadges, needsSpotter, morningStart, holidayWindow, holidayDay, holidaysOn, holidaySpan, openHoliday, badgeRows } = require('../badges.js');
 
 const session = (week, values = {}) => ({ date: `v${week}`, week, max: 30, total: 100, bodyWeight: null, ...values });
 const earned = (sessions) => badgeProgress(sessions).filter((b) => b.date !== null).map((b) => b.id);
@@ -408,4 +408,12 @@ test('rivi kertoo vain treenanneiden kavereiden määrän', () => {
   assert.equal(friendsTodayText(1), '✌️ Kaverisi on jo treenannut tänään');
   assert.equal(friendsTodayText(2), '🔱 2 kaveriasi on jo treenannut tänään');
   assert.equal(friendsTodayText(5), '🍀 5 kaveriasi on jo treenannut tänään');
+});
+
+test('saadun juhlapyhämerkin alla on juhlan oma päivä, ei treenin päivä', () => {
+  for (const [id, trained, day] of [
+    ['independence', '2026-12-05', '2026-12-06'], ['independence', '2026-12-08', '2026-12-06'], ['christmas', '2026-12-23', '2026-12-25'],
+    ['newyear', '2026-12-30', '2027-01-01'], ['newyear', '2027-01-03', '2027-01-01'], ['easter', '2027-03-26', '2027-03-28'],
+    ['mayday', '2027-05-02', '2027-05-01'], ['midsummer', '2027-06-24', '2027-06-26'], ['april', '2027-04-01', '2027-04-01'],
+  ]) assert.equal(holidayDay(id, trained), day, `${id} ${trained}`);
 });
