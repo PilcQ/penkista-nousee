@@ -21,7 +21,7 @@ const LONG_BREAK_DAYS = 21;  // voima alkaa heiketä noin 3 viikon jälkeen (htt
 // lihasarkuus 2–3 päivässä (https://pubmed.ncbi.nlm.nih.gov/20625191/, https://pubmed.ncbi.nlm.nih.gov/30779596/).
 const REST_STREAK_DAYS = 3;
 const LIMITS = {
-  weight: { min: 20, max: 250, step: 2.5 },
+  weight: { min: 10, max: 250, step: 2.5 },
   reps: { min: 1, max: 20, step: 1 },
 };
 const HISTORY_PREVIEW = 5;
@@ -697,7 +697,6 @@ function renderHero() {
     : `Viimeiset 6 viikkoa, ${current.days}\u00a0treenipäivää`;
   $('#current-lift').hidden = !heavy.best;
   $('#current-lift strong').textContent = heavy.best ? `${formatPlain(sessionWeight(heavy.best))} kg` : '';
-  $('#first-lift').hidden = best !== null;
   $('#ring').setAttribute('stroke-dasharray', `${Math.min(100, pct)} 100`);
   $('#ring').style.visibility = pct > 0 ? 'visible' : 'hidden';
   $('#ring-pct').textContent = `${pct} %`;
@@ -1047,7 +1046,7 @@ function renderChart() {
     pointBorderColor: color('--chart-point'),
     pointBorderWidth: 2,
   });
-  const badgeDays = chartBadges(points);
+  const badgeDays = window.isSimpleView?.() ? [] : chartBadges(points);
   $('#legend-badges').hidden = badgeDays.length === 0;
   const allValues = [...points, ...lifts, ...ahead].map((p) => p.y);
 
@@ -1469,6 +1468,7 @@ function renderResults() {
   renderHallOfFame();
   renderChallenge();
   renderComparison();
+  window.renderBeginner?.();   // ensimmäinen treeni ja yksinkertainen näkymä (beginner.js)
   window.renderYear?.();   // vuoden kooste vuodenvaihteessa (year.js)
 }
 
@@ -1599,33 +1599,32 @@ async function saveLift(event) {
     return;
   }
 
-  const sets = all ? state.draft : [{ ...input }];
+  await addWorkout({
+    date, mode: all ? 'all' : 'best', sets: all ? state.draft : [{ ...input }], feeling, note: cleanNote($('#note').value), other: $('#other').checked,
+    draft: all ? [] : state.draft,
+  }, () => {
+    dateTouched = false;
+    setFeeling(null);
+    $('#note').value = '';
+    $('#other').checked = false;
+    $('#extras').open = false;
+  });
+}
+
+/** Tarkistaa ja tallentaa uuden treenin, kertoo tuloksesta ja avaa Treenit-välilehden. Palauttaa false, jos treeniä ei tallennettu.
+    onSaved tyhjentää lomakkeen ennen kuin sivu piirretään uudelleen. */
+async function addWorkout({ id = newId(), date, mode, sets, feeling: felt, note, other, draft = state.draft }, onSaved) {
   const now = Date.now();
-  if (!await acceptsResult(sets)) return;
+  if (!await acceptsResult(sets)) return false;
   const morning = isImpossible({ sets }) ? null : await startedInMorning(date, now);   // kova väite ei tuo merkkejä
 
-  const session = {
-    id: newId(),
-    date,
-    createdAt: now,
-    mode: all ? 'all' : 'best',
-    sets,
-    feeling,
-    note: cleanNote($('#note').value),
-    other: $('#other').checked,
-    bodyWeight: state.bodyWeight,
-    morning,
-  };
+  const session = { id, date, createdAt: now, mode, sets, feeling: felt, note, other, bodyWeight: state.bodyWeight, morning };
   const oldBadges = getBadges();
   const previous = state;
-  state = { ...addSessions(state, [session]), draft: all ? [] : state.draft };
-  if (!saveState()) { state = previous; return; }
+  state = { ...addSessions(state, [session]), draft };
+  if (!saveState()) { state = previous; return false; }
 
-  dateTouched = false;
-  setFeeling(null);
-  $('#note').value = '';
-  $('#other').checked = false;
-  $('#extras').open = false;
+  onSaved();
   renderAll();
   const max = sessionMax(session);
   // Uusi paino ja uusi arvioitu maksimi ilmoitetaan. Pelkkä toistoennätys näkyy Ennätykset-kortissa.
@@ -1644,11 +1643,12 @@ async function saveLift(event) {
   window.offerNotify?.();   // notify.js
   location.replace('#treenit');   // Takaisin-painike ei palaa tyhjään lomakkeeseen
   celebrate(newBadges(oldBadges, getBadges()), isRecord ? records : []);
+  return true;
 }
 
 /** Juhla uusista merkeistä. Pelkästä ennätyksestä kertoo ilmoitus. */
 function celebrate(badges, records) {
-  if (badges.length === 0) return;
+  if (badges.length === 0 || window.isSimpleView?.()) return;   // yksinkertaisessa näkymässä merkit tulevat esiin myöhemmin (beginner.js)
   $('#celebrate-title').textContent = badges.length === 1 ? 'Uusi merkki!' : `${badges.length} uutta merkkiä!`;
   $('#celebrate-badges').innerHTML = badges.map((badge) => badgeItem(badge)).join('');
   $('#celebrate-record').hidden = records.length === 0;
@@ -2001,6 +2001,7 @@ function bindEvents() {
     renderReminder();
     renderNextDay();
     window.renderSuggestion?.();
+    window.renderBeginner?.();
     renderStreak();
     renderFrequency();
     if (dayChanged) { renderHero(); renderChart(); }

@@ -6,6 +6,9 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 
 <img src="kuvat/treenit.png" width="300" alt="Treenit-välilehti: arvioitu maksimi nyt 105,2 kg ja tavoite 120 kg, viikon, kuukauden ja vuoden nostetut kilot sekä huollot ja aerobiset, seuraava penkkipäivä, tieto kaverin tämän päivän treenistä, muistutus Joulupunnerrus-merkistä, treeniputki ja viimeisimmät omat merkit">
 <img src="kuvat/kirjaus.png" width="300" alt="Kirjaa treeni: paino ja toistot isoilla napeilla, lisätyt sarjat ja tallennus">
+<img src="kuvat/aloitus.png" width="300" alt="Yksinkertainen näkymä uudelle käyttäjälle: Ensimmäinen treeni ja Näin penkkaat">
+<img src="kuvat/nain-penkkaat.png" width="300" alt="Näin penkkaat: tekniikan vaiheet piirroksina, asento, ote ja lasku rinnan keskelle">
+<img src="kuvat/ensimmainen-treeni.png" width="300" alt="Ensimmäinen treeni: 30 kg, 8 toistoa ja kysymys, tuntuiko sarja kevyeltä, sopivalta vai liian raskaalta">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
 <img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, yhteiset treenipäivät, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/merkin-selitys.png" width="358" alt="Vappupumppi-merkin selitys: mitä vappu tarkoittaa, miten merkin saa ja seuraava mahdollisuus">
@@ -20,6 +23,9 @@ Kuvissa on esimerkkitietoja.
 ## Ominaisuudet
 
 - Arvioitu maksimi Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla se on nostettu paino.
+- Uudelta käyttäjältä kysytään ensimmäisellä avauksella, haluaako hän yksinkertaisen näkymän vai kaiken näkyviin. Yksinkertaisessa näkyvät seuraava treeni, kirjaus ja kehitys. Neljän viikon päästä ensimmäisestä treenistä sovellus kysyy, näytetäänkö loputkin, eikä vaihda näkymää itse. Kaverit-välilehti näkyy aina, jos käyttäjällä on tili tai kaverin kutsu. Valinta on laitekohtainen ja vaihdettavissa Profiilin kohdasta Näkymä. Käyttäjältä, jolla on jo treenejä, ei kysytä mitään.
+- Ensimmäinen treeni: ohjattu aloituspainon haku. Tehdään 8 toistoa pelkällä tangolla (20, 15 tai 10 kg) ja lisätään 5 kg, 40 kilosta alkaen 10 kg, kunnes sarjan jälkeen jaksaisi vielä 2–3 toistoa. Sitten tehdään vielä 2 sarjaa samalla painolla. Seuraavat ehdotukset jatkavat tästä painosta: 3 × 8 toistoa, ja 2,5 kg lisää hyvältä tuntuneen treenin jälkeen. Yli 18-vuotias siirtyy tavalliseen treeniehdotukseen 12 treenipäivän jälkeen.
+- Näin penkkaat: tekniikan neljä vaihetta piirroksina, tavallisimmat virheet, turvallinen penkkaus yksin ja mitä tehdä, jos tanko jää rinnalle. Ohje aukeaa myös kirjauslomakkeelta. Lähteet ovat `technique.js`-tiedostossa.
 - **Kirjaa treeni** aukeaa alapalkin plus-napista miltä välilehdeltä tahansa. Painon ja toistojen napit toistavat, kun niitä pitää pohjassa, ja luvun voi myös kirjoittaa.
 - Välilehdet: **Treenit** (arvioitu maksimi nyt, seuraava penkkipäivä, viimeisimmät treenit), **Kehitys** (käyrä, treenitiheys, kaikki treenit, ennätykset), **Hall of Fame** ja **Kaverit**. Profiili aukeaa oikean yläkulman kirjaimesta.
 - Kirjaus parhaana sarjana tai treenin kaikkina sarjoina. Keskeneräinen treeni säilyy, vaikka sivu suljetaan.
@@ -126,6 +132,8 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `records.js` | Raskaimman noston ennätys ja treenien ennätysmerkinnät, testit: `node --test` |
 | `periods.js` | Nostetut kilot -kortin viikon, kuukauden ja vuoden summat |
 | `guide.js` | Treeniehdotuksen ja levyjen ikkuna sekä lepoajastin |
+| `beginner.js` | Ensimmäisen treenin ikkuna, aloituskysymys ja yksinkertainen näkymä |
+| `technique.js` | Näin penkkaat -ohje, piirrokset ja lähteet |
 | `care.js` | Välipäivän huollon liikkeet, piirrokset ja ikkuna |
 | `history.js` | Treenihistorian teksti ja lähetysikkuna |
 | `badges.js` | Treeniputki, merkit ja varmistajamuistutuksen raja |

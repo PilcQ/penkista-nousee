@@ -34,13 +34,15 @@
   <script defer src="unusual.js?v=13"></script>
   <script defer src="challenge.js?v=14"></script>
   <script defer src="sync.js?v=29"></script>
-  <script defer src="workout.js?v=21"></script>
+  <script defer src="workout.js?v=22"></script>
   <script defer src="records.js?v=34"></script>
   <script defer src="periods.js?v=45"></script>
-  <script defer src="app.js?v=58"></script>
+  <script defer src="app.js?v=59"></script>
   <script defer src="badge-info.js?v=58"></script>
-  <script defer src="guide.js?v=22"></script>
+  <script defer src="guide.js?v=23"></script>
   <script defer src="care.js?v=45"></script>
+  <script defer src="technique.js?v=1"></script>
+  <script defer src="beginner.js?v=1"></script>
   <script defer src="history.js?v=47"></script>
 
   <!-- Ulkoasun värit Tailwind-luokkina: bg-ink, text-accent, bg-gold jne. Arvot ovat style.css- ja themes.css-tiedostoissa. -->
@@ -57,7 +59,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=52">
+  <link rel="stylesheet" href="style.css?v=53">
   <link rel="stylesheet" href="themes.css?v=46">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -92,7 +94,7 @@
           </aside>
 
           <!-- Vuoden kooste vuodenvaihteessa (year.js) -->
-          <section id="year-card" class="card" aria-labelledby="year-title" hidden>
+          <section id="year-card" class="card" data-full aria-labelledby="year-title" hidden>
             <div class="install">
               <span class="flame" aria-hidden="true">🎆</span>
               <div class="min-w-0 flex-1">
@@ -102,6 +104,22 @@
               <button type="button" id="year-close" class="icon-btn" aria-label="Piilota vuosikooste"><i data-lucide="x"></i></button>
             </div>
             <button type="button" id="year-open" class="btn-primary mt-4">Näytä vuoteni</button>
+          </section>
+
+          <!-- Neljä viikkoa yksinkertaista näkymää: näytetäänkö loputkin (beginner.js) -->
+          <section id="view-more" class="card" aria-labelledby="view-more-title" hidden>
+            <h2 id="view-more-title" class="card-title">Neljä viikkoa takana! 💪</h2>
+            <p class="mt-1 text-sm">Haluatko nähdä myös kaverit, merkit, haasteet ja vertailut?</p>
+            <button type="button" id="view-all" class="btn-primary mt-4">Näytä kaikki</button>
+            <button type="button" id="view-keep" class="btn-secondary mt-2">Jatka yksinkertaisella</button>
+          </section>
+
+          <!-- Ennen ensimmäistä treeniä pääkortin paikalla (beginner.js) -->
+          <section id="first-workout" class="rounded-2xl bg-hero p-5 text-white" aria-labelledby="first-workout-title" hidden>
+            <h1 id="first-workout-title" class="text-2xl font-extrabold tracking-tight">Ensimmäinen treeni</h1>
+            <p class="mt-2 text-white/70">Etsitään sinulle sopiva aloituspaino. Aloitat pelkällä tangolla.</p>
+            <button type="button" id="first-start" class="btn-primary mt-5"></button>
+            <p class="mt-1 text-center text-sm text-white/70">Tiedätkö jo painosi? <a href="#kirjaa" class="inline-flex min-h-11 items-center font-semibold text-white underline">Kirjaa itse</a></p>
           </section>
 
           <!-- Arvioitu maksimi nyt: viime viikkojen treeneistä laskettu taso. Alussa paras arvio (app.js). -->
@@ -129,11 +147,10 @@
                 <p id="current-lift" class="mt-1 text-sm text-white/70" hidden>Raskain nosto <strong class="whitespace-nowrap text-white"></strong></p>
               </div>
             </div>
-            <a href="#kirjaa" id="first-lift" class="btn-hero mt-5" hidden><i data-lucide="plus"></i>Kirjaa ensimmäinen treeni</a>
           </article>
 
           <!-- Kuluva viikko, kuukausi ja vuosi (periods.js) -->
-          <section id="periods" class="card" aria-labelledby="periods-title" hidden>
+          <section id="periods" class="card" data-full aria-labelledby="periods-title" hidden>
             <h2 id="periods-title" class="sr-only">Nostetut kilot</h2>
             <dl id="periods-list" class="periods"></dl>
           </section>
@@ -146,16 +163,26 @@
             <h2 id="next-day-title" class="text-sm font-medium text-muted">Seuraava hyvä penkkipäivä</h2>
             <p id="next-day-value" class="text-xl font-extrabold tracking-tight first-letter:uppercase"></p>
             <p id="next-day-text" class="mt-1 text-sm"></p>
-            <a href="#hall-of-fame" id="friends-today" class="badge-link mt-3" hidden><span id="friends-today-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></a>
-            <a href="#hall-of-fame" id="birthday-open" class="badge-link mt-3" hidden><span id="birthday-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></a>
-            <a href="#hall-of-fame" id="holiday-open" class="badge-link mt-3" hidden><span id="holiday-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></a>
-            <button type="button" id="suggest-open" class="badge-link mt-3 w-full text-left" hidden><span id="suggest-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></button>
-            <button type="button" id="care-open" class="badge-link mt-3 w-full text-left" hidden><span id="care-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></button>
-            <p class="mt-2 text-sm text-muted">Ehdotus tuntee vain tänne kirjatut treenit. Muu rinta- ja olkapäätreeni lisää levon tarvetta.</p>
+            <a href="#hall-of-fame" id="friends-today" class="badge-link mt-3" data-full hidden><span id="friends-today-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></a>
+            <a href="#hall-of-fame" id="birthday-open" class="badge-link mt-3" data-full hidden><span id="birthday-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></a>
+            <a href="#hall-of-fame" id="holiday-open" class="badge-link mt-3" data-full hidden><span id="holiday-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></a>
+            <button type="button" id="suggest-open" class="badge-link mt-3 w-full text-left" data-full hidden><span id="suggest-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></button>
+            <button type="button" id="care-open" class="badge-link mt-3 w-full text-left" data-full hidden><span id="care-text" class="min-w-0"></span><i data-lucide="chevron-right"></i></button>
+            <div class="simple-only">
+              <p id="next-workout" class="mt-3 text-xl font-extrabold tracking-tight" hidden></p>
+              <button type="button" id="next-start" class="btn-primary mt-4">Aloita treeni</button>
+            </div>
+            <p class="mt-2 text-sm text-muted" data-full>Ehdotus tuntee vain tänne kirjatut treenit. Muu rinta- ja olkapäätreeni lisää levon tarvetta.</p>
           </section>
 
+          <!-- Näin penkkaat (technique.js) -->
+          <button type="button" id="technique-card" class="card technique-card" data-technique hidden>
+            <span class="min-w-0"><strong class="card-title block">Näin penkkaat</strong><span class="mt-1 block text-sm">Neljä vaihetta kuvina ja ohjeet yksin treenaavalle.</span></span>
+            <i data-lucide="chevron-right"></i>
+          </button>
+
           <!-- Treeniputki ja merkit lyhyesti -->
-          <div id="tiles" class="grid grid-cols-2 gap-4" hidden>
+          <div id="tiles" class="grid grid-cols-2 gap-4" data-full hidden>
             <a href="#kehitys" class="card tile"><span class="text-sm text-muted">Treeniputki</span><strong id="tile-streak"></strong><span id="tile-streak-text" class="text-sm" hidden></span></a>
             <a href="#hall-of-fame" class="card tile">
               <span class="tile-label text-sm text-muted">Merkit<i data-lucide="chevron-right"></i></span>
@@ -214,7 +241,10 @@
                   <button type="button" data-step="1" aria-label="Lisää painoa 2,5 kg"><i data-lucide="plus"></i></button>
                 </div>
               </div>
-              <button type="button" id="plates-open" class="plates-link mx-auto">Levyt ja lämmittely<i data-lucide="chevron-right"></i></button>
+              <div class="flex flex-wrap justify-center gap-x-6">
+                <button type="button" id="plates-open" class="plates-link">Levyt ja lämmittely<i data-lucide="chevron-right"></i></button>
+                <button type="button" class="plates-link" data-technique>Näin penkkaat<i data-lucide="chevron-right"></i></button>
+              </div>
             </div>
 
             <div class="mt-4" data-stepper="reps">
@@ -319,7 +349,7 @@
           </section>
 
           <!-- Tiivistelmä Profiilin vertailusta. Linkki vie kaikkiin vertailuihin. -->
-          <section id="progress-compare" class="card" aria-labelledby="progress-compare-title" hidden>
+          <section id="progress-compare" class="card" data-full aria-labelledby="progress-compare-title" hidden>
             <h2 id="progress-compare-title" class="card-title">Vertailu suomalaisiin</h2>
             <p id="progress-compare-text" class="mt-1"></p>
             <p id="progress-compare-value" class="mt-2 text-4xl font-extrabold tracking-tight" hidden></p>
@@ -327,7 +357,7 @@
           </section>
 
           <!-- Treeniputki ja seuraava merkki -->
-          <section id="streak" class="card" aria-labelledby="streak-title" hidden>
+          <section id="streak" class="card" data-full aria-labelledby="streak-title" hidden>
             <div class="flex items-center gap-4">
               <span id="streak-flame" class="flame" aria-hidden="true">🔥</span>
               <div class="min-w-0">
@@ -399,6 +429,16 @@
     <!-- ============ PROFIILI ============ -->
     <section class="view" data-view="profiili" aria-label="Profiili" hidden>
       <div class="mx-auto grid max-w-2xl grid-cols-1 gap-4">
+        <!-- Yksinkertainen näkymä tai kaikki (beginner.js) -->
+        <section class="card" aria-labelledby="view-title">
+          <h2 id="view-title" class="card-title">Näkymä</h2>
+          <fieldset class="segmented mt-3">
+            <legend class="sr-only">Näkymä</legend>
+            <label><input type="radio" name="view" value="simple"><span>Yksinkertainen</span></label>
+            <label><input type="radio" name="view" value="all"><span>Kaikki</span></label>
+          </fieldset>
+          <p id="view-note" class="mt-3 text-sm text-muted"></p>
+        </section>
         <!-- Ulkoasun valinta. theme.js hoitaa vaihdon ja muistaa valinnan tällä laitteella. -->
         <section class="card" aria-labelledby="theme-title">
           <h2 id="theme-title" class="card-title">Ulkoasu</h2>
@@ -408,7 +448,7 @@
             <label><input type="radio" name="theme" value="raakarauta"><span class="theme-sample sample-rauta" aria-hidden="true"><b>100</b><i></i></span>Raakarauta</label>
           </div>
         </section>
-        <section class="card" aria-labelledby="rest-day-title">
+        <section class="card" data-full aria-labelledby="rest-day-title">
           <h2 id="rest-day-title" class="card-title">Lepopäivät</h2>
           <label class="check mt-2"><input id="care-on" type="checkbox"><span>Välipäivän huolto <span class="row-sub block">Näytä kevyet liikkeet treenittöminä päivinä</span></span></label>
         </section>
@@ -470,7 +510,7 @@
           <i data-lucide="chevron-right"></i>
         </button>
 
-        <section id="population-card" class="card" aria-labelledby="population-title" hidden>
+        <section id="population-card" class="card" data-full aria-labelledby="population-title" hidden>
           <h2 id="population-title" class="card-title">Vertailu suomalaisiin</h2>
           <p id="population-summary" class="mt-1"></p>
           <div id="population-result" class="mt-2" hidden>
@@ -482,7 +522,7 @@
           <p class="youth-note mt-3" hidden>Älä kokeile maksimia yksin. Alle 18-vuotiaan maksiminostoon tarvitaan osaava aikuinen valvomaan.</p>
         </section>
 
-        <section id="levels-card" class="card" aria-labelledby="levels-title" hidden>
+        <section id="levels-card" class="card" data-full aria-labelledby="levels-title" hidden>
           <h2 id="levels-title" class="card-title">Vertailu muihin nostajiin</h2>
           <fieldset id="levels-choice" class="segmented mt-3" hidden>
             <legend class="sr-only">Vertailuryhmä</legend>
@@ -498,7 +538,7 @@
           </div>
         </section>
 
-        <section class="card" aria-labelledby="compare-title">
+        <section class="card" data-full aria-labelledby="compare-title">
           <h2 id="compare-title" class="card-title">Vertailu kansainvälisiin kisanostajiin</h2>
           <fieldset id="compare-choice" class="segmented mt-3" hidden>
             <legend class="sr-only">Vertailuryhmä</legend>
@@ -553,8 +593,8 @@
     <a href="#treenit"><i data-lucide="dumbbell"></i>Treenit</a>
     <a href="#kehitys"><i data-lucide="trending-up"></i>Kehitys</a>
     <a href="#kirjaa" class="nav-add" aria-label="Kirjaa treeni"><i data-lucide="plus"></i></a>
-    <a href="#hall-of-fame"><i data-lucide="trophy"></i>Hall of Fame</a>
-    <a href="#kaverit"><i data-lucide="users"></i>Kaverit<span id="request-count" class="count" hidden></span></a>
+    <a href="#hall-of-fame" data-full><i data-lucide="trophy"></i>Hall of Fame</a>
+    <a href="#kaverit" class="nav-social"><i data-lucide="users"></i>Kaverit<span id="request-count" class="count" hidden></span></a>
   </nav>
 
   <!-- Lepoajastin (guide.js). Näkyy vain, kun se on valittu käyttöön ja sarja on juuri lisätty. -->
@@ -581,6 +621,76 @@
       <label><input type="radio" name="bar" value="15"><span>15 kg</span></label>
       <label><input type="radio" name="bar" value="10"><span>10 kg</span></label>
     </fieldset>
+  </dialog>
+
+  <!-- Kysymys ensimmäisellä avauksella (beginner.js) -->
+  <dialog id="start-dialog" class="page-dialog" tabindex="-1" aria-labelledby="start-title">
+    <form id="start-form">
+      <p class="wordmark text-xl font-extrabold tracking-tight">Penkistä Nousee</p>
+      <h1 id="start-title" class="mt-8 text-2xl font-extrabold tracking-tight">Miten haluat aloittaa?</h1>
+      <div class="mt-5 grid gap-3">
+        <label class="card start-choice"><input type="radio" name="start-view" value="simple" checked><span><strong class="block text-lg">Yksinkertainen näkymä</strong><span class="mt-1 block text-sm">Näet seuraavan treenin, kirjauksen ja kehityksesi. Neljän viikon päästä kysymme, haluatko nähdä loputkin.</span><span class="badge badge-quiet mt-2">Sopii aloittelijalle</span></span></label>
+        <label class="card start-choice"><input type="radio" name="start-view" value="all"><span><strong class="block text-lg">Kaikki näkyviin</strong><span class="mt-1 block text-sm">Mukana heti myös kaverit, merkit, haasteet ja vertailut.</span></span></label>
+      </div>
+      <p class="mt-4 text-sm text-muted">Voit vaihtaa milloin vain Profiilissa.</p>
+      <button type="submit" class="btn-primary mt-6">Jatka</button>
+      <button type="button" id="start-sign-in" class="plates-link mx-auto mt-3">Minulla on jo tili</button>
+    </form>
+  </dialog>
+
+  <!-- Ensimmäinen treeni. beginner.js täyttää. -->
+  <dialog id="first-dialog" class="page-dialog" tabindex="-1" aria-labelledby="first-title">
+    <div class="dialog-head">
+      <h2 id="first-title" class="text-xl font-extrabold tracking-tight">Ensimmäinen treeni</h2>
+      <button type="button" id="first-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
+    </div>
+    <div id="first-body" class="mt-2"></div>
+    <div class="mt-3 flex flex-wrap justify-center gap-x-6">
+      <button type="button" id="first-undo" class="plates-link" hidden>Peru edellinen vastaus</button>
+      <button type="button" id="first-technique" class="plates-link" data-technique>Näin penkkaat<i data-lucide="chevron-right"></i></button>
+    </div>
+  </dialog>
+
+  <!-- Näin penkkaat. technique.js täyttää vaiheet ja piirrokset. -->
+  <dialog id="technique-dialog" class="page-dialog" tabindex="-1" aria-labelledby="technique-title">
+    <div class="dialog-head">
+      <h2 id="technique-title" class="text-xl font-extrabold tracking-tight">Näin penkkaat</h2>
+      <button type="button" id="technique-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
+    </div>
+    <fieldset class="segmented mt-2">
+      <legend class="sr-only">Ohjeen osa</legend>
+      <label><input type="radio" name="technique" value="form" checked><span>Tekniikka</span></label>
+      <label><input type="radio" name="technique" value="safety"><span>Turvallisuus</span></label>
+    </fieldset>
+    <div id="technique-form">
+      <ol id="technique-steps" class="mt-5 grid gap-5"></ol>
+      <section class="card mt-5" aria-labelledby="mistakes-title">
+        <h3 id="mistakes-title" class="card-title">Tavallisimmat virheet</h3>
+        <ul id="technique-mistakes" class="mt-1"></ul>
+      </section>
+    </div>
+    <div id="technique-safety" hidden>
+      <h3 class="card-title mt-5">Kun penkkaat yksin</h3>
+      <p class="mt-1 text-sm">Käytä telinettä, jossa on turvaraudat. Säädä ne hieman rinnan alapuolelle ja kokeile korkeus pelkällä tangolla.</p>
+      <div id="technique-pins"></div>
+      <ul class="mt-2">
+        <li class="row">Ei turvarautoja? Pyydä varmistaja tai penkkaa käsipainoilla.</li>
+        <li class="row">Lopeta sarja, kun jaksaisit vielä 2–3 toistoa.</li>
+      </ul>
+      <section class="card reminder mt-4" aria-labelledby="stuck-title">
+        <i data-lucide="triangle-alert"></i>
+        <div class="min-w-0">
+          <h3 id="stuck-title" class="font-bold">Jos tanko jää rinnalle</h3>
+          <ol class="mt-1 grid gap-2 text-sm">
+            <li><strong>1. Huuda heti apua.</strong></li>
+            <li><strong>2. Turvaraudat:</strong> paina selkä penkkiin, laske tanko raudoille ja liu’u pois alta.</li>
+            <li><strong>3. Ei rautoja eikä apua:</strong> kallista tankoa, jotta levyt putoavat toisesta päästä. Varo, toinen pää heilahtaa. Tämä on hätäkeino ja onnistuu vain ilman lukkoja.</li>
+          </ol>
+        </div>
+      </section>
+      <div id="technique-tilt"></div>
+      <p class="care-warning mt-4">Alle 18-vuotias: pyydä osaava aikuinen valvomaan.</p>
+    </div>
   </dialog>
 
   <!-- Välipäivän huolto. care.js täyttää. -->
@@ -757,7 +867,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="vendor/supabase-2.121.0.js"></script>
   <script defer src="vendor/qrcode-generator-2.0.4.js"></script>
-  <script defer src="social.js?v=53"></script>
+  <script defer src="social.js?v=54"></script>
 
   <!-- Vuoden kooste ja jaettavat kuvat. Ladataan app.js:n jälkeen. -->
   <script defer src="year.js?v=42"></script>
