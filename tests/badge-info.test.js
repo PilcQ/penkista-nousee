@@ -39,3 +39,17 @@ test('oma tilanne ja seuraava mahdollisuus', () => {
   assert.equal(status('independence', 'holiday', '2026-12-05', 1, '2026-12-25'), 'Saatu 5.12.2026. Seuraava mahdollisuus: 4.–8.12.2027.');
   assert.equal(status('newyear', 'holiday', null, 0, '2026-12-25'), 'Et ole vielä saanut tätä. Seuraava mahdollisuus: 30.12.–3.1.2027.');
 });
+
+test('kilomerkin tilanne kertoo, milloin sen voi saada uudelleen', () => {
+  const status = (badge) => badgeStatus({ id: 'car', kind: 'total', period: 'quarter', target: 1500, nextFrom: null, ...badge }, '2026-12-25').replace(/\s/g, ' ');
+  assert.equal(status({ date: '2026-10-05', count: 2, value: 9000, nextFrom: '2027-01-01' }), 'Saatu 2 kertaa, viimeksi 5.10.2026. Seuraava mahdollisuus: 1.1.2027 alkaen.');
+  assert.equal(status({ date: '2026-09-23', count: 1, value: 300.5 }), 'Saatu 23.9.2026. Tässä kvartaalissa koossa 300,5 kg, puuttuu 1 199,5 kg.');
+  assert.equal(status({ id: 'truck', period: undefined, target: 76000, date: null, count: 0, value: 64010 }), 'Et ole vielä saanut tätä. Koossa 64 010 kg, puuttuu 11 990 kg.');
+  assert.equal(status({ id: 'truck', period: undefined, target: 76000, date: '2026-12-01', count: 1, value: 1000 }), 'Saatu 1.12.2026. Seuraavaan koossa 1 000 kg, puuttuu 75 000 kg.');
+});
+
+test('kilomerkin selitys kertoo, miten usein sen voi saada', () => {
+  for (const { id, kind, period } of BADGES) {
+    if (kind === 'total') assert.match(BADGE_INFO[id].how, period === 'quarter' ? /kerran kvartaalissa/ : /uudelleen aina/, id);
+  }
+});

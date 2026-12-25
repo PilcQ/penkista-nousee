@@ -350,7 +350,7 @@ const getBadges = (start = firstUseDay()) => badgeProgress(sortedSessions()
     morning: s.morning ?? morningStart(s.date, s.createdAt) === true,
     holidays: holidaysOn(s.date),
     birthday: birthdayYears(start, s.date),
-  })));
+  })), toIsoDate());
 
 /** Raskaimman noston päivä ja parannus edelliseen ennätykseen kiloina (null, jos ennätys on ensimmäinen). */
 function getRecordInfo() {
@@ -639,25 +639,25 @@ function renderBadges() {
   const count = `${badges.filter((b) => b.date !== null).length}/${badges.length}`;
   $('#badges-count').textContent = count;
   $('#tile-badges').textContent = count;
-  // Juhlapyhän merkin alla on juhlan päivä. Treenin päivä on merkin selityksessä.
+  // Juhlapyhän merkin alla on juhlan päivä ja uudelleen saatavan kilomerkin alla seuraava mahdollisuus. Treenin päivä on merkin selityksessä.
   const list = (shown) => shown.map((badge) => badgeButton(badge,
     badge.date !== null && badge.kind === 'holiday' ? `<span class="sr-only">Saatu, juhlan päivä </span>${formatDate(holidayDay(badge.id, badge.date))}`
+      : badge.nextFrom ? `<span class="sr-only">Saatu. </span>Seuraava ${holidaySpan({ from: badge.nextFrom, to: badge.nextFrom })} alkaen`
+      : badge.date !== null && badge.kind === 'total' ? `<span class="sr-only">Saatu. </span>Seuraavaan ${badgeMissing(badge)}`
       : badge.date !== null ? `<span class="sr-only">Saatu </span>${formatDate(badge.date)}`
       : badge.hint ? badge.hint
       : badge.kind === 'holiday' || badge.kind === 'theme' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
       : badge.kind === 'birthday' ? birthdayInfo()
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
-  // Aamuvirkku ja Penkkisynttärit viimeisinä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
+  // Neljä kilomerkkiä, Aamuvirkku ja Penkkisynttärit viimeisinä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
   const ofKind = (kind) => badges.filter((b) => b.kind === kind);
   const restoreInfo = window.keepBadgeInfo?.();   // avoin selitys jää auki
-  $('#badges').innerHTML = list([...badges.filter((b) => !['morning', 'birthday', 'holiday', 'theme'].includes(b.kind)), ...ofKind('morning'), ...ofKind('birthday')]);
+  $('#badges').innerHTML = list([...badges.filter((b) => !['total', 'morning', 'birthday', 'holiday', 'theme'].includes(b.kind)), ...ofKind('total'), ...ofKind('morning'), ...ofKind('birthday')]);
   $('#holiday-badges').innerHTML = list(ofKind('holiday'));
   $('#theme-badges').innerHTML = list(ofKind('theme'));
   restoreInfo?.();
 
-  // Lähimpänä oleva merkki. Painorajaa ei tarjota tavoitteeksi, jottei se houkuttele kokeilemaan maksimia.
-  const next = badges.filter((b) => b.date === null && (b.kind === 'streak' || b.kind === 'total'))
-    .sort((a, b) => b.value / b.target - a.value / a.target)[0];
+  const next = nextBadge(badges);
   $('#badge-next').textContent = next ? `Merkit ${count}. Seuraavaksi ${next.emoji} ${next.name}, puuttuu ${badgeMissing(next)}` : `Merkit ${count}`;
   renderBadgeTile(badges, next);
   renderStats(badges);
