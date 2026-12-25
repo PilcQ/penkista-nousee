@@ -76,7 +76,7 @@ Kuvissa on esimerkkitietoja.
 - "Kova väite 🤔": jos arvioitu maksimi ylittää raakapenkin maailmanennätyksen yli 10 prosentilla, tulos näkyy vain nostajalle itselleen. Muille näytetään paras mahdollinen tulos. Raja tarkentuu sukupuolen ja oman painon mukaan, jos ne on annettu, ja yleisraja on myös tietokannassa.
 - Hall of Fame kavereista, jossa näkyy, onko nosto vahvistettu, ja toinen kaikista käyttäjistä, jossa on vain kaverin vahvistamia nostoja.
 - Kuukauden kaverihaaste: eniten prosentteina kehittynyt voittaa. Arvioitua maksimia verrataan edellisten 3 kuukauden parhaaseen, ja kehitys on enintään 30 %. Myös edellisen kuukauden voittaja näkyy. Kehitys näkyy vain kavereille, jotka saavat nähdä arvioidun maksimin.
-- Tsempit 🔥 💪 👏 kaverin raskaimmalle nostolle. Saaja näkee ne Kaverit-välilehdellä.
+- Tsempit 🔥 Kova!, 💪 Vahva! ja 👏 Hienoa! kaverin raskaimmalle nostolle. Saaja näkee ne Kaverit-välilehden yläreunassa ja ilmoituksena.
 - Sovelluksen tallennus puhelimen aloitusnäytölle: kortti Treenit-välilehdellä ensimmäisen treenin jälkeen ja rivi Profiilissa. Androidissa painike avaa asennuksen, jos selain tarjoaa sen, muuten ohjeen. iPhonessa näytetään ohje. Tallennetulla sovelluksella on iPhonessa oma muisti, joten selaimessa kirjatut treenit pitää siirtää siihen.
 - Kolme ulkoasua: Kirkas (oletus), Neonyö ja Raakarauta. Valinta on Profiilissa ja koskee vain kyseistä laitetta.
 - Jokaisen välilehden lopussa linkit: [Kulppa Labs](https://www.kulppalabs.fi/), [PilcQ](https://github.com/PilcQ) ja [Buy Me a Coffee](https://buymeacoffee.com/pilcq).
