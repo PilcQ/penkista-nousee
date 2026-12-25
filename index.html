@@ -37,7 +37,7 @@
   <script defer src="workout.js?v=22"></script>
   <script defer src="records.js?v=34"></script>
   <script defer src="periods.js?v=45"></script>
-  <script defer src="app.js?v=63"></script>
+  <script defer src="app.js?v=64"></script>
   <script defer src="badge-info.js?v=62"></script>
   <script defer src="guide.js?v=23"></script>
   <script defer src="care.js?v=45"></script>
@@ -59,7 +59,7 @@
     }
   </style>
   <!-- Kasvata v-numeroa tässä sekä muuttuneiden js-tiedostojen riveillä, kun muutat tiedostoja: selain hakee silloin uudet versiot heti. -->
-  <link rel="stylesheet" href="style.css?v=54">
+  <link rel="stylesheet" href="style.css?v=55">
   <link rel="stylesheet" href="themes.css?v=46">
 </head>
 <body class="bg-canvas font-sans text-ink antialiased">
@@ -420,6 +420,7 @@
         <section class="card" aria-labelledby="hof-everyone-title">
           <h2 id="hof-everyone-title" class="card-title">Kaikki käyttäjät</h2>
           <p class="mt-1 text-sm text-muted">Vain kaverin vahvistamat nostot. Pääset listalle, kun valitset profiilissa penkkimaksimin näkyvyydeksi Kaikki. Arvio ja merkit näkyvät, jos nostaja on valinnut niillekin Kaikki.</p>
+          <p id="hof-everyone-add" class="mt-1 text-sm text-muted" hidden>Tuttu listalla? Napauta sinistä nimeä, niin voit lisätä hänet kaveriksi.</p>
           <ol id="hof-everyone" class="mt-2"></ol>
         </section>
       </div>
@@ -868,6 +869,22 @@
     <form method="dialog" class="mt-5"><button class="btn-primary">Selvä</button></form>
   </dialog>
 
+  <!-- Kaveripyynnön tervehdys. social.js täyttää tekstit. -->
+  <dialog id="request-dialog" class="dialog edit-dialog" tabindex="-1" aria-labelledby="request-title">
+    <div class="dialog-head">
+      <h2 id="request-title" class="card-title min-w-0 break-words"></h2>
+      <button type="button" id="request-close" class="icon-btn" aria-label="Sulje"><i data-lucide="x"></i></button>
+    </div>
+    <form method="dialog">
+      <fieldset>
+        <legend class="mt-2 font-semibold">Valitse tervehdys</legend>
+        <div id="request-greetings" class="greetings"></div>
+      </fieldset>
+      <p id="request-info" class="mt-3 text-sm text-muted"></p>
+      <button value="send" class="btn-primary mt-4">Lähetä kaveripyyntö</button>
+    </form>
+  </dialog>
+
   <!-- Tilin ja kavereiden varmistukset. social.js täyttää tekstit. -->
   <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
     <h2 id="confirm-title" class="card-title"></h2>
@@ -887,7 +904,7 @@
   <!-- Tilit ja kaverit. Ladataan app.js:n jälkeen. -->
   <script defer src="vendor/supabase-2.121.0.js"></script>
   <script defer src="vendor/qrcode-generator-2.0.4.js"></script>
-  <script defer src="social.js?v=56"></script>
+  <script defer src="social.js?v=57"></script>
 
   <!-- Vuoden kooste ja jaettavat kuvat. Ladataan app.js:n jälkeen. -->
   <script defer src="year.js?v=42"></script>

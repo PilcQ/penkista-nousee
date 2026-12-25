@@ -1161,7 +1161,7 @@ const DEMO_FRIENDS = [
 const HIDDEN_NAME = 'Nimetön nostaja';
 
 // Tiedot palvelimelta. social.js päivittää ne kutsumalla setSocial-funktiota.
-let social = { friends: [], everyone: null, confirmed: null, declined: null, confirmCount: 0, awards: null, friendsToday: 0, maxHidden: false, privateDetails: null };   // everyone on null, kun ei ole kirjauduttu
+let social = { friends: [], everyone: null, confirmed: null, declined: null, confirmCount: 0, awards: null, friendsToday: 0, maxHidden: false, privateDetails: null, relationHtml: null };   // everyone on null, kun ei ole kirjauduttu
 
 function setSocial(next) {
   social = next;
@@ -1203,11 +1203,11 @@ function drawHofList(list, html) {
 const HOF_BADGES = 3;   // montako merkkiä näkyy rivillä ennen napautusta
 
 /** Rivi listalla. Arvio ja merkit puuttuvat, jos nostaja ei näytä niitä. */
-const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} kg`, max = null, badges = [], key = '' }, i) => `
+const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} kg`, max = null, badges = [], key = '', add = '' }, i) => `
   <li class="row${badges.length > 0 ? ' row-with-badges' : ''}">
     <span class="medal medal-${rank ?? i + 1}" aria-label="Sija ${rank ?? i + 1}">${rank ?? i + 1}</span>
     <div class="row-main">
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><p class="font-semibold">${name}</p>${status}</div>
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">${add ? `<details class="hof-add" data-id="lisaa-${escapeHtml(key)}"><summary class="font-semibold">${name}</summary><div class="flex flex-wrap items-center">${add}</div></details>` : `<p class="font-semibold">${name}</p>`}${status}</div>
     </div>
     <div class="text-right">
       <p class="row-value text-lg">${value}</p>
@@ -1215,6 +1215,9 @@ const hofRow = ({ name, lift, status = '', rank, value = `${formatPlain(lift)} k
     </div>
     ${badgeDetails(badges, { key, shown: topBadges(badges, HOF_BADGES), type: 'hof-badges' })}
   </li>`;
+
+/** Listalla näkyvä käyttäjä, jonka saa löytää ja joka ei ole vielä kaveri. Muilta palvelin jättää tunnisteen pois. */
+const canAdd = (e) => Boolean(e.id) && e.relation !== 'friend';
 
 function renderHallOfFame() {
   const own = getSharedRecord(sessionWeight).best;
@@ -1241,8 +1244,11 @@ function renderHallOfFame() {
   drawHofList($('#hof-everyone'), social.everyone === null
     ? '<li class="row row-sub"><p>Lista näkyy, kun olet <a href="#kaverit" class="font-semibold text-accent-dark underline">kirjautunut</a>.</p></li>'
     : social.everyone.map((e) => ({ name: e.is_me ? 'Sinä' : escapeHtml(e.nickname ?? HIDDEN_NAME), lift: e.lift,
-      max: e.max ?? null, badges: badgesFromCodes(e.badges), key: e.is_me ? 'me' : `${e.nickname} ${e.lift}` })).map(hofRow).join('') + ownHint
+      max: e.max ?? null, badges: badgesFromCodes(e.badges), key: e.is_me ? 'me' : e.id ?? `${e.nickname} ${e.lift}`,
+      add: canAdd(e) ? social.relationHtml(e) : '' })).map(hofRow).join('') + ownHint
       || '<li class="row row-sub">Listalla ei ole vielä ketään. Ole ensimmäinen!</li>');
+
+  $('#hof-everyone-add').hidden = !social.everyone?.some(canAdd);
 
   const latest = sortedSessions().pop();
   $('#own-latest').innerHTML = latest ? `
