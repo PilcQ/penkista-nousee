@@ -499,7 +499,7 @@ function renderHoliday(today, nextDay) {
   if (holiday === null) return;
   const last = parseIsoDate(holiday.to).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
   const when = holiday.to !== today ? `viimeistään\u00a0${last}` : holiday.from === today ? 'tänään' : 'vielä tänään';
-  $('#holiday-text').textContent = holiday.from > today ? `${holiday.emoji} Huomenna ${holiday.name}` : `${holiday.emoji} ${holiday.name}: treenaa ${when}`;
+  $('#holiday-text').textContent = holiday.from > today ? `${holiday.emoji} Huomenna merkki: ${holiday.name}` : `${holiday.emoji} Merkki ${holiday.name}: treenaa ${when}`;
 }
 
 /** Synttäriviikolla rivi Penkkisynttäreistä, kunnes merkki on saatu (badges.js). Näkyy myös juhlapyhän rivin kanssa. */

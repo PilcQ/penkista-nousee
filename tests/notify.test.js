@@ -44,7 +44,10 @@ test('ilmoitus näytetään myös rikkinäisestä viestistä, ja se avaa vain om
 });
 
 test('merkkipäivät ovat palvelimella samat kuin sovelluksessa', () => {
-  const sql = read('supabase/migrations/20261224224213_penkki_push.sql');
+  // Voimassa on uusin migraatio, joka luo funktion badge_days.
+  const folder = path.join(__dirname, '..', 'supabase/migrations');
+  const latest = fs.readdirSync(folder).sort().filter((file) => read(`supabase/migrations/${file}`).includes('function penkki.badge_days')).pop();
+  const sql = read(`supabase/migrations/${latest}`);
   const days = BADGES.filter((b) => b.kind === 'holiday' || b.kind === 'theme');
   assert.equal([...sql.matchAll(/^    \('[^']+', '[^']+', (make_date|easter|midsummer)/gm)].length, days.length);
   for (const { id, name, emoji } of days) {
