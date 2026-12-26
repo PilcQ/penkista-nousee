@@ -1243,6 +1243,7 @@
   }
 
   window.syncAccount = syncAccount;
+  window.hasSocialDraft = () => picks !== null || friendCode !== null;   // update.js
   start().catch((error) => {
     console.error('Tilien käynnistys epäonnistui', error);
     const status = $('#social-status');   // puuttuu, jos kaverit ehdittiin jo näyttää

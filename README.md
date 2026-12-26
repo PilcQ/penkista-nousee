@@ -105,6 +105,8 @@ Kuvissa on esimerkkitietoja.
 
 Jokainen muutos `main`-haaraan päivittää sivun automaattisesti. Build-vaihetta ei ole.
 
+Auki jäänyt sovellus vaihtaa uuteen versioon itse, kun siihen palataan (`update.js`). Uuden version tunnistaa tiedostojen v-numeroista, joten kasvata muuttuneen tiedoston numeroa `index.html`:ssä. Jos muutat vain `index.html`:ää, kasvata `update.js`:n numeroa. Päivitys odottaa, jos treeni on kesken, ikkuna on auki tai jokin syöte on tallentamatta.
+
 ## Tietojen säilyminen
 
 Ilman kirjautumista treenit ovat vain sen selaimen `localStorage`-muistissa, jossa ne on kirjattu.
@@ -126,6 +128,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `sw.js` | Käyttö ilman verkkoa. Tiedostoluettelo luetaan `index.html`:stä |
 | `vendor/` | Kirjastot ja fontit lisensseineen. Versio on tiedoston nimessä |
 | `social.js` | Tilit, kutsulinkit ja kaverit |
+| `update.js` | Auki jääneen sovelluksen päivitys, säädettävät arvot tiedoston alussa |
 | `users.js` | Käyttäjämäärä sivun alareunassa |
 | `tietosuoja.html` | Tietosuojaseloste |
 | `style.css` | Komponenttien tyylit |
