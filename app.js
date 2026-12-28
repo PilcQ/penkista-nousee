@@ -1297,9 +1297,22 @@ function renderHallOfFame() {
 
   const latest = sortedSessions().pop();
   $('#own-latest').innerHTML = latest ? `
-    <p class="text-3xl font-extrabold tracking-tight">${formatKg(sessionMax(latest))} kg</p>
-    <p class="row-sub">Arvioitu maksimi: ${setLabel(bestSet(latest.sets))}, ${formatDate(latest.date)}</p>${isImpossible(latest) ? claimHtml : ''}`
+    <p class="row-sub">Treeni ${formatDate(latest.date)}</p>
+    ${latestRows(latest)}${isImpossible(latest) ? claimHtml : ''}`
     : '<p class="row-sub">Et ole vielä tallentanut nostoja. <a href="#kirjaa" class="font-semibold text-accent-dark underline">Lisää ensimmäinen nosto</a></p>';
+}
+
+/** Uusimman treenin arviot ja raskain nosto samoilla nimillä kuin Ennätykset-kortissa. */
+function latestRows(session) {
+  const whole = wholeMax(session);
+  const row = (title, basis, value) => `
+    <div class="row">
+      <div class="row-main"><h2 class="font-semibold">${title}</h2><p class="row-sub">${basis}</p></div>
+      <p class="record-value">${value} kg</p>
+    </div>`;
+  return row('Arvioitu maksimi', setLabel(bestSet(session.sets)), formatKg(sessionMax(session)))
+    + (whole === null ? '' : row('Arvio koko treenistä', `${session.sets.length} sarjaa`, `<span class="row-sub font-normal">noin</span> ${Math.round(whole)}`))
+    + row('Raskain nosto', repsLabel(heaviestSet(session.sets).reps), formatPlain(sessionWeight(session)));
 }
 
 /* ---------- Kuukauden kaverihaaste (challenge.js) ---------- */
