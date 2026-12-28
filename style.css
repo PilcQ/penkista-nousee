@@ -661,7 +661,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .tile-badge + .tile-badge { margin-left: -6px; }
 .tile-badge:nth-child(1) { z-index: 3; }
 .tile-badge:nth-child(2) { z-index: 2; }
-.row-awards { flex: 0 0 100%; }   /* oma rivi treenin tietojen alla */
+.row-awards { flex: 0 0 100%; }   /* arviot ja merkit omilla riveillään treenin tietojen alla */
 .row-badges { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; min-height: 44px; padding: .25rem 0; }
 .stats-badges { flex-wrap: wrap; row-gap: .25rem; }
 .stats-badges .row-badges { gap: .5rem; }

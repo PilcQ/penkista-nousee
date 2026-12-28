@@ -27,6 +27,7 @@ Kuvissa on esimerkkitietoja.
 ## Ominaisuudet
 
 - Arvioitu maksimi Epleyn kaavalla: `paino × (1 + toistot / 30)`. Yhdellä toistolla se on nostettu paino.
+- Koko treenistä arvioitu maksimi treenilistassa: karkea arvio, joka huomioi aiempien sarjojen väsymyksen. Se on oma likiarvo eikä tutkittu kaava. Laskussa ovat sarjat raskaimpaan painoon asti, tauoksi oletetaan 3 minuuttia, ja korjaus on enintään 10 %. Ennätykset, merkit, ennuste, vertailut ja Hall of Fame käyttävät vain parasta sarjaa.
 - Uudelta käyttäjältä kysytään ensimmäisellä avauksella, haluaako hän yksinkertaisen näkymän vai kaiken näkyviin. Yksinkertaisessa näkyvät seuraava treeni, kirjaus ja kehitys. Neljän viikon päästä ensimmäisestä treenistä sovellus kysyy, näytetäänkö loputkin, eikä vaihda näkymää itse. Kaverit-välilehti näkyy aina, jos käyttäjällä on tili tai kaverin kutsu. Valinta on laitekohtainen ja vaihdettavissa Profiilin kohdasta Näkymä. Käyttäjältä, jolla on jo treenejä, ei kysytä mitään.
 - Ensimmäinen treeni: ohjattu aloituspainon haku. Tehdään 8 toistoa pelkällä tangolla (20, 15 tai 10 kg) ja lisätään 5 kg, 40 kilosta alkaen 10 kg, kunnes sarjan jälkeen jaksaisi vielä 2–3 toistoa. Sitten tehdään vielä 2 sarjaa samalla painolla. Seuraavat ehdotukset jatkavat tästä painosta: 3 × 8 toistoa, ja 2,5 kg lisää hyvältä tuntuneen treenin jälkeen. Yli 18-vuotias siirtyy tavalliseen treeniehdotukseen 12 treenipäivän jälkeen.
 - Näin penkkaat: tekniikan neljä vaihetta piirroksina, tavallisimmat virheet, turvallinen penkkaus yksin ja mitä tehdä, jos tanko jää rinnalle. Ohje aukeaa Profiilista ja kirjauslomakkeelta, ja ennestään treenanneille siitä kertoo kerran etusivun kortti. Lähteet ovat `technique.js`-tiedostossa.
@@ -154,6 +155,7 @@ Ilman tiliä: iPhonen Safari voi poistaa sivuston tiedot, jos sivulla ei käydä
 | `year.js` | Penkkivuosi: vuoden luvut, tekstit ja kuvan sisältö |
 | `challenge.js` | Kuukauden kaverihaasteen laskenta, säädettävät arvot tiedoston alussa |
 | `trend.js` | Tämänhetkisen arvioidun maksimin ja ennusteen laskenta, säädettävät arvot tiedoston alussa |
+| `fatigue.js` | Koko treenistä arvioitu maksimi, säädettävät arvot ja lähteet tiedoston alussa |
 | `tests/` | Laskennan testit: `node --test` |
 | `app.js` | Laskenta, tallennus ja näkymät |
 | `install.js` | Sovelluksen tallennus aloitusnäytölle, testit: `node --test` |
