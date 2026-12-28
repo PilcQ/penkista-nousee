@@ -10,7 +10,9 @@ Penkkipunnerruksen treenipäiväkirja selaimeen. Kirjaa paino ja toistot, niin s
 <img src="kuvat/nain-penkkaat.png" width="300" alt="Näin penkkaat: tekniikan vaiheet piirroksina, asento, ote ja lasku rinnan keskelle">
 <img src="kuvat/ensimmainen-treeni.png" width="300" alt="Ensimmäinen treeni: 30 kg, 8 toistoa ja kysymys, tuntuiko sarja kevyeltä, sopivalta vai liian raskaalta">
 <img src="kuvat/kehityskayra.png" width="358" alt="Kehityskäyrä: arvioitu maksimi, raskain nosto, ansaitut merkit ja katkoviivalla ennuste tavoitteeseen">
-<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, yhteiset treenipäivät, Aamuvirkku, Penkkisynttärit, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
+<img src="kuvat/treenilista.png" width="358" alt="Tallennetut treenit: sarjat, arvio parhaasta sarjasta ja koko treenistä, uudet ennätykset ja ansaitut merkit">
+<img src="kuvat/ennatykset.png" width="358" alt="Ennätykset: arvioitu maksimi, arvio koko treenistä ja raskain nosto päivineen">
+<img src="kuvat/merkit.png" width="358" alt="Omat merkit: painot, kehitys, treeniputket, nostetut kilot, välipäivän huollot, aerobinen, kaverit, vahvistukset, yhteiset treenipäivät, Aamuvirkku, Penkkisynttärit, Sisupussi, juhlapyhät ja teemapäivät. Numero merkin kulmassa kertoo kerrat.">
 <img src="kuvat/merkin-selitys.png" width="358" alt="Vappupumppi-merkin selitys: mitä vappu tarkoittaa, miten merkin saa ja seuraava mahdollisuus">
 <img src="kuvat/vertailu.png" width="358" alt="Vertailu muihin nostajiin: arvioitu maksimi 108 kg on enemmän kuin noin 90 prosentilla samanpainoisista salikävijöistä. Lähde: GymStreak 2026, CC BY 4.0">
 <img src="kuvat/yhteenveto.png" width="358" alt="Profiilin Yhteenveto: maksimit, nostetut kilot, treenit, välipäivän huollot, aerobiset, taso, ansaitut merkit ja painike Jaa yhteenveto kuvana">
