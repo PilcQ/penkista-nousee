@@ -20,6 +20,10 @@
 
    Aamuvirkun saa jokaisesta päivästä, jona treeni on aloitettu ennen klo 10. Saman päivän treenit ovat yksi käynti.
 
+   Sisupussin saa kerran: treenistä, jossa koko treenistä arvioitu maksimi (fatigue.js) on vähintään 5 % suurempi kuin
+   parhaasta sarjasta arvioitu. Pelkkä 5 % täyttyisi jo kolmella kevyellä samanlaisella sarjalla, joten parhaan sarjan
+   on oltava myös vähintään 95 % aiempien treenipäivien parhaasta (GRIT_SHARE). Vain kerran, jottei se houkuttele väsyttämään itseään joka treenissä.
+
    Juhlapyhän merkin saa yhdestä treenistä juhlan aikaan (HOLIDAYS), kerran kussakin juhlassa.
    Uusivuosi on yksi juhla, vaikka sen väli (30.12.–3.1.) ylittää vuodenvaihteen.
    Teemapäivän merkin saa samoin, mutta vain oikeana päivänä.
@@ -29,12 +33,14 @@
 
    Syöte on lista treeneistä vanhimmasta uusimpaan:
      { id: treenin tunniste, date: 'VVVV-KK-PP', week: viikon järjestysnumero, max: paras 1RM, total: nostetut kilot,
-       bodyWeight: oma paino tai null, morning: true, jos treeni alkoi ennen klo 10, holidays: treenin päivän juhlat (holidaysOn),
+       bodyWeight: oma paino tai null, whole: koko treenistä arvioitu maksimi tai null,
+       morning: true, jos treeni alkoi ennen klo 10, holidays: treenin päivän juhlat (holidaysOn),
        birthday: täyttyneet vuodet, jos treeni on synttäriviikolla, muuten null (birthdayYears) } */
 
 const BADGES = [
   { id: 'morning', kind: 'morning', target: 1, emoji: '🐦', name: 'Aamuvirkku', hint: 'Treenin alku ennen klo\u00a010' },
   { id: 'birthday', kind: 'birthday', target: 1, emoji: '🎂', name: 'Penkki\u00adsynttärit' },
+  { id: 'grit', kind: 'grit', target: 5, emoji: '🔋', name: 'Sisupussi', hint: 'Jaksa kovaa vielä väsyneenä' },
   { id: 'kg40', kind: 'weight', target: 40, emoji: '🥉', name: '40 kg' },
   { id: 'kg60', kind: 'weight', target: 60, emoji: '🥈', name: '60 kg' },
   { id: 'kg80', kind: 'weight', target: 80, emoji: '🥇', name: '80 kg' },
@@ -239,6 +245,8 @@ function quarterStart(date, ahead = 0) {
 
 const SPOTTER_SHARE = 0.9;   // raskas nosto: vähintään 90 % omasta maksimista, noin 3 toiston paino
 
+const GRIT_SHARE = 0.95;     // Sisupussi: paras sarja vähintään näin lähellä aiempien päivien parasta
+
 /** Peräkkäiset treeniviikot. `current` on 0, kun viime viikko jäi väliin: kesken oleva viikko ei vielä katkaise putkea. */
 function weekStreak(weeks, thisWeek) {
   const sorted = [...new Set(weeks)].filter((week) => week <= thisWeek).sort((a, b) => a - b);
@@ -258,13 +266,15 @@ function weekStreak(weeks, thisWeek) {
     nextFrom: päivä, josta alkaen merkin voi saada uudelleen, jos se on jo saatu tässä kvartaalissa, muuten null }.
     Kilomerkeissä value on kilot kohti seuraavaa merkkiä: `today`-päivän kvartaalin kilot, tai rekassa edellisen merkin jälkeiset. */
 function badgeProgress(sessions, today = sessions.at(-1)?.date) {
-  const now = { weight: 0, body: null, streak: 0, total: 0, morning: 0, holiday: 0, theme: 0, birthday: 0 };
+  const now = { grit: 0, weight: 0, body: null, streak: 0, total: 0, morning: 0, holiday: 0, theme: 0, birthday: 0 };
   const earned = Object.fromEntries(BADGES.map((b) => [b.id, []]));   // treenit, joista merkki tuli
   const base = {};   // kehitysmerkin lähtötaso: ensimmäinen treenipäivä tai tulos, jolla merkki viimeksi tuli
   let quarter = null;   // käsiteltävän treenin kvartaali ja sen kilot
   let quarterTotal = 0;
   const value = ({ id, kind }) => (kind === 'growth' ? (base[id] ? (now.weight / base[id] - 1) * 100 : 0) : now[kind]);
   let first = null;   // ensimmäisen treenipäivän paras: siihen kehitystä verrataan
+  let earlier = null;   // aiempien treenipäivien paras
+  let day = null;
   let run = 0;
   let week = null;
   for (const session of sessions) {
@@ -274,9 +284,14 @@ function badgeProgress(sessions, today = sessions.at(-1)?.date) {
       run = week !== null && session.week === week + 1 ? run + 1 : 1;
       week = session.week;
     }
+    if (session.date !== day) {
+      if (day !== null) earlier = now.weight;
+      day = session.date;
+    }
     now.weight = Math.max(now.weight, session.max);
     now.streak = Math.max(now.streak, run);
     now.total += session.total;
+    if (session.whole && earlier !== null && session.max >= GRIT_SHARE * earlier - 1e-9) now.grit = Math.max(now.grit, (session.whole / session.max - 1) * 100);
     const start = quarterStart(session.date);
     quarterTotal = (start === quarter ? quarterTotal : 0) + session.total;
     quarter = start;
@@ -375,7 +390,9 @@ function lastDayText(day, today) {
 }
 
 /** Merkit kavereille lähetettävänä listana: kg40, tai growth10x3, jos merkin on saanut monesti. Jokaisesta lähtee
-    yksi tunniste, koska palvelin ottaa niitä enintään 50. Oman painon merkistä voisi päätellä painon, joten sitä ei jaeta. */
+    yksi tunniste, koska palvelin ottaa niitä enintään 50.
+    Raja on nyt täynnä: ennen seuraavaa merkkiä nosta tietokannan rajaa (profiles_badges_check).
+    Oman painon merkistä voisi päätellä painon, joten sitä ei jaeta. */
 const badgeCodes = (badges) => badges.filter((b) => b.count > 0 && b.id !== 'body')
   .map((b) => (b.count === 1 ? b.id : `${b.id}x${b.count}`));
 
