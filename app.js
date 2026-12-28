@@ -831,6 +831,14 @@ function resetDate() {
   if (!dateTouched) $('#date').value = today;
 }
 
+/** Treenin arviot. Koko treenistä laskettu (fatigue.js) on karkeampi, joten se näytetään täysinä kiloina. Muualla käytetään vain parasta sarjaa. */
+function estimateRows(session) {
+  const whole = session.mode === 'all' ? workoutMax(session.sets) : null;
+  const row = (label, value) => `<p class="flex justify-between gap-3"><span class="row-sub">${label} arvioiden:</span> <span class="row-value">${value} kg</span></p>`;
+  return `<div class="row-awards">${row('Parhaasta sarjasta', formatKg(sessionMax(session)))}${
+    whole === null ? '' : row('Koko treenistä', `noin ${Math.round(whole)}`)}</div>`;
+}
+
 function renderHistory() {
   const sessions = sortedSessions().reverse();
   const visible = showAllHistory ? sessions : sessions.slice(0, HISTORY_PREVIEW);
@@ -853,13 +861,11 @@ function renderHistory() {
         ${session.other ? '<p class="row-sub">+ muita rinta- tai olkapääliikkeitä</p>' : ''}
         ${session.note ? `<p class="mt-1 text-sm">${escapeHtml(session.note)}</p>` : ''}
       </div>
-      <div class="shrink-0 text-right">
-        <span class="row-value"><span class="row-sub font-normal">Arvio</span> ${formatKg(sessionMax(session))} kg</span>
-        <div class="flex justify-end gap-3">
-          <button type="button" class="icon-btn" data-edit-session="${escapeHtml(session.id)}" aria-label="Muokkaa treeniä ${formatDate(session.date)}"><i data-lucide="pencil"></i></button>
-          <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
-        </div>
+      <div class="flex shrink-0 gap-3 self-start">
+        <button type="button" class="icon-btn" data-edit-session="${escapeHtml(session.id)}" aria-label="Muokkaa treeniä ${formatDate(session.date)}"><i data-lucide="pencil"></i></button>
+        <button type="button" class="icon-btn" data-remove-session="${escapeHtml(session.id)}" aria-label="Poista treeni ${formatDate(session.date)}"><i data-lucide="trash-2"></i></button>
       </div>
+      ${estimateRows(session)}
       ${records.has(session.id) || earned.has(session.id) ? `<div class="row-awards">
         ${records.has(session.id) ? `<span class="badge">${recordLabel(records.get(session.id))} 🔥</span>` : ''}
         ${rowBadges(session, earned.get(session.id))}
