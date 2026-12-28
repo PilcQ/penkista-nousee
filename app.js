@@ -337,6 +337,9 @@ const weekIndex = (iso) => Math.round((dayNumber(mondayOf(iso)) + 3) / 7);
 /** Sovelluksen käytön aloituspäivä (badges.js) tai null. */
 const firstUseDay = () => birthdayStart(state.sessions.map((s) => s.createdAt));
 
+/** Koko treenistä arvioitu maksimi (fatigue.js) tai null, jos treenistä on kirjattu vain paras sarja. */
+const wholeMax = (session) => (session.mode === 'all' ? workoutMax(session.sets) : null);
+
 /** Merkkien tilanne (badges.js). Kova väite ei tuo merkkejä. */
 const getBadges = (start = firstUseDay()) => badgeProgress(sortedSessions()
   .filter((s) => s.date <= toIsoDate() && !isImpossible(s))
@@ -345,6 +348,7 @@ const getBadges = (start = firstUseDay()) => badgeProgress(sortedSessions()
     date: s.date,
     week: weekIndex(s.date),
     max: sessionMax(s),
+    whole: wholeMax(s),
     total: totalWeight(s.sets),
     bodyWeight: s.bodyWeight ?? state.bodyWeight,   // vanhoista treeneistä puuttuu
     morning: s.morning ?? morningStart(s.date, s.createdAt) === true,
@@ -653,10 +657,10 @@ function renderBadges() {
       : badge.kind === 'holiday' || badge.kind === 'theme' ? holidaySpan(holidayWindow(badge.id, toIsoDate()))
       : badge.kind === 'birthday' ? birthdayInfo()
       : badgeMissing(badge) === null ? (state.bodyWeight === null ? 'Lisää paino profiiliin' : '') : `Puuttuu ${badgeMissing(badge)}`)).join('');
-  // Neljä kilomerkkiä, Aamuvirkku ja Penkkisynttärit viimeisinä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
+  // Neljä kilomerkkiä, Aamuvirkku, Penkkisynttärit ja Sisupussi viimeisinä, jotta muut merkit pysyvät kolmen riveinä aiheittain. Juhlapyhät ja teemapäivät ovat omien otsikoidensa alla.
   const ofKind = (kind) => badges.filter((b) => b.kind === kind);
   const restoreInfo = window.keepBadgeInfo?.();   // avoin selitys jää auki
-  $('#badges').innerHTML = list([...badges.filter((b) => !['total', 'morning', 'birthday', 'holiday', 'theme'].includes(b.kind)), ...ofKind('total'), ...ofKind('morning'), ...ofKind('birthday')]);
+  $('#badges').innerHTML = list([...badges.filter((b) => !['total', 'morning', 'birthday', 'grit', 'holiday', 'theme'].includes(b.kind)), ...ofKind('total'), ...ofKind('morning'), ...ofKind('birthday'), ...ofKind('grit')]);
   $('#holiday-badges').innerHTML = list(ofKind('holiday'));
   $('#theme-badges').innerHTML = list(ofKind('theme'));
   restoreInfo?.();
@@ -831,9 +835,9 @@ function resetDate() {
   if (!dateTouched) $('#date').value = today;
 }
 
-/** Treenin arviot. Koko treenistä laskettu (fatigue.js) on karkeampi, joten se näytetään täysinä kiloina. Muualla käytetään vain parasta sarjaa. */
+/** Treenin arviot. Koko treenistä laskettu (fatigue.js) on karkeampi, joten se näytetään täysinä kiloina. Muualla käytetään vain parasta sarjaa, paitsi Sisupussi-merkissä. */
 function estimateRows(session) {
-  const whole = session.mode === 'all' ? workoutMax(session.sets) : null;
+  const whole = wholeMax(session);
   const row = (label, value) => `<p class="flex justify-between gap-3"><span class="row-sub">${label} arvioiden:</span> <span class="row-value">${value} kg</span></p>`;
   return `<div class="row-awards">${row('Parhaasta sarjasta', formatKg(sessionMax(session)))}${
     whole === null ? '' : row('Koko treenistä', `noin ${Math.round(whole)}`)}</div>`;

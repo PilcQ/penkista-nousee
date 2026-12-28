@@ -252,7 +252,7 @@ test('kaveri näkee aerobisen merkit numeroineen', () => {
 
 test('merkkien tunnisteet ovat erilaiset', () => {
   const ids = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => b.id);
-  assert.equal(new Set(ids).size, 50);
+  assert.equal(new Set(ids).size, 51);
 });
 
 const at = (hours, minutes = 0, day = 24) => new Date(2026, 11, day, hours, minutes).getTime();
@@ -304,6 +304,28 @@ test('treeni ilman merkkejä ei ole mukana', () => {
 test('Aamuvirkku näkyy siinä treenissä, josta se tuli', () => {
   const sameDay = { date: '2026-12-01', morning: true };
   assert.deepEqual(sessionIds([session(1, { ...sameDay, id: 'aamu' }), session(1, { ...sameDay, id: 'toinen' })]), { aamu: ['morning'] });
+});
+
+test('Sisupussin saa, kun koko treenin arvio on vähintään 5 % parhaan sarjan arviota suurempi', () => {
+  const grit = (values) => earned([session(1, { max: 100 }), session(2, values)]).includes('grit');
+  assert.ok(grit({ max: 100, whole: 105 }));
+  assert.ok(!grit({ max: 105, whole: 109.5 }), '4,3 % ei riitä');
+  assert.ok(!grit({ max: 100, whole: 104.99 }), 'arvioita ei pyöristetä');
+  assert.ok(!grit({ max: 100, whole: null }), 'pelkkä paras sarja');
+});
+
+test('Sisupussi vaatii myös parhaan sarjan, joka on vähintään 95 % aiempien päivien parhaasta', () => {
+  const grit = (...list) => earned(list).includes('grit');
+  assert.ok(grit(session(1, { max: 100 }), session(2, { max: 95, whole: 100 })));
+  assert.ok(!grit(session(1, { max: 100 }), session(2, { max: 94, whole: 103 })), 'kevyt treeni');
+  assert.ok(!grit(session(1, { max: 25, whole: 27 })), 'ensimmäisellä treenillä ei ole vertailukohtaa');
+  assert.ok(!grit(session(1, { max: 25 }), session(1, { max: 25, whole: 27 })), 'saman päivän treeni ei ole vertailukohta');
+});
+
+test('Sisupussin saa vain kerran, eikä sitä ehdoteta seuraavaksi merkiksi', () => {
+  const badges = badgeProgress([session(1, { max: 100 }), session(2, { id: 'a', max: 100, whole: 106 }), session(3, { id: 'b', max: 100, whole: 110 })]);
+  assert.deepEqual(badges.find((b) => b.id === 'grit').sessionIds, ['a']);
+  assert.notEqual(nextBadge(badgeProgress([session(1, { max: 100 }), session(2, { max: 100, whole: 104.9 })])).id, 'grit');
 });
 
 /* ---------- Juhlapyhät ---------- */
@@ -373,7 +395,7 @@ test('juhlan aikana muistutetaan merkistä, kunnes se on saatu', () => {
 });
 
 test('kaikki merkit monta kertaa saatuna mahtuvat palvelimen 50 tunnisteen rajaan', () => {
-  const once = ['weight', 'body', 'friends'];
+  const once = ['weight', 'body', 'friends', 'grit'];
   const all = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => ({ ...b, count: once.includes(b.kind) || b.period === 'all' ? 1 : 12 }));
   const codes = badgeCodes(all);
   assert.ok(codes.length <= 50, `${codes.length}`);

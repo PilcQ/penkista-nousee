@@ -49,6 +49,7 @@ const BADGE_INFO = {
   whale: { about: 'Aikuinen ryhävalas painaa noin 30\u00a0000\u00a0kg, suurimmat jopa 40\u00a0000\u00a0kg.', how: QUARTER_HOW('30\u00a0000') },
   truck: { about: 'Suomen teillä rekka saa painaa kuormineen enintään 76\u00a0000\u00a0kg.', how: 'Kaikkien treeniesi nostetut kilot ovat yhteensä vähintään 76\u00a0000\u00a0kg. Kilot eivät nollaudu, ja merkki tulee uudelleen aina, kun uusi 76\u00a0000\u00a0kg täyttyy.' },
   morning: { how: 'Aloita penkkitreeni ennen klo\u00a010 ja kirjaa se samana päivänä. Merkin voi saada kerran päivässä.' },
+  grit: { about: 'Sisupussi on sisukas ihminen, joka ei anna periksi.', how: 'Kirjaa treenin kaikki sarjat. Koko treenistä arvioitu maksimi on vähintään 5\u00a0% suurempi kuin parhaasta sarjasta arvioitu, eli nostat kovaa vielä väsyneenä. Parhaan sarjan pitää olla vähintään 95\u00a0% aiemmasta parhaastasi. Merkin saa vain kerran, joten joka treenissä ei tarvitse väsyttää itseään.' },
   birthday: { about: 'Vuosi täynnä sovelluksen parissa. Merkin numero kertoo vuodet.', how: 'Tee penkkitreeni synttäripäivänä tai kuutena seuraavana päivänä. Vuosi lasketaan päivästä, jona kirjasit ensimmäisen treenisi.' },
 
   newyear: { about: 'Vuosi vaihtuu, ja uusi treenivuosi alkaa.', how: 'Tee penkkitreeni 30.12.–3.1.' },

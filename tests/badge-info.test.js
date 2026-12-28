@@ -23,7 +23,7 @@ test('juhlien ja teemapäivien selitys kertoo saman päivän kuin sääntö', ()
 
 test('painon ja putken raja on selityksessä', () => {
   for (const { id, kind, target } of BADGES) {
-    if (['weight', 'streak', 'growth'].includes(kind)) assert.match(BADGE_INFO[id].how, new RegExp(`\\b${target}\\b`), id);
+    if (['weight', 'streak', 'growth', 'grit'].includes(kind)) assert.match(BADGE_INFO[id].how, new RegExp(`\\b${target}\\b`), id);
     if (kind === 'total') assert.ok(BADGE_INFO[id].how.replace(/\s/g, '').includes(`${target}kg`), id);
   }
 });
