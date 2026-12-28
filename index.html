@@ -38,7 +38,7 @@
   <script defer src="workout.js?v=22"></script>
   <script defer src="records.js?v=34"></script>
   <script defer src="periods.js?v=45"></script>
-  <script defer src="app.js?v=67"></script>
+  <script defer src="app.js?v=68"></script>
   <script defer src="badge-info.js?v=67"></script>
   <script defer src="guide.js?v=23"></script>
   <script defer src="care.js?v=45"></script>
@@ -337,7 +337,7 @@
             <button type="button" class="btn-secondary mt-3" data-send-history hidden><i data-lucide="send"></i>Lähetä treenihistoria</button>
           </section>
 
-          <!-- Ennätykset: arvioitu maksimi ja raskain oikeasti nostettu paino -->
+          <!-- Ennätykset: arvioitu maksimi parhaasta sarjasta ja koko treenistä sekä raskain oikeasti nostettu paino -->
           <section class="card" aria-labelledby="records-title">
             <h2 id="records-title" class="card-title">Ennätykset</h2>
             <div class="row mt-1">
@@ -347,6 +347,14 @@
                 <p id="hero-pr" class="badge mt-2" hidden>Uusi Ennätys! 🔥</p>
               </div>
               <p class="record-value"><span id="hero-value"></span> <span id="hero-unit">kg</span></p>
+            </div>
+            <!-- Paras arvio koko treenistä (fatigue.js). Piilossa, kun yhdestäkään treenistä ei voi laskea sitä. -->
+            <div id="whole-row" class="row" hidden>
+              <div class="row-main">
+                <h3 class="font-semibold">Arvio koko treenistä</h3>
+                <p id="whole-basis" class="row-sub"></p>
+              </div>
+              <p class="record-value"><span class="row-sub font-normal">noin</span> <span id="whole-value"></span> kg</p>
             </div>
             <div class="row">
               <div class="row-main">

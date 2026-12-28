@@ -677,9 +677,14 @@ function renderHero() {
   $('#hero-value').textContent = best ? formatKg(max) : '–';
   $('#hero-unit').hidden = !best;
   $('#hero-basis').textContent = best
-    ? `Laskettu: ${setLabel(bestSet(best.sets))}${isImpossible(best) ? '. Kova väite 🤔' : ''}`
+    ? `${setLabel(bestSet(best.sets))}, ${formatDate(best.date)}${isImpossible(best) ? '. Kova väite 🤔' : ''}`
     : 'Tallenna ensimmäinen nostosi.';
   $('#hero-pr').hidden = !isNew || isImpossible(best);
+
+  const whole = getRecord(wholeMax, sortedSessions().filter((s) => !isImpossible(s) && wholeMax(s) !== null)).best;
+  $('#whole-row').hidden = whole === null;
+  $('#whole-basis').textContent = whole ? `${whole.sets.length} sarjaa, ${formatDate(whole.date)}` : '';
+  $('#whole-value').textContent = whole ? Math.round(wholeMax(whole)) : '';
 
   const heavy = getRecord(sessionWeight);
   $('#lift-value').textContent = heavy.best ? `${formatPlain(sessionWeight(heavy.best))} kg` : '–';
