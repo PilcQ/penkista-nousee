@@ -322,9 +322,14 @@ test('Sisupussi vaatii myös parhaan sarjan, joka on vähintään 95 % aiempien 
   assert.ok(!grit(session(1, { max: 25 }), session(1, { max: 25, whole: 27 })), 'saman päivän treeni ei ole vertailukohta');
 });
 
-test('Sisupussin saa vain kerran, eikä sitä ehdoteta seuraavaksi merkiksi', () => {
-  const badges = badgeProgress([session(1, { max: 100 }), session(2, { id: 'a', max: 100, whole: 106 }), session(3, { id: 'b', max: 100, whole: 110 })]);
-  assert.deepEqual(badges.find((b) => b.id === 'grit').sessionIds, ['a']);
+test('Sisupussin saa kerran kvartaalissa, eikä sitä ehdoteta seuraavaksi merkiksi', () => {
+  const grit = (list, today) => badgeProgress(list.map(([date, whole], i) => session(i, { id: date, date, max: 100, whole })), today).find((b) => b.id === 'grit');
+  const list = [['2026-12-01', null], ['2026-12-28', 106], ['2026-12-30', 110], ['2027-01-02', 104], ['2027-01-05', 106], ['2027-03-31', 106], ['2027-04-01', 106]];
+  const badge = grit(list);
+  assert.deepEqual(badge.sessionIds, ['2026-12-28', '2027-01-05', '2027-04-01'], '2.1. treeni ei riitä, vaikka edellinen kvartaali riitti');
+  assert.deepEqual(badge.numbers, [1, 2, 3]);
+  assert.equal(badge.nextFrom, '2027-07-01');
+  assert.equal(grit(list.slice(0, 2), '2027-01-01').nextFrom, null, 'uudella kvartaalilla sen voi taas saada');
   assert.notEqual(nextBadge(badgeProgress([session(1, { max: 100 }), session(2, { max: 100, whole: 104.9 })])).id, 'grit');
 });
 
@@ -395,7 +400,7 @@ test('juhlan aikana muistutetaan merkistä, kunnes se on saatu', () => {
 });
 
 test('kaikki merkit monta kertaa saatuna mahtuvat palvelimen 50 tunnisteen rajaan', () => {
-  const once = ['weight', 'body', 'friends', 'grit'];
+  const once = ['weight', 'body', 'friends'];
   const all = [...BADGES, ...CARE_BADGES, ...CARDIO_BADGES, ...EVENT_BADGES].map((b) => ({ ...b, count: once.includes(b.kind) || b.period === 'all' ? 1 : 12 }));
   const codes = badgeCodes(all);
   assert.ok(codes.length <= 50, `${codes.length}`);

@@ -20,9 +20,9 @@
 
    Aamuvirkun saa jokaisesta päivästä, jona treeni on aloitettu ennen klo 10. Saman päivän treenit ovat yksi käynti.
 
-   Sisupussin saa kerran: treenistä, jossa koko treenistä arvioitu maksimi (fatigue.js) on vähintään 5 % suurempi kuin
+   Sisupussin saa kerran kalenterikvartaalissa treenistä, jossa koko treenistä arvioitu maksimi (fatigue.js) on vähintään 5 % suurempi kuin
    parhaasta sarjasta arvioitu. Pelkkä 5 % täyttyisi jo kolmella kevyellä samanlaisella sarjalla, joten parhaan sarjan
-   on oltava myös vähintään 95 % aiempien treenipäivien parhaasta (GRIT_SHARE). Vain kerran, jottei se houkuttele väsyttämään itseään joka treenissä.
+   on oltava myös vähintään 95 % aiempien treenipäivien parhaasta (GRIT_SHARE). Vain kerran kvartaalissa, jottei se houkuttele väsyttämään itseään joka treenissä.
 
    Juhlapyhän merkin saa yhdestä treenistä juhlan aikaan (HOLIDAYS), kerran kussakin juhlassa.
    Uusivuosi on yksi juhla, vaikka sen väli (30.12.–3.1.) ylittää vuodenvaihteen.
@@ -40,7 +40,7 @@
 const BADGES = [
   { id: 'morning', kind: 'morning', target: 1, emoji: '🐦', name: 'Aamuvirkku', hint: 'Treenin alku ennen klo\u00a010' },
   { id: 'birthday', kind: 'birthday', target: 1, emoji: '🎂', name: 'Penkki\u00adsynttärit' },
-  { id: 'grit', kind: 'grit', target: 5, emoji: '🔋', name: 'Sisupussi', hint: 'Jaksa kovaa vielä väsyneenä' },
+  { id: 'grit', kind: 'grit', period: 'quarter', target: 5, emoji: '🔋', name: 'Sisupussi', hint: 'Jaksa kovaa vielä väsyneenä' },
   { id: 'kg40', kind: 'weight', target: 40, emoji: '🥉', name: '40 kg' },
   { id: 'kg60', kind: 'weight', target: 60, emoji: '🥈', name: '60 kg' },
   { id: 'kg80', kind: 'weight', target: 80, emoji: '🥇', name: '80 kg' },
@@ -291,7 +291,7 @@ function badgeProgress(sessions, today = sessions.at(-1)?.date) {
     now.weight = Math.max(now.weight, session.max);
     now.streak = Math.max(now.streak, run);
     now.total += session.total;
-    if (session.whole && earlier !== null && session.max >= GRIT_SHARE * earlier - 1e-9) now.grit = Math.max(now.grit, (session.whole / session.max - 1) * 100);
+    now.grit = session.whole && earlier !== null && session.max >= GRIT_SHARE * earlier - 1e-9 ? (session.whole / session.max - 1) * 100 : 0;   // tästä treenistä
     const start = quarterStart(session.date);
     quarterTotal = (start === quarter ? quarterTotal : 0) + session.total;
     quarter = start;
@@ -309,6 +309,11 @@ function badgeProgress(sessions, today = sessions.at(-1)?.date) {
           : !(last && last.date >= quarter) && (quarterTotal >= target - 1e-6
             || (!last && TOTAL_ONCE.includes(id) && session.date <= TOTAL_ONCE_UNTIL && now.total >= target - 1e-6));
         if (reached) earned[id].push(session);
+        continue;
+      }
+      if (kind === 'grit') {
+        const last = earned[id].at(-1);
+        if (now.grit >= target - 1e-9 && !(last && last.date >= quarter)) earned[id].push(session);
         continue;
       }
       if (kind === 'morning') {

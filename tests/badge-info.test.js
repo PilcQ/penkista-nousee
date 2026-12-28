@@ -50,6 +50,13 @@ test('kilomerkin tilanne kertoo, milloin sen voi saada uudelleen', () => {
 
 test('kilomerkin selitys kertoo, miten usein sen voi saada', () => {
   for (const { id, kind, period } of BADGES) {
-    if (kind === 'total') assert.match(BADGE_INFO[id].how, period === 'quarter' ? /kerran kvartaalissa/ : /uudelleen aina/, id);
+    if (kind === 'total' || kind === 'grit') assert.match(BADGE_INFO[id].how, period === 'quarter' ? /kerran kvartaalissa/ : /uudelleen aina/, id);
   }
+});
+
+test('Sisupussin tilanne kertoo, milloin sen voi saada uudelleen', () => {
+  const status = (badge) => badgeStatus({ id: 'grit', kind: 'grit', period: 'quarter', target: 5, value: 6, nextFrom: null, ...badge }, '2027-01-02');
+  assert.equal(status({ date: null, count: 0 }), 'Et ole vielä saanut tätä.');
+  assert.equal(status({ date: '2027-01-02', count: 2, nextFrom: '2027-04-01' }), 'Saatu 2 kertaa, viimeksi 2.1.2027. Seuraava mahdollisuus: 1.4.2027 alkaen.');
+  assert.equal(status({ date: '2026-12-28', count: 1 }), 'Saatu 28.12.2026. Voit saada sen nyt uudelleen.');
 });
