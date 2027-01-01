@@ -13,6 +13,7 @@
   const SUPABASE_URL = 'https://ucdpjogkfwougtswreta.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_7FPXqZJxDNnqaKngopoVIw_7smmd7Ie';
   const REQUEST_TIMEOUT = 15000;
+  const SIGN_OUT_WAIT = 5000;   // uloskirjautuminen ei odota hitaita hakuja tätä pidempään
   // Vaihda arvoksi true, kun Supabaseen on lisätty sähköpostin lähetyspalvelu ja viestipohjissa on koodi (README).
   const EMAIL_SIGN_IN = false;
   const EMAIL_KEY = 'penkista-nousee:sahkoposti';   // { email, sentAt }: säilyy, kun käyttäjä hakee koodin sähköpostista
@@ -20,6 +21,10 @@
   // Kuinka usein kavereiden tiedot haetaan, kun sovellus on näkyvissä. Taustalla ei haeta mitään.
   const POLL_MS = { code: 3000, active: 5000, idle: 120000 };   // koodi näytöllä, käytössä, koskematta 2 minuuttiin
   const IDLE_AFTER_MS = 2 * 60 * 1000;
+  const MAX_BACKOFF_MS = 60 * 1000;   // epäonnistuneiden hakujen väli pitenee tähän asti
+  const AUTH_KEY = 'penkista-nousee:auth';      // Supabasen kirjaston istunto
+  const SAVED_KEY = 'penkista-nousee:kaverit';  // viimeksi haetut tiedot, jotka näytetään heti avatessa
+  const GOOGLE_KEY = 'penkista-nousee:google';  // oliko Google-kirjautuminen päällä viimeksi
   const INVITE_KEY = 'penkista-nousee:kutsu';   // { token, accepted }: säilyy Googlen kirjautumissivun yli
   const AWARDS_KEY = 'penkista-nousee:nahdyt-merkit';   // { user, awards }: tällä laitteella jo juhlitut merkit
   const SENT_KEY = 'penkista-nousee:lahetetty'; // tältä laitteelta viimeksi lähetetyt tulokset
@@ -55,6 +60,11 @@
   let busy = 0;         // kesken olevat painikkeiden toiminnot
   let loads = 0;        // viimeisimmän haun järjestysnumero: vanhentunut vastaus hylätään
   let polledAt = 0;
+  let polling = false;
+  let connected = false;   // onko tiedot haettu palvelimelta tämän avauksen aikana
+  let connecting = false;
+  let accountEdited = false;   // onko profiililomakkeessa tallentamattomia muutoksia
+  let failures = 0;        // peräkkäiset epäonnistuneet haut
   let drawnOn = null;   // päivä, jona kaverilista piirrettiin: "Treenasi tänään" vanhenee yön yli
   let touchedAt = Date.now();
   let incoming = null;  // avattu kutsu: { token, accepted, nickname }, nickname on null, jos linkki ei ole voimassa
@@ -456,7 +466,8 @@
     const typing = ['friend-code', 'friend-search'].find((id) => document.activeElement?.id === id);
     const caret = typing ? document.activeElement.selectionStart : null;
     const open = new Set([...document.querySelectorAll('.friend-badges[open]')].map((d) => d.dataset.id));
-    $('#social').innerHTML = incomingHtml() || friendsHtml();
+    $('#social').innerHTML = (connected || failures === 0 ? '' : '<p id="offline-note" class="text-sm text-muted" role="status">Ei yhteyttä palvelimeen. Näet viimeksi haetut tiedot.</p>')
+      + (incomingHtml() || friendsHtml());
     for (const details of document.querySelectorAll('.friend-badges')) details.open = open.has(details.dataset.id);
     if ($('#friend-code')) $('#friend-code').value = typed;
     if ($('#friend-search')) $('#friend-search').value = search.text;
@@ -466,6 +477,7 @@
     }
     drawIcons($('#social'));
     renderRequestCount();
+    if (connected || !user) saveSocial();
     setSocial({
       friends, everyone, confirmed: profile?.confirmed_lift ?? null, declined: profile?.declined_lift ?? null,
       confirmCount: profile?.confirm_count ?? 0, awards: profile?.awards ?? null,
@@ -478,6 +490,7 @@
 
   function renderAccount() {
     const box = $('#account');
+    accountEdited = false;
     if (!user) {
       box.innerHTML = `<h1 class="card-title">Tili</h1>
         <p class="mt-2 text-muted">Tilillä näet treenisi kaikilla laitteillasi ja voit kutsua kavereita. Ilman tiliä treenisi pysyvät tällä laitteella.</p>
@@ -566,10 +579,20 @@
 
   const byLift = (list) => list.sort((a, b) => (b.lift ?? 0) - (a.lift ?? 0) || a.id.localeCompare(b.id));
 
+  /** Tallentaa näytetyt tiedot laitteelle. Uloskirjautuneelta ne poistetaan. */
+  function saveSocial() {
+    writeStored(SAVED_KEY, profile && { user: user.id, day: toIsoDate(), profile, friends, everyone, invite });
+  }
+
+  const fetchFriends = () => Promise.all([call('penkki_friends'), call('penkki_invite'), call('penkki_hall_of_fame')]);
+
   async function loadFriends() {
     if (!profile) return;
     loads += 1;
-    const [list, links, best] = await Promise.all([call('penkki_friends'), call('penkki_invite'), call('penkki_hall_of_fame')]);
+    setFriends(await fetchFriends());
+  }
+
+  function setFriends([list, links, best]) {
     everyone = best;
     friends = byLift(list);
     invite = links[0];
@@ -584,10 +607,13 @@
   /** Hakee uudet kaverit, tulokset ja vahvistukset, ja piirtää näkymän vain, jos jokin muuttui.
       Kaikkien käyttäjien lista haetaan muutoksen jälkeen tai pyydettäessä. */
   async function poll(withEveryone = false) {
+    if (polling) return;   // hitaalla yhteydellä uusi haku hylkäisi aina edellisen vastauksen
+    polling = true;
     const load = ++loads;
     polledAt = Date.now();
     try {
       const [[mine], list] = await Promise.all([call('penkki_my_profile'), call('penkki_friends')]);
+      failures = 0;
       if (load !== loads || !mine) return;
       const changed = JSON.stringify([mine, byLift(list)]) !== JSON.stringify([profile, friends]);
       if (!changed && !withEveryone) return;
@@ -612,14 +638,18 @@
       else if (confirmedToo) showToast(`Nostosi ${formatPlain(mine.confirmed_lift)} kg on nyt vahvistanut ${mine.confirm_count} kaveria.`);
       else if (cheered) showToast(`${cheered.nickname ?? HIDDEN_NAME} tsemppaa ennätystäsi: ${cheered.cheered_me} ${CHEERS[cheered.cheered_me]}`);
     } catch (error) {
+      failures += 1;
+      polledAt = Date.now();
       console.error('Kavereiden päivitys epäonnistui, yritetään seuraavalla kerralla', error);
+    } finally {
+      polling = false;
     }
   }
 
   /** Juhlii palvelimen myöntämät uudet merkit kerran tällä laitteella. Ensimmäisellä kerralla vain merkitään nykyiset nähdyiksi.
       Odottaa, jos käyttäjä kirjoittaa tai jokin ikkuna on auki. */
   function celebrateAwards() {
-    if (document.hidden || !profile?.awards) return;
+    if (document.hidden || !connected || !profile?.awards) return;
     const now = JSON.stringify(profile.awards);
     if (seenAwards?.user === user.id && seenAwards.shown === now) return;
     const stored = readStored(AWARDS_KEY);
@@ -633,26 +663,47 @@
 
   /** Käynnistää haun, kun edellisestä on kulunut tarpeeksi. Ajetaan sekunnin välein. */
   function pollIfDue() {
-    if (document.hidden || !profile || busy > 0) return;
+    if (document.hidden) return;
+    const backoff = failures === 0 ? 0 : Math.min(MAX_BACKOFF_MS, POLL_MS.active * 2 ** (failures - 1));
+    if (!connected) {
+      if (busy === 0 && Date.now() - polledAt >= backoff) connect();
+      return;
+    }
+    if (!profile || busy > 0) return;
     if (drawnOn !== toIsoDate()) renderFriends();
     if (friendCode && new Date(friendCode.expires_at) < new Date()) { hideCode(); renderFriends(); }
-    const wait = friendCode ? POLL_MS.code : Date.now() - touchedAt < IDLE_AFTER_MS ? POLL_MS.active : POLL_MS.idle;
+    const wait = Math.max(backoff, friendCode ? POLL_MS.code : Date.now() - touchedAt < IDLE_AFTER_MS ? POLL_MS.active : POLL_MS.idle);
     if (Date.now() - polledAt >= wait) poll();
   }
 
+  /** Hakee käyttäjän tiedot. Saman käyttäjän aiemmat tiedot pysyvät näkyvissä, kunnes uudet on saatu. */
   async function loadUser(sessionUser) {
+    if (!sessionUser || sessionUser.id !== user?.id) {
+      profile = null;
+      friends = [];
+      everyone = null;
+      invite = null;
+      picks = null;
+      search = { text: '', results: null };
+      hideCode();
+    }
     user = sessionUser;
-    profile = null;
-    friends = [];
-    everyone = null;
-    invite = null;
-    picks = null;
-    search = { text: '', results: null };
-    hideCode();
     if (!user) return;
-    profile = (await call('penkki_my_profile'))[0] ?? null;
-    if (profile) window.setNotifyAccount?.(call);   // ei odoteta: ilmoitukset eivät saa hidastaa avausta (notify.js)
-    await loadFriends();
+    loads += 1;
+    // Tutun käyttäjän kaverit haetaan samalla kertaa. Ilman profiilia niitä ei ole.
+    const early = profile ? fetchFriends() : null;
+    early?.catch(() => {});   // virhe käsitellään alla
+    const mine = (await call('penkki_my_profile'))[0] ?? null;
+    const rest = mine && await (early ?? fetchFriends());
+    if (user !== sessionUser) return;   // käyttäjä kirjautui ulos haun aikana
+    profile = mine;
+    if (mine) {
+      setFriends(rest);
+      window.setNotifyAccount?.(call);   // ei odoteta: ilmoitukset eivät saa hidastaa avausta (notify.js)
+    } else {
+      friends = [];
+      everyone = invite = null;
+    }
   }
 
   /* ---------- Treenien synkronointi ---------- */
@@ -891,6 +942,7 @@
 
   async function signIn(button) {
     if (!hasConsent(button.form)) return;
+    if (!await googleEnabled()) throw new Error('Google-kirjautuminen ei ole päällä');   // ei poistuta sovelluksesta ilman yhteyttä
     if (incoming) setIncoming({ ...incoming, accepted: true });
     const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appUrl() } });
     if (error) throw error;
@@ -918,15 +970,20 @@
   async function signOut() {
     if (isAttached()) {
       if (!await confirmDialog('Kirjaudutaanko ulos?', 'Treenisi poistuvat näkyvistä tällä laitteella. Ne säilyvät tallessa, ja näet ne taas, kun kirjaudut.', 'Kirjaudu ulos')) return;
-      await syncAccount();
+      // Lähettämättömät treenit odottavat laitteella seuraavaa kirjautumista.
+      await withTimeout(syncAccount(), SIGN_OUT_WAIT).catch(console.warn);
     }
     await endSession();
   }
 
   async function endSession() {
-    await window.setNotifyAccount?.(null);   // ennen uloskirjautumista, jotta laite poistuu palvelimelta
-    const { error } = await db.auth.signOut({ scope: 'local' });
-    if (error) throw error;
+    // Ennen uloskirjautumista, jotta laite poistuu palvelimelta
+    await withTimeout(window.setNotifyAccount?.(null), SIGN_OUT_WAIT).catch(console.warn);
+    const { error } = await withTimeout(db.auth.signOut({ scope: 'local' }), SIGN_OUT_WAIT).catch((e) => ({ error: e }));
+    if (error) {   // myös ilman verkkoa pääsee ulos: istunto poistetaan tältä laitteelta
+      console.warn('Palvelin ei vahvistanut uloskirjautumista', error);
+      writeStored(AUTH_KEY, null);
+    }
     if (isAttached()) {
       state.skipDevice = false;   // kysytään uudelleen, jos laitteelle kirjataan treenejä ilman kirjautumista
       switchState(readSlot(null) ?? defaultState());
@@ -1157,6 +1214,7 @@
       if (search.text.length < 2) $('#search-results').innerHTML = '';
       else searchTimer = setTimeout(() => run(null, runSearch), SEARCH_DELAY);
     });
+    $('#account').addEventListener('input', () => { accountEdited = true; });
     $('#account').addEventListener('change', (e) => {
       if (e.target.name === 'trains_home') $('#gym').disabled = e.target.checked;
     });
@@ -1167,7 +1225,8 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return;
       touched();
-      if (profile && busy === 0) poll(true);
+      failures = 0;
+      if (connected && profile && busy === 0) poll(true);
     });
     polledAt = Date.now();
     setInterval(() => { pollIfDue(); celebrateAwards(); }, 1000);
@@ -1175,9 +1234,9 @@
 
   /** Muiden laitteiden muutokset haetaan sovellukseen palatessa ja verkkoyhteyden palautuessa. */
   function bindSyncEvents() {
-    window.addEventListener('online', syncAccount);
+    window.addEventListener('online', () => { failures = 0; polledAt = 0; syncAccount(); });
     document.addEventListener('visibilitychange', async () => {
-      if (document.hidden) return;
+      if (document.hidden || !connected) return;   // kesken oleva yhdistäminen synkronoi itse
       const { data: { session }, error } = await db.auth.getSession();
       // Toisessa välilehdessä on vaihdettu käyttäjää tai kirjauduttu ulos.
       if (!error && (session?.user.id ?? null) !== (user?.id ?? null)) location.reload();
@@ -1210,43 +1269,116 @@
     return response.ok && (await response.json()).external?.google === true;
   }
 
-  async function start() {
-    const { invited, failed, signedIn } = readUrl();
-    if (!window.supabase) throw new Error('Supabasen kirjasto ei latautunut');
-    db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { flowType: 'pkce', storageKey: 'penkista-nousee:auth' },
-      global: { fetch: timedFetch },
-    });
-    const { data: { session } } = await db.auth.getSession();
-    if (session) google = await googleEnabled().catch(() => false);
-    else google = await googleEnabled();   // ilman istuntoa verkkovirhe näytetään käyttäjälle
-    if (!session && !google && !EMAIL_SIGN_IN) throw new Error('Mikään kirjautumistapa ei ole päällä');
-
-    bindSyncEvents();   // ennen verkkohakuja: treenit lähtevät, vaikka sovellus avattaisiin ilman yhteyttä
-    await loadUser(session?.user ?? null);
-    const stored = readStored(INVITE_KEY);
-    if (stored?.token) {
-      const [info] = await call('penkki_invite_info', { p_token: stored.token });
-      setIncoming({ token: stored.token, accepted: stored.accepted === true, nickname: info?.nickname ?? null });
-    }
-
+  /** Näyttää viimeksi haetut tiedot heti, jos sama käyttäjä on yhä kirjautuneena. Kirjautumaton näkee kirjautumisen. */
+  function showSaved() {
+    google = readStored(GOOGLE_KEY) === true;
+    const sessionUser = readStored(AUTH_KEY)?.user;
+    if (sessionUser) {
+      const saved = savedAccount(readStored(SAVED_KEY), sessionUser.id, toIsoDate());
+      if (!saved) return;
+      user = sessionUser;
+      ({ profile, friends, everyone, invite } = saved);
+    } else if (!google) return;
+    shown = true;
     $('#account').hidden = false;
     renderFriends();
     renderAccount();
-    bindSocialEvents();
+  }
+
+  async function checkGoogle() {
+    google = await googleEnabled();
+    writeStored(GOOGLE_KEY, google);
+  }
+
+  /** Hakee istunnon, käyttäjän tiedot ja avatun kutsun, ja piirtää näkymät, jos jokin muuttui. */
+  async function loadAccount({ failed, signedIn }) {
+    db.auth.lastRefreshFailure = null;   // kirjasto ei muuten yrittäisi uudelleen minuuttiin; yritysten välistä huolehtii pollIfDue
+    const { data: { session }, error } = await db.auth.getSession();
+    // Vanhentunutta istuntoa ei voitu uusia ilman yhteyttä: käyttäjä on yhä kirjautuneena.
+    if (!session && readStored(AUTH_KEY)) throw error ?? new Error('Istuntoa ei voitu uusia');
+    const checking = checkGoogle();
+    if (session || google) checking.catch((e) => console.warn('Kirjautumistapoja ei voitu tarkistaa', e));
+    else await checking;   // ilman istuntoa verkkovirhe näytetään käyttäjälle
+    if (!session && !google && !EMAIL_SIGN_IN) throw new Error('Mikään kirjautumistapa ei ole päällä');
+
+    const before = user?.id;
+    const accountNow = () => JSON.stringify([user?.id, profile]);
+    const allNow = () => JSON.stringify([accountNow(), friends, everyone, invite, incoming]);
+    const [oldAccount, oldAll] = shown ? [accountNow(), allNow()] : [];
+    const stored = readStored(INVITE_KEY);
+    const info = stored?.token ? call('penkki_invite_info', { p_token: stored.token }) : null;
+    info?.catch(() => {});   // virhe käsitellään alla
+    const sessionUser = session?.user ?? null;
+    await loadUser(sessionUser);
+    if (user !== sessionUser) return;
+    if (info) setIncoming({ token: stored.token, accepted: stored.accepted === true, nickname: (await info)[0]?.nickname ?? null });
+
+    const hadNote = $('#offline-note') !== null;
+    connected = true;
+    failures = 0;
+    $('#account').hidden = false;
+    if (hadNote || allNow() !== oldAll) renderFriends();
+    saveSocial();
+    // Kesken olevaa profiililomaketta ei piirretä uudelleen.
+    const editing = before === user?.id && (accountEdited || $('#account').contains(document.activeElement));
+    if (!editing && accountNow() !== oldAccount) renderAccount();
+    shown = true;
     enterAccount(signedIn && session !== null);
     syncAccount();
 
     if (failed || (signedIn && !session)) showToast('Kirjautuminen ei onnistunut. Yritä uudelleen.');
     else if (signedIn) await afterSignIn();
-    else if (invited) location.hash = '#kaverit';
+  }
+
+  /** Yhdistää palvelimeen taustalla. Jos se ei onnistu, pollIfDue yrittää uudelleen. */
+  async function connect() {
+    if (connecting || connected) return;
+    connecting = true;
+    try {
+      await loadAccount(opened);
+    } catch (error) {
+      console.error('Tilien haku epäonnistui', error);
+      if (connected) return;
+      failures += 1;
+      if (shown) renderFriends();
+      else $('#social-status').textContent = 'Kavereita ei voi juuri nyt näyttää. Yritämme pian uudelleen. Treenien kirjaaminen toimii normaalisti.';
+    } finally {
+      connecting = false;
+      polledAt = Date.now();
+    }
+  }
+
+  let opened = null;   // mitä osoitteessa oli avatessa
+  let shown = false;   // onko kaverit ja tili jo piirretty
+
+  function start() {
+    opened = readUrl();
+    if (!window.supabase) throw new Error('Supabasen kirjasto ei latautunut');
+    db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { flowType: 'pkce', storageKey: AUTH_KEY },
+      global: { fetch: timedFetch },
+    });
+    try {
+      if (!opened.signedIn) showSaved();
+    } catch (error) {   // esim. sovelluksen vanhan version tallentamat tiedot
+      console.warn('Tallennettuja kavereita ei voitu näyttää', error);
+      writeStored(SAVED_KEY, null);
+      loadUser(null);
+      shown = false;
+    }
+    bindSyncEvents();
+    bindSocialEvents();
+    if (opened.invited && !opened.failed && !opened.signedIn) location.hash = '#kaverit';
+    connect();
   }
 
   window.syncAccount = syncAccount;
   window.hasSocialDraft = () => picks !== null || friendCode !== null;   // update.js
-  start().catch((error) => {
+  try {
+    start();
+  } catch (error) {
     console.error('Tilien käynnistys epäonnistui', error);
     const status = $('#social-status');   // puuttuu, jos kaverit ehdittiin jo näyttää
     if (status) status.textContent = 'Kavereita ei voi juuri nyt näyttää. Tarkista verkkoyhteys ja avaa sovellus uudelleen. Treenien kirjaaminen toimii normaalisti.';
-  });
+  }
 }

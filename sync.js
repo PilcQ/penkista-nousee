@@ -159,7 +159,23 @@ function applySync(state, batch, { seq, rows, profile }, clean) {
   };
 }
 
+/** Laitteelle viimeksi tallennetut kaverit ja profiili, tai null, jos ne ovat jonkun muun. Päivän ja kuukauden mukaan
+    vanhenevat tiedot poistetaan: eilisen treenaajat eivät ole tämän päivän, eikä viime kuun kehitys kuulu tähän haasteeseen. */
+function savedAccount(saved, userId, today) {
+  if (!saved?.profile || !Array.isArray(saved.friends) || !saved.invite || saved.user !== userId) return null;
+  const previous = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
+  previous.setUTCMonth(previous.getUTCMonth() - 1);
+  const month = saved.day.slice(0, 7);
+  const wasLast = month === previous.toISOString().slice(0, 7);
+  return {
+    ...saved,
+    profile: saved.day === today ? saved.profile : { ...saved.profile, friends_today: 0 },
+    friends: month === today.slice(0, 7) ? saved.friends
+      : saved.friends.map((f) => ({ ...f, growth: null, growth_before: wasLast ? f.growth : null })),
+  };
+}
+
 // Selaimessa nämä ovat app.js:n ja social.js:n käytössä sellaisinaan, Nodessa testit lataavat ne tästä.
 if (typeof module !== 'undefined') {
-  module.exports = { SYNC_BATCH, addSessions, removeSessions, replaceSession, addCare, removeCare, addCardio, removeCardio, addMarks, removeMarks, setProfileFields, adoptState, releaseState, nextBatch, applySync };
+  module.exports = { SYNC_BATCH, addSessions, removeSessions, replaceSession, addCare, removeCare, addCardio, removeCardio, addMarks, removeMarks, setProfileFields, adoptState, releaseState, nextBatch, applySync, savedAccount };
 }
