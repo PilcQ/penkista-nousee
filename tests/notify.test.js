@@ -60,3 +60,9 @@ test('merkkipäivät ovat palvelimella samat kuin sovelluksessa', () => {
     assert.deepEqual([from, to], [isoDay(year, month, day - before), isoDay(year, month, Number(day) + Number(after))], name);
   }
 });
+
+test('selaimen vastausta ei odoteta loputtomiin', async () => {
+  const { withTimeout } = require('../notify.js');
+  await assert.rejects(withTimeout(new Promise(() => {}), 10), /Ei vastausta/);
+  assert.equal(await withTimeout(Promise.resolve(5), 10), 5);
+});

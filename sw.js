@@ -2,8 +2,8 @@
 
 /* Käyttö ilman verkkoa.
 
-   - Sivu haetaan aina ensin verkosta, joten uusi versio näkyy heti. Muistissa oleva sivu avataan vain,
-     jos verkko ei vastaa.
+   - Sivu haetaan aina ensin verkosta, joten uusi versio näkyy heti. Muistissa oleva sivu avataan,
+     jos verkko ei vastaa nopeasti. Silloin uusi versio haetaan taustalla seuraavaa avausta varten.
    - Omat tiedostot (app.js?v=22) avataan muistista ja tarkistetaan samalla verkosta. Uusi v-numero haetaan heti,
      ja jos numero unohtui kasvattaa, muutos tulee käyttöön seuraavalla avauksella.
    - vendor/-kansion tiedostojen nimessä on versio, joten ne haetaan vain kerran.
@@ -13,7 +13,8 @@
    Tiedostoluetteloa ei tarvitse ylläpitää: se luetaan index.html:stä ja fontit.css:stä. */
 
 const CACHE = 'penkista-nousee-1';
-const PAGE_TIMEOUT = 4000;   // salin huonolla yhteydellä ei odoteta loputtomiin
+const PAGE_WAIT = 1500;      // näin kauan uutta sivua odotetaan, ennen kuin muistissa oleva avataan
+const PAGE_TIMEOUT = 15000;  // taustalla jatkuvan haun raja
 const FILE_TIMEOUT = 10000;  // sen jälkeen avataan tiedoston edellinen versio, jos se on muistissa
 
 /** Sivun omat tiedostot: src- ja href-osoitteet ilman ulkopuolisia linkkejä ja muita sivuja. */
@@ -74,17 +75,27 @@ if (typeof self !== 'undefined' && 'clients' in self) {
   });
 
   /** Sivu: verkko ensin. Kaikki osoitteet (kutsulinkit, #välilehdet) avaavat saman index.html:n. */
-  const openPage = async (request, url) => {
+  const openPage = async (event, url) => {
+    const { request } = event;
     const cache = await caches.open(CACHE);
     const key = url.pathname.endsWith('.html') && !url.pathname.endsWith('/index.html') ? url.pathname : './';
-    try {
+    const saved = await cache.match(key);
+    if (!saved) return save(cache, key, await fetch(request));
+    let late = false;
+    const update = (async () => {
       const response = await fetch(url.href, { cache: 'no-cache', signal: AbortSignal.timeout(PAGE_TIMEOUT) });
-      return await save(cache, key, response);
-    } catch (error) {
-      const saved = await cache.match(key);
-      if (saved) return saved;
-      return fetch(request);
-    }
+      if (!response.ok) return saved;   // palvelun virhesivu ei korvaa toimivaa sovellusta
+      // Jos vanha sivu ehti jo aueta, uusi otetaan käyttöön vasta, kun kaikki sen tiedostot ovat muistissa.
+      if (late && key === './') {
+        for (const file of pageFiles(await response.clone().text())) {
+          if (!await cache.match(file)) await cache.add(new Request(file, { cache: 'no-cache' }));
+        }
+      }
+      return save(cache, key, response);
+    })().catch(() => saved);
+    event.waitUntil(update);
+    const wait = new Promise((resolve) => { setTimeout(() => { late = true; resolve(saved); }, PAGE_WAIT); });
+    return Promise.race([update, wait]);
   };
 
   const openFile = async (event, url) => {
@@ -96,6 +107,7 @@ if (typeof self !== 'undefined' && 'clients' in self) {
       // Ilman muistissa olevaa versiota odotetaan: hidas vastaus on silloin parempi kuin ei mitään.
       const limit = older ? { signal: AbortSignal.timeout(FILE_TIMEOUT) } : {};
       const response = await fetch(event.request, { cache: 'no-cache', ...limit });
+      if (!response.ok && older) return older;
       if (response.ok) {
         // Saman tiedoston vanhat v-numerot pois
         for (const old of await cache.keys(event.request, { ignoreSearch: true })) {
@@ -141,7 +153,7 @@ if (typeof self !== 'undefined' && 'clients' in self) {
     const url = new URL(event.request.url);
     if (event.request.method !== 'GET' || url.origin !== location.origin) return;
     if (url.search === '?versio') return;   // update.js kysyy julkaistua versiota: vastaus aina verkosta
-    event.respondWith(event.request.mode === 'navigate' ? openPage(event.request, url) : openFile(event, url));
+    event.respondWith(event.request.mode === 'navigate' ? openPage(event, url) : openFile(event, url));
   });
 }
 

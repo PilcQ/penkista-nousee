@@ -246,3 +246,15 @@ test('merkinnät liitetään ja poistetaan yhdessä', () => {
   assert.deepEqual([none.care, none.cardio], [[], []]);
   assert.equal(none.deleted.length, 3);
 });
+
+test('tallennetut kaverit näytetään vain omalle käyttäjälle, ja vanhentuneet tiedot poistetaan', () => {
+  const { savedAccount } = require('../sync.js');
+  const saved = { user: 'u1', day: '2026-12-31', profile: { friends_today: 2 }, friends: [{ id: 'a', lift: 90, growth: 3, growth_before: 1 }], everyone: [], invite: { token: 't' } };
+  assert.equal(savedAccount(saved, 'u2', '2026-12-31'), null);
+  for (const broken of [null, {}, { ...saved, friends: undefined }, { ...saved, invite: null }]) assert.equal(savedAccount(broken, 'u1', '2026-12-31'), null);
+  assert.deepEqual(savedAccount(saved, 'u1', '2026-12-31'), saved);
+  const next = savedAccount(saved, 'u1', '2027-01-01');
+  assert.equal(next.profile.friends_today, 0);
+  assert.deepEqual(next.friends, [{ id: 'a', lift: 90, growth: null, growth_before: 3 }]);
+  assert.equal(savedAccount(saved, 'u1', '2027-02-01').friends[0].growth_before, null);
+});

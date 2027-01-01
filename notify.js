@@ -25,7 +25,15 @@ function keyBytes(base64url) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/** Selain ei aina vastaa: esimerkiksi serviceWorker.ready odottaa loputtomiin, jos sw.js:n asennus ei onnistunut. */
+function withTimeout(promise, ms) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Ei vastausta ${ms} ms:ssa`)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 if (typeof window !== 'undefined') {
+  const BROWSER_TIMEOUT = 15000;   // selaimen ja sen push-palvelun vastausta odotetaan enintään näin kauan
   const NOTIFY_KEY = 'penkista-nousee:ilmoitukset';   // { asked, off }: tällä laitteella kysytty, otettu pois päältä
   const TEXTS = {
     'signed-out': 'Ilmoitukset tarvitsevat tilin. Kirjaudu ensin yllä.',
@@ -71,15 +79,15 @@ if (typeof window !== 'undefined') {
   /** Tilaa ilmoitukset selaimelta ja kertoo laitteen osoitteen palvelimelle. Lupa on jo saatu. */
   async function subscribe() {
     const call = account;
-    const registration = await navigator.serviceWorker.ready;
+    const registration = await withTimeout(navigator.serviceWorker.ready, BROWSER_TIMEOUT);
     const key = keyBytes(settings.public_key);
-    let next = await registration.pushManager.getSubscription();
+    let next = await withTimeout(registration.pushManager.getSubscription(), BROWSER_TIMEOUT);
     const oldKey = next?.options.applicationServerKey;
     if (oldKey && String(new Uint8Array(oldKey)) !== String(key)) {   // palvelimen avain on vaihtunut
-      await next.unsubscribe();
+      await withTimeout(next.unsubscribe(), BROWSER_TIMEOUT);
       next = null;
     }
-    next ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    next ??= await withTimeout(registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), BROWSER_TIMEOUT);
     const { endpoint, keys } = next.toJSON();
     await call('penkki_save_push', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
     if (account !== call) return;   // käyttäjä kirjautui ulos sillä välin
@@ -94,7 +102,7 @@ if (typeof window !== 'undefined') {
     subscription = null;
     if (old === null) return;
     const { endpoint } = old;
-    await Promise.allSettled([old.unsubscribe(), call?.('penkki_delete_push', { p_endpoint: endpoint })]);
+    await Promise.allSettled([withTimeout(old.unsubscribe(), BROWSER_TIMEOUT), call?.('penkki_delete_push', { p_endpoint: endpoint })]);
   }
 
   /** Avaa selaimen lupaikkunan ja ottaa ilmoitukset käyttöön. Pitää kutsua suoraan napautuksesta. */
@@ -170,4 +178,4 @@ if (typeof window !== 'undefined') {
   renderNotify();
 }
 
-if (typeof module !== 'undefined') module.exports = { notifyState, shouldAskNow, keyBytes };
+if (typeof module !== 'undefined') module.exports = { notifyState, shouldAskNow, keyBytes, withTimeout };
